@@ -1,5 +1,6 @@
 import type { Channel } from "@/generated/prisma/client";
 import { getAccount } from "@/lib/account";
+import { db } from "@/lib/db";
 import { facebook } from "@/lib/facebook";
 import { instagram } from "@/lib/instagram";
 
@@ -14,6 +15,25 @@ export type MediaItem = {
 };
 
 export async function loadRecentMedia(channel: Channel, limit = 30): Promise<{ items: MediaItem[]; error: string | null }> {
+  // YouTube: the videos saved by the last Refresh (reading them again would use quota).
+  if (channel === "YOUTUBE") {
+    const posts = await db.post.findMany({
+      where: { channel: "YOUTUBE" },
+      orderBy: [{ postedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
+      take: limit,
+    });
+    return {
+      items: posts.map((p) => ({
+        id: p.externalId,
+        label: p.label ?? "Video",
+        caption: p.caption ?? undefined,
+        thumbnail: p.thumbnail ?? undefined,
+        permalink: p.url ?? undefined,
+        date: (p.postedAt ?? p.createdAt).toISOString().slice(0, 10),
+      })),
+      error: posts.length ? null : "No videos yet: press Refresh YouTube on the YouTube screen first.",
+    };
+  }
   try {
     const account = await getAccount(channel);
     if (channel === "INSTAGRAM") {

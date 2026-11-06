@@ -14,6 +14,7 @@ import { orders } from "./orders";
 import { packages } from "./packages";
 import { settings } from "./settings";
 import { start } from "./start";
+import { youtube } from "./youtube";
 import { stats } from "./stats";
 import type { ScreenHelp } from "./types";
 
@@ -30,6 +31,7 @@ export const help = {
   content,
   creative,
   codes,
+  youtube,
   broadcasts,
   automations,
   automationNew,

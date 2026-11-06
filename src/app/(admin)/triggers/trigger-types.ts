@@ -7,6 +7,7 @@ export const triggerTypes = {
   "ig-dm": { channel: "INSTAGRAM", kind: "DM_KEYWORD", label: "Instagram DM keywords" },
   "fb-dm": { channel: "FACEBOOK", kind: "DM_KEYWORD", label: "Messenger keywords" },
   "wa-dm": { channel: "WHATSAPP", kind: "DM_KEYWORD", label: "WhatsApp keywords" },
+  "yt-comment": { channel: "YOUTUBE", kind: "COMMENT", label: "YouTube comments" },
 } as const satisfies Record<string, { channel: Channel; kind: TriggerKind; label: string }>;
 
 export type TriggerTypeKey = keyof typeof triggerTypes;

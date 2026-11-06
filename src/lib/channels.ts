@@ -12,6 +12,7 @@ export const channelLabel = {
   INSTAGRAM: "Instagram",
   FACEBOOK: "Facebook",
   WHATSAPP: "WhatsApp",
+  YOUTUBE: "YouTube",
 } as const satisfies Record<Channel, string>;
 
 export type SendSource = "BOT" | "ADMIN";
@@ -117,6 +118,8 @@ async function logOutbound(
 }
 
 export async function getClient(channel: Channel): Promise<ChannelClient> {
+  // YouTube has no private messages: replies go out from the YouTube screen (src/lib/youtube-sync.ts).
+  if (channel === "YOUTUBE") throw new Error("YouTube has no direct messages. Reply to comments on the YouTube screen.");
   const account = await getAccount(channel);
   const api =
     channel === "INSTAGRAM"

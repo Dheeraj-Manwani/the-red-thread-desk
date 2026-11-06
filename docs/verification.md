@@ -102,6 +102,18 @@ Known problems and risks, including code races to fix: [known-issues.md](known-i
 - [ ] Reply to a story with only an emoji: logged in the inbox, no automation, no notification.
 - [ ] Cron: `/api/cron/webhooks` runs every 5 minutes on the hosting plan (see known issue #32).
 
+## Phase 10: YouTube Shorts
+
+- [ ] Google Cloud: YouTube Data API v3 on, OAuth client (Web) with redirect `https://<app>/api/youtube/callback`, consent screen **In production**. Set GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET, run `pnpm db:deploy`.
+- [ ] Connect YouTube: Google's screen, then back on /youtube with the channel name.
+- [ ] Refresh YouTube: latest uploads listed with YT codes (Shorts labelled), comments from the last week saved, the quota bar moves by a few units.
+- [ ] Is the channel-wide comment list accepted, or did Refresh say it read videos one by one? [Guessing]
+- [ ] Add a YouTube comments automation; comment "price?" from another account; Refresh: a draft with the Short's code waits under "Replies to review".
+- [ ] Edit and send it: the reply appears under the comment on YouTube; the quota bar moves by 50. Check it isn't held for review by YouTube. [Likely]
+- [ ] Skip a draft; reply by hand to another comment.
+- [ ] Send the code from WhatsApp: Journey shows it, and Content credits the Short.
+- [ ] A day later: the meter shows 0 after midnight Pacific (about 1:30 pm IST in winter, 12:30 pm in US summer time).
+
 ## Phase 9: Content, codes, people
 
 - [ ] Run `pnpm db:deploy` in production: the `content_attribution` migration gives every contact a person (joined by phone), and creates posts, codes and touches from past comments.

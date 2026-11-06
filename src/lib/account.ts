@@ -7,6 +7,8 @@ import { whatsapp } from "@/lib/whatsapp";
 
 /** Looks up the account behind a token from .env. */
 async function fromEnv(channel: Channel) {
+  // YouTube is connected with Google sign-in on the YouTube screen, not a token in .env.
+  if (channel === "YOUTUBE") throw new Error("YouTube isn't connected. Press Connect YouTube on the YouTube screen.");
   if (channel === "INSTAGRAM") {
     const { INSTAGRAM_ACCESS_TOKEN: token, INSTAGRAM_ACCOUNT_ID: igUserId } = env();
     if (!token || !igUserId) {

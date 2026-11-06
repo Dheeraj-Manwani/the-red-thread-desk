@@ -8,7 +8,7 @@ export const content: ScreenHelp = {
   whyItMatters:
     "Posting takes time. This screen tells you which ideas actually turn into money, so you can make more like them and stop making the ones that only get likes. A video with 20 comments and 3 paid orders beats one with 200 comments and none.",
   whatToDo: [
-    "Press “Import recent posts” to fetch your latest Instagram and Facebook posts (posts with comments also appear on their own).",
+    "Press “Import recent posts” to fetch your latest Instagram and Facebook posts (posts with comments also appear on their own). YouTube Shorts arrive when you press Refresh on the YouTube screen.",
     "Under “Posts not in a creative yet”, press “New creative from this” for a video, then add the same video's posts from the other platforms to it.",
     "Pick a time window (7, 30 or 90 days) and read the creatives from the top: they're sorted by revenue.",
     "Look at the Paid column's percentage (paid orders out of people). A low one means people are interested but something in the chat or price stops them.",

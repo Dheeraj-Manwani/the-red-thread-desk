@@ -1,6 +1,7 @@
 # Red Thread Autoreply
 
-Comment-to-DM automation for Red Thread on Instagram and Facebook.
+Lead platform for Red Thread: comment-to-DM automation on Instagram and Facebook, WhatsApp, YouTube Shorts, and
+where each sale came from.
 
 - **Phase 1:** per-post comment automations, follow gate (Instagram), tracked links, comment log, STOP/START, token refresh.
 - **Phase 2:** Facebook Page comments and Messenger on the same engine, per-post stats, Instagram story replies, ice breakers.
@@ -16,7 +17,10 @@ Comment-to-DM automation for Red Thread on Instagram and Facebook.
 - **Phase 9:** Content (creatives, per-post codes, funnel to revenue), one person across channels, link-in-bio page
   `/go` with a tracked WhatsApp button, click-to-WhatsApp ad and code attribution.
 
-Next up: phases 10–13 (YouTube Shorts, follow-ups, fulfilment, after-sale) in [docs/roadmap.md](docs/roadmap.md).
+- **Phase 10:** YouTube Shorts: connect with Google, **Refresh YouTube** (never polled) reads uploads and new comments,
+  automations draft replies with the Short's code for your review, quota meter (10,000 units a day).
+
+Next up: phases 11–13 (follow-ups and Today screen, fulfilment, after-sale) in [docs/roadmap.md](docs/roadmap.md).
 
 > **None of this has been verified against Meta yet.** See [docs/verification.md](docs/verification.md) for the test
 > checklist and [docs/known-issues.md](docs/known-issues.md) for known problems and risks.

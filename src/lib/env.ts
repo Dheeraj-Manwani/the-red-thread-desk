@@ -55,6 +55,11 @@ const schema = z.object({
   WHATSAPP_DISPLAY_NUMBER: optional,
   /** The Red Thread site, for the bio page's "See all designs" button. The code is added as ?ref=. */
   SITE_URL: optional,
+  /** YouTube (phase 10): Google Cloud OAuth client (Web application) with the YouTube Data API v3 enabled. */
+  GOOGLE_CLIENT_ID: optional,
+  GOOGLE_CLIENT_SECRET: optional,
+  /** Units per day Google gives the project (10,000 unless you asked for more). */
+  YOUTUBE_DAILY_QUOTA: z.coerce.number().int().positive().default(10_000),
   ADMIN_USER: z.string().default("admin"),
   ADMIN_PASSWORD: optional,
   CRON_SECRET: optional,

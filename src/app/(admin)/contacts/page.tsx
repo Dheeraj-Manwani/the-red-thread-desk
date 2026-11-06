@@ -18,7 +18,9 @@ async function ContactTable({ searchParams }: { searchParams: SearchParams }) {
   const q = sp.q?.trim() ?? "";
   const tag = sp.tag?.trim().toLowerCase() ?? "";
   const channel =
-    sp.channel === "INSTAGRAM" || sp.channel === "FACEBOOK" || sp.channel === "WHATSAPP" ? sp.channel : undefined;
+    sp.channel === "INSTAGRAM" || sp.channel === "FACEBOOK" || sp.channel === "WHATSAPP" || sp.channel === "YOUTUBE"
+      ? sp.channel
+      : undefined;
   const page = Math.max(1, Number(sp.page) || 1);
 
   const where: Prisma.ContactWhereInput = {
@@ -60,6 +62,7 @@ async function ContactTable({ searchParams }: { searchParams: SearchParams }) {
           <option value="INSTAGRAM">Instagram</option>
           <option value="FACEBOOK">Facebook</option>
           <option value="WHATSAPP">WhatsApp</option>
+          <option value="YOUTUBE">YouTube</option>
         </select>
         <button className={secondaryButtonClass}>Filter</button>
       </form>

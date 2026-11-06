@@ -14,6 +14,7 @@ import { postTitle } from "@/lib/content";
 import { loadRecentMedia } from "@/lib/media";
 import { joinContacts, separateContact } from "@/lib/people";
 import { setSetting } from "@/lib/settings";
+import { refreshYouTube, sendReplies } from "@/lib/youtube-sync";
 import { instagram } from "@/lib/instagram";
 import { getClient } from "@/lib/channels";
 import { endHandoff, replyWindowOpen, startHandoff } from "@/lib/inbox";
@@ -36,7 +37,7 @@ import { createPaymentLink } from "@/lib/razorpay";
 import { emptyGraph, validateGraph, type FlowGraph } from "@/lib/flows/graph";
 import { lines, list } from "@/lib/matching";
 
-const channelSchema = z.enum(["INSTAGRAM", "FACEBOOK", "WHATSAPP"]);
+const channelSchema = z.enum(["INSTAGRAM", "FACEBOOK", "WHATSAPP", "YOUTUBE"]);
 
 const triggerSchema = z.object({
   name: z.string().trim().min(1, "Name is required"),
@@ -58,6 +59,7 @@ const triggerSchema = z.object({
   linkUrl: z.union([z.literal(""), z.string().trim().url("Link must be a full URL (https://...)")]),
   linkMessage: z.string().trim().min(1).max(900),
   oncePerPerson: z.boolean(),
+  autoReply: z.boolean(),
   priority: z.coerce.number().int().min(-100).max(100),
 });
 
@@ -83,11 +85,23 @@ function parseTrigger(form: FormData) {
     linkUrl: String(form.get("linkUrl") ?? "").trim(),
     linkMessage: form.get("linkMessage"),
     oncePerPerson: form.get("oncePerPerson") === "on",
+    autoReply: form.get("autoReply") === "on",
     priority: form.get("priority") || 0,
   });
   if (!parsed.success) throw new Error(parsed.error.issues.map((i) => i.message).join("; "));
   const data = parsed.data;
 
+  // YouTube: public replies only (no DMs), keywords and optional AI intents.
+  if (data.channel === "YOUTUBE") {
+    if (data.kind !== "COMMENT") throw new Error("YouTube has comment automations only.");
+    if (data.publicReplies.length === 0) throw new Error("Add at least one reply to post on YouTube.");
+    if (data.keywords.length === 0 && data.intents.length === 0 && data.scope !== "POSTS") {
+      throw new Error("Add a keyword or AI intent, or pick chosen videos, so it doesn't reply to every comment on the channel.");
+    }
+    if (data.scope === "POSTS" && data.mediaIds.length === 0) throw new Error("Pick at least one video, or change the scope.");
+    return { ...data, flowId: null, dmText: "", linkUrl: "", followGate: false };
+  }
+  data.autoReply = false;
   // Without a flow, the fixed journey needs its DM and link.
   if (!data.flowId) {
     if (!data.dmText) throw new Error("DM text is required (or pick a flow).");
@@ -740,4 +754,63 @@ export async function separatePerson(form: FormData) {
   const contactId = String(form.get("contactId"));
   await separateContact(String(form.get("separateId") ?? contactId));
   redirect(`/inbox/${contactId}`);
+}
+
+// YouTube (phase 10): everything happens when you press a button. ------------------------------
+
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 300);
+
+export async function refreshYouTubeAction() {
+  await requireAdmin();
+  let failure: string | null = null;
+  try {
+    await refreshYouTube();
+  } catch (error) {
+    console.error("[youtube] refresh failed", error);
+    failure = errorText(error);
+  }
+  redirect(failure ? `/youtube?error=${encodeURIComponent(failure)}` : "/youtube?refreshed=1");
+}
+
+/** Review list: sends the ticked replies, with your edits. */
+export async function sendYouTubeReplies(form: FormData) {
+  await requireAdmin();
+  const ids = form.getAll("send").map(String);
+  const items = ids.map((id) => ({ id, text: String(form.get(`text_${id}`) ?? "").trim() || undefined }));
+  const r = await sendReplies(items);
+  redirect(`/youtube?sent=${r.sent}&failed=${r.failed}&noquota=${r.noQuota}`);
+}
+
+/** Review list: "Skip" (no reply). Bound to the comment's ID (`skipYouTubeReply.bind(null, id)`). */
+export async function skipYouTubeReply(id: string) {
+  await requireAdmin();
+  await db.comment.updateMany({
+    where: { id, channel: "YOUTUBE", publicReplyId: null },
+    data: { skipReason: "skipped" },
+  });
+  redirect("/youtube");
+}
+
+/** Recent comments: your own reply to any comment. */
+export async function replyYouTubeComment(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id"));
+  const text = z.string().trim().min(1, "Write a reply first").max(1000).parse(form.get("text"));
+  const r = await sendReplies([{ id, text }]);
+  redirect(`/youtube?sent=${r.sent}&failed=${r.failed}&noquota=${r.noQuota}`);
+}
+
+/** Removes the saved Google sign-in (and asks Google to revoke it). Posts, comments and numbers stay. */
+export async function disconnectYouTube() {
+  await requireAdmin();
+  const account = await db.account.findUnique({ where: { channel: "YOUTUBE" } });
+  if (account?.refreshToken) {
+    await fetch("https://oauth2.googleapis.com/revoke", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ token: account.refreshToken }),
+    }).catch(() => {});
+  }
+  await db.account.deleteMany({ where: { channel: "YOUTUBE" } });
+  redirect("/youtube?disconnected=1");
 }

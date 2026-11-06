@@ -8,7 +8,7 @@ export const automations: ScreenHelp = {
   whyItMatters:
     "This is the engine that turns views into leads while you sleep. A reel that says “comment PRICE” and replies in DM within seconds catches people while they're still interested.",
   whatToDo: [
-    "Press “New automation” and pick the type (Instagram comments, story replies, Facebook comments, or DM keywords per channel).",
+    "Press “New automation” and pick the type (Instagram comments, story replies, Facebook comments, YouTube comments, or DM keywords per channel).",
     "Check that each important post or reel is covered, either by its own automation or by a Default one.",
     "Turn off automations for offers that have ended.",
     "Delete ones you don't need any more. The comment log keeps the history.",
@@ -52,7 +52,8 @@ export const automationNew: ScreenHelp = {
   whyItMatters:
     "A clear, fast first reply decides whether a curious viewer becomes a lead. Spend two minutes here and every matching comment gets that reply instantly.",
   whatToDo: [
-    "Pick the type at the top: Instagram comments, story replies, Facebook comments, or DM keywords for Instagram, Messenger or WhatsApp.",
+    "Pick the type at the top: Instagram comments, story replies, Facebook comments, YouTube comments, or DM keywords for Instagram, Messenger or WhatsApp.",
+    "YouTube comments are different: there are no DMs, so you only write the replies posted under the comment ({code} becomes the Short's code). They wait for your review on the YouTube screen unless you tick “Post replies on Refresh without my review”.",
     "Basics: a name you'll recognise (“Wedding reel – Nov”), and which posts it applies to: chosen posts, all posts, or Default.",
     "Keywords: the words that trigger it. Optionally tick AI intents so it also fires when someone asks in their own words (“kitne ka hai?”).",
     "Public replies (comments only): a few short replies posted under the comment, like “Check your DMs {username}!”. One is picked at random.",

@@ -164,6 +164,14 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
               <span className="text-xs text-neutral-500">Replying pauses the bot for {HANDOFF_HOURS} h.</span>
             </div>
           </form>
+        ) : contact.channel === "YOUTUBE" ? (
+          <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+            YouTube has no private messages. Reply to their comment on the{" "}
+            <Link href="/youtube" className="underline">
+              YouTube screen
+            </Link>
+            , and ask them to WhatsApp you the Short&apos;s code so the conversation can continue there.
+          </p>
         ) : (
           <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
             Meta only allows replies within 24 hours of the person&apos;s last message

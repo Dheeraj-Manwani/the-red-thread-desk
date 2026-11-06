@@ -11,6 +11,8 @@ enum Channel {
   INSTAGRAM
   FACEBOOK
   WHATSAPP
+  /// Phase 10. Comments only (YouTube has no private messages), fetched when you press Refresh.
+  YOUTUBE
 }
 
 /// The connected Instagram account, Facebook Page or WhatsApp number (phone number ID). At most one per channel.
@@ -22,7 +24,12 @@ model Account {
   /// Instagram handle, or the Facebook Page name.
   username       String?
   /// None of these expire: Instagram and WhatsApp use system-user tokens, Facebook a Page token.
+  /// YouTube: a short-lived access token, renewed from refreshToken.
   accessToken    String
+  /// YouTube only: Google OAuth refresh token (kept until you disconnect or revoke access).
+  refreshToken   String?
+  /// YouTube only: when accessToken stops working.
+  tokenExpiresAt DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 }
@@ -122,6 +129,8 @@ model Trigger {
   linkUrl          String        @default("")
   linkMessage      String        @default("Here's your link:")
   oncePerPerson    Boolean       @default(true)
+  /// YouTube: post replies on Refresh without waiting for your review.
+  autoReply        Boolean       @default(false)
   priority         Int           @default(0)
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
@@ -176,6 +185,8 @@ model Comment {
   skipReason    String?
   error         String?
   publicReplyId String?
+  /// YouTube: the reply waiting for your review (sent = publicReplyId set; skipped = skipReason "skipped").
+  replyDraft    String?
   dmSentAt      DateTime?
   createdAt     DateTime     @default(now())
   session       LinkSession?
@@ -691,5 +702,13 @@ model Touch {
 model AppSetting {
   key       String   @id
   value     Json
+  updatedAt DateTime @updatedAt
+}
+
+/// YouTube API units used per day. Google's day runs midnight to midnight Pacific time.
+model QuotaUsage {
+  /// Pacific-time date, 2026-11-06.
+  day       String   @id
+  units     Int      @default(0)
   updatedAt DateTime @updatedAt
 }

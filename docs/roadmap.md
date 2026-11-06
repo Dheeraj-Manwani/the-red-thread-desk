@@ -151,6 +151,11 @@ person, and their paid order counts against the right creative.
 
 ## Phase 10: YouTube Shorts (refresh button, no polling)
 
+**Built (Nov 2026).** As planned. Choices made while building: units are counted per call in a `QuotaUsage` table
+(Pacific day); a refresh reads at most 500 new comments and the first looks back 7 days; the uploads playlist is derived
+from the channel ID (UC… → UU…) to save a call; AI intents read at most 30 unmatched comments per refresh; "post without
+review" is a per-automation switch (`Trigger.autoReply`). Open questions 1–3 still need the live test.
+
 **Goal:** buying comments on Shorts get a reply that sends people to WhatsApp, with the Short's code attached.
 
 **Setup (start during phase 9: Google takes a while)**

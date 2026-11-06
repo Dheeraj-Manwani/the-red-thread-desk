@@ -10,6 +10,7 @@ export const settings: ScreenHelp = {
   whatToDo: [
     "Check each channel card shows as connected. If not, follow the steps on the card; the README has the full setup.",
     "Press “Subscribe to webhooks” on a channel after connecting it, so Meta starts sending its events.",
+    "Check the YouTube card: it says whether your channel is connected. Connecting and refreshing happen on the YouTube screen.",
     "Check the AI line: how much was spent this month and the cap. When the cap is reached, AI pauses until next month; keywords keep working.",
     "Check Razorpay and the catalogue are set. Without the Razorpay webhook secret, payments won't be confirmed automatically.",
     "Turn on notifications on your phone (from the installed app) so you hear when someone asks for you.",

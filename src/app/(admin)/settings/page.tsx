@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { reloadToken, subscribeWebhooks } from "@/app/actions";
 import { Card, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
@@ -12,6 +13,7 @@ import { pushStatus } from "@/lib/push";
 import { razorpayConfigured } from "@/lib/razorpay";
 import { aiConfigured, aiSpendThisMonth } from "@/lib/ai";
 import { PushSetup } from "@/app/(admin)/settings/push-setup";
+import { youtubeConfigured } from "@/lib/youtube";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -36,7 +38,7 @@ const webhookSetup = {
   },
 } as const;
 
-async function AccountCard({ channel, appUrl }: { channel: Channel; appUrl: string }) {
+async function AccountCard({ channel, appUrl }: { channel: keyof typeof webhookSetup; appUrl: string }) {
   let account: Awaited<ReturnType<typeof getAccount>> | null = null;
   let error: string | null = null;
   try {
@@ -79,6 +81,28 @@ async function AccountCard({ channel, appUrl }: { channel: Channel; appUrl: stri
         <p>Verify token: {setup.token} from your .env</p>
         <p>Fields: {setup.fields}</p>
       </div>
+    </Card>
+  );
+}
+
+async function YouTubeCard() {
+  const account = await db.account.findUnique({ where: { channel: "YOUTUBE" } });
+  return (
+    <Card className="space-y-2 text-sm">
+      <h2 className="font-medium">YouTube</h2>
+      {!youtubeConfigured() ? (
+        <p className="text-amber-700">Not set up: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are missing.</p>
+      ) : account?.refreshToken ? (
+        <p>
+          {account.username} · channel {account.externalId}. Comments are read only when you press Refresh on the YouTube
+          screen.
+        </p>
+      ) : (
+        <p className="text-amber-700">Not connected yet.</p>
+      )}
+      <Link href="/youtube" className={secondaryButtonClass}>
+        Open YouTube
+      </Link>
     </Card>
   );
 }
@@ -178,6 +202,7 @@ async function Accounts({ searchParams }: { searchParams: SearchParams }) {
       <AccountCard channel="INSTAGRAM" appUrl={appUrl} />
       <AccountCard channel="FACEBOOK" appUrl={appUrl} />
       <AccountCard channel="WHATSAPP" appUrl={appUrl} />
+      <YouTubeCard />
       <SalesCard appUrl={appUrl} />
       <AiCard />
       <NotificationsCard />

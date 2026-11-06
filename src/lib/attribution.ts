@@ -11,7 +11,7 @@ import { personFor } from "@/lib/people";
  * there's none that recent. The credit is copied onto the order, so later touches don't change past sales.
  */
 
-export const CODE_PREFIX: Record<Channel, string> = { INSTAGRAM: "IG", FACEBOOK: "FB", WHATSAPP: "WA" };
+export const CODE_PREFIX: Record<Channel, string> = { INSTAGRAM: "IG", FACEBOOK: "FB", WHATSAPP: "WA", YOUTUBE: "YT" };
 const CREDIT_WINDOW_DAYS = 60;
 /** The same code from the same person within a day is one touch (and starts its flow once). */
 const REPEAT_CODE_HOURS = 24;

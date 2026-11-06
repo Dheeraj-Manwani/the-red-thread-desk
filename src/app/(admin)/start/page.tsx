@@ -9,6 +9,7 @@ const screens: { href: string; help: ScreenHelp }[] = [
   { href: "/orders", help: help.orders },
   { href: "/content", help: help.content },
   { href: "/content/codes", help: help.codes },
+  { href: "/youtube", help: help.youtube },
   { href: "/broadcasts", help: help.broadcasts },
   { href: "/triggers", help: help.automations },
   { href: "/flows", help: help.flows },
@@ -25,6 +26,7 @@ const daily = [
   { what: "Inbox: reply to everyone marked “wants you”, oldest first.", href: "/inbox" },
   { what: "Orders: nudge people in “Payment sent”, start work on “Paid”, check event dates.", href: "/orders" },
   { what: "Post your reel or post, and make sure an automation covers its keyword.", href: "/triggers" },
+  { what: "YouTube: press Refresh after posting a Short, review the suggested replies and send them.", href: "/youtube" },
   { what: "Evening: one more pass through the Inbox before windows close overnight.", href: "/inbox" },
 ];
 
@@ -44,6 +46,7 @@ const setup = [
   { what: "Create a Default comment automation per channel, then one for each reel with a call to action.", href: "/triggers" },
   { what: "Add ice breakers for new chats.", href: "/ice-breakers" },
   { what: "Put your link-in-bio page in your Instagram bio and YouTube channel, and pick a default flow for codes.", href: "/content/codes" },
+  { what: "Connect YouTube and add a YouTube comments automation.", href: "/youtube" },
   { what: "Turn on notifications on your phone.", href: "/settings" },
   { what: "Test everything from a second account (added as a tester in the Meta app).", href: "/comments" },
 ];
@@ -70,7 +73,7 @@ export default function StartPage() {
       <div className="space-y-6">
         <Card className="space-y-2 text-sm leading-relaxed">
           <p>
-            Red Thread finds customers through short videos on Instagram, Facebook and (soon) YouTube. People comment
+            Red Thread finds customers through short videos on Instagram, Facebook and YouTube. People comment
             or message, the bot answers instantly and guides them to designs and a payment link, and you step in for
             the conversations that need a person. Paid orders then move across the Orders board until delivery, and
             the Content screen shows which videos they came from.
