@@ -27,6 +27,11 @@ export const automations: ScreenHelp = {
     },
     { term: "Keyword", meaning: "A word that triggers the automation, like PRICE or LINK. A trailing * matches word starts (kitn* matches kitna, kitne)." },
     { term: "Priority", meaning: "When two automations match the same comment, the higher number wins." },
+    {
+      term: "Once per person",
+      meaning:
+        "Each person gets an automation's DM only once per post, even if they comment again, and even if they comment twice in the same second.",
+    },
   ],
   mistakes: [
     "Posting a reel that says “comment PRICE” without an automation for it. Those comments get no reply.",
@@ -72,6 +77,7 @@ export const automationNew: ScreenHelp = {
   mistakes: [
     "Buttons longer than 20 characters get cut off.",
     "Writing one public reply. Use three or four, so replies don't look copied and spammy.",
+    "A story reply automation with no keywords answers every text reply to your stories, even “congrats!”. Emoji-only reactions are skipped.",
   ],
   related: [
     { href: "/triggers", label: "All automations" },

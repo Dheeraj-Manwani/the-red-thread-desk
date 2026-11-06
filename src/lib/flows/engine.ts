@@ -16,6 +16,7 @@ import {
 } from "@/lib/flows/graph";
 import { errorText, type QuickReply } from "@/lib/graph";
 import { displayName, notifyAbout, replyWindowOpen, startHandoff } from "@/lib/inbox";
+import { withLock } from "@/lib/locks";
 import { createOrderWithLink, orderLabel, saveOrderDetail } from "@/lib/orders";
 import { createShortLink } from "@/lib/shortlink";
 import { normalizePhone } from "@/lib/whatsapp";
@@ -456,10 +457,18 @@ export async function startFlow(opts: {
 }
 
 /** Continues a waiting run after the person taps a button or sends a message. */
-export async function resumeFlow(
-  runId: string,
-  inbound: { senderId: string; text: string; payload?: { nodeId: string; handle: string }; attachments?: string[] },
-) {
+type Inbound = { senderId: string; text: string; payload?: { nodeId: string; handle: string }; attachments?: string[] };
+
+/**
+ * Continues a run with the person's message or tap. One step at a time per run: a second tap or
+ * message waits for the first to finish, then reads the run's new state (a tap on the old step's
+ * button is then a stale button and ignored).
+ */
+export function resumeFlow(runId: string, inbound: Inbound) {
+  return withLock(`flowrun:${runId}`, () => resumeFlowNow(runId, inbound));
+}
+
+async function resumeFlowNow(runId: string, inbound: Inbound) {
   const run = await db.flowRun.findUnique({ where: { id: runId }, include: { flow: true, contact: true } });
   if (!run || !WAITING.includes(run.status) || run.contact.optedOut) return "ignored";
   const { flow, contact, ...rest } = run;
@@ -578,7 +587,11 @@ export async function resumeFlow(
  * Razorpay said the order's link was paid (or expired / was cancelled): continue the run.
  * Messages go out only if the 24 h window is still open; otherwise the next step waits for a reply.
  */
-export async function continueAfterPayment(runId: string, outcome: "paid" | "expired") {
+export function continueAfterPayment(runId: string, outcome: "paid" | "expired") {
+  return withLock(`flowrun:${runId}`, () => continueAfterPaymentNow(runId, outcome));
+}
+
+async function continueAfterPaymentNow(runId: string, outcome: "paid" | "expired") {
   const run = await db.flowRun.findUnique({ where: { id: runId }, include: { flow: true, contact: true } });
   if (!run || run.status !== "WAITING_PAYMENT") return "ignored";
   const { flow, contact, ...rest } = run;

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { Badge, Card, Loading, PageTitle } from "@/components/ui";
+import { dismissWebhookEvent, retryWebhookEvent } from "@/app/actions";
+import { Badge, Card, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
 import { channelLabel } from "@/lib/channels";
 import { db } from "@/lib/db";
@@ -12,8 +13,11 @@ const statusTone = {
   AWAITING_TAP: "grey",
 } as const;
 
-async function CommentTable() {
+type SearchParams = Promise<{ retried?: string }>;
+
+async function CommentTable({ searchParams }: { searchParams: SearchParams }) {
   await connection();
+  const { retried } = await searchParams;
   const [comments, failedEvents] = await Promise.all([
     db.comment.findMany({
       orderBy: { createdAt: "desc" },
@@ -25,13 +29,46 @@ async function CommentTable() {
 
   return (
     <div className="space-y-6">
+      {retried && (
+        <p
+          className={`rounded-md border px-3 py-2 text-sm ${
+            retried === "ok" ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"
+          }`}
+        >
+          {retried === "ok" ? "Retried: it went through this time." : "Retried, and it failed again. The reason is below."}
+        </p>
+      )}
       {failedEvents.length > 0 && (
-        <Card className="space-y-2 border-red-200">
-          <h2 className="font-medium text-red-800">Failed webhook events</h2>
-          {failedEvents.map((e) => (
-            <p key={e.id} className="text-sm text-neutral-700">
-              {formatDateTime(e.receivedAt)} · {e.kind} · {e.error}
+        <Card className="space-y-3 border-red-200">
+          <div>
+            <h2 className="font-medium text-red-800">Failed webhook events</h2>
+            <p className="text-xs text-neutral-500">
+              The app tries again by itself after 2 minutes, 10 minutes and 1 hour. After that, use Retry, or Dismiss
+              once you&apos;ve handled it by hand.
             </p>
+          </div>
+          {failedEvents.map((e) => (
+            <div key={e.id} className="flex flex-wrap items-start gap-3 border-t border-red-100 pt-3 text-sm">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <p className="text-neutral-700">
+                  {formatDateTime(e.receivedAt)} · {e.kind} · {e.attempts} {e.attempts === 1 ? "try" : "tries"}
+                </p>
+                <p className="break-words text-neutral-900">{e.error}</p>
+                <p className="text-xs text-neutral-500">
+                  {e.nextAttemptAt ? `Next automatic try ${formatDateTime(e.nextAttemptAt)}` : "No more automatic tries."}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <form action={retryWebhookEvent}>
+                  <input type="hidden" name="id" value={e.id} />
+                  <button className={secondaryButtonClass}>Retry</button>
+                </form>
+                <form action={dismissWebhookEvent}>
+                  <input type="hidden" name="id" value={e.id} />
+                  <button className={secondaryButtonClass}>Dismiss</button>
+                </form>
+              </div>
+            </div>
           ))}
         </Card>
       )}
@@ -84,12 +121,12 @@ async function CommentTable() {
   );
 }
 
-export default function CommentsPage() {
+export default function CommentsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
       <PageTitle title="Comment log" help={help.comments} />
       <Suspense fallback={<Loading />}>
-        <CommentTable />
+        <CommentTable searchParams={searchParams} />
       </Suspense>
     </>
   );

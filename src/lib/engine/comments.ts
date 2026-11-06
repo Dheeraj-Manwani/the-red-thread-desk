@@ -1,5 +1,5 @@
-import type { Channel } from "@/generated/prisma/client";
-import { getClient } from "@/lib/channels";
+import type { Channel, Contact } from "@/generated/prisma/client";
+import { getClient, type ChannelClient } from "@/lib/channels";
 import { db } from "@/lib/db";
 import { rememberDmId } from "@/lib/engine/contacts";
 import { payloads } from "@/lib/engine/payloads";
@@ -8,6 +8,7 @@ import { chooseTrigger } from "@/lib/engine/triggers";
 import type { InboundComment } from "@/lib/engine/types";
 import { errorText } from "@/lib/graph";
 import { inHandoff, notifyAbout } from "@/lib/inbox";
+import { withLock } from "@/lib/locks";
 
 async function findTrigger(channel: Channel, mediaId: string, text: string) {
   const triggers = await db.trigger.findMany({
@@ -43,23 +44,38 @@ export async function handleComment(channel: Channel, c: InboundComment, account
     update: c.fromName ? { username: c.fromName } : {},
   });
 
-  const existing = await db.comment.findUnique({ where: { channel_commentId: { channel, commentId: c.id } } });
-  if (existing) return "duplicate";
+  // One person's comments on one post run one at a time, so "once per person" holds even when
+  // they comment twice in a second (and a repeated webhook for the same comment waits, then sees it).
+  return withLock(`comment:${channel}:${c.mediaId}:${c.fromId}`, () => runComment(channel, c, client, contact));
+}
 
+async function runComment(channel: Channel, c: InboundComment, client: ChannelClient, contact: Contact) {
   const trigger = await findTrigger(channel, c.mediaId, c.text);
-  const comment = await db.comment.create({
-    data: {
-      channel,
-      commentId: c.id,
-      mediaId: c.mediaId,
-      text: c.text,
-      fromId: c.fromId,
-      fromUsername: c.fromName,
-      contactId: contact.id,
-      triggerId: trigger?.id,
-      matched: Boolean(trigger),
-    },
+  const data = { triggerId: trigger?.id ?? null, matched: Boolean(trigger) };
+
+  const existing = await db.comment.findUnique({
+    where: { channel_commentId: { channel, commentId: c.id } },
+    include: { session: { select: { id: true } }, flowRun: { select: { id: true } } },
   });
+  // Already handled. A row with no outcome at all is left from an attempt that crashed: a retry
+  // picks it up again (nothing was sent for it).
+  if (existing && (existing.dmSentAt || existing.skipReason || existing.error || existing.session || existing.flowRun)) {
+    return "duplicate";
+  }
+  const comment = existing
+    ? await db.comment.update({ where: { id: existing.id }, data })
+    : await db.comment.create({
+        data: {
+          channel,
+          commentId: c.id,
+          mediaId: c.mediaId,
+          text: c.text,
+          fromId: c.fromId,
+          fromUsername: c.fromName,
+          contactId: contact.id,
+          ...data,
+        },
+      });
 
   if (!trigger) return "no_trigger";
 

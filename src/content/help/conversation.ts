@@ -9,7 +9,7 @@ export const conversation: ScreenHelp = {
     "This is where you close sales: answer questions, send a payment link with the right amount, and note what they want, all in one place without switching apps.",
   whatToDo: [
     "Read the chat and the “Answers” panel (names, dates and choices they already gave) so you don't ask twice.",
-    "Type your reply and press Send. Sending pauses the bot for this person for 24 hours so it doesn't talk over you.",
+    "Type your reply and press Send. Sending pauses the bot for this person for 24 hours so it doesn't talk over you. To pause it before you reply (say, while you check something), press “Take over (24 h)”.",
     "When they're ready to buy, pick a package or enter a custom amount and press “Send payment link”. An order is created and moves to Paid by itself when Razorpay confirms the payment.",
     "Add tags (for example “wedding-feb” or “custom”) so you can find and message similar people later.",
     "If they said in chat that they want offers on WhatsApp, press “They agreed in chat: opt in”. Only opted-in people get broadcasts.",

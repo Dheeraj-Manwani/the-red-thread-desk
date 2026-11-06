@@ -145,8 +145,13 @@ model WebhookEvent {
   error       String?
   receivedAt  DateTime    @default(now())
   processedAt DateTime?
+  /// How many times processing ran (first try included).
+  attempts    Int         @default(0)
+  /// FAILED events: when the cron tries again. Null = no more automatic tries (Retry by hand on /comments).
+  nextAttemptAt DateTime?
 
   @@index([status, receivedAt])
+  @@index([status, nextAttemptAt])
 }
 
 model Comment {

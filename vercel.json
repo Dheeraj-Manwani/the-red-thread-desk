@@ -2,6 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
     { "path": "/api/cron/catalogue", "schedule": "0 22 * * *" },
-    { "path": "/api/cron/broadcasts", "schedule": "* * * * *" }
+    { "path": "/api/cron/broadcasts", "schedule": "* * * * *" },
+    { "path": "/api/cron/webhooks", "schedule": "*/5 * * * *" }
   ]
 }

@@ -156,6 +156,13 @@ export async function TriggerForm({
         >
           <textarea name="keywords" rows={4} defaultValue={t.keywords.join("\n")} className={inputClass} />
         </Field>
+        {isStory && (
+          <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            Without keywords this answers every text reply to your stories, including replies meant for you
+            (“congrats!”, “where is this?”). Emoji-only reactions are skipped. Add keywords unless the story asks
+            people to reply.
+          </p>
+        )}
         {isDm && (
           <div className="space-y-1 text-sm">
             <span className="font-medium">Also when the AI reads the message as</span>

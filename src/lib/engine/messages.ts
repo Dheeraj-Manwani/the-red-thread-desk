@@ -12,23 +12,11 @@ import { normalizePhone } from "@/lib/whatsapp";
 import type { MessagingEvent } from "@/lib/engine/types";
 import { findWaitingRun, resumeFlow } from "@/lib/flows/engine";
 import { displayName, inHandoff, notifyAbout, recordMessage, startHandoff } from "@/lib/inbox";
-import { matchesKeywords, normalize } from "@/lib/matching";
+import { normalize, wantsPerson } from "@/lib/matching";
 
 /** The whole message must be one of these, so "don't stop" or "stop by later" don't opt anyone out. */
 const STOP_WORDS = new Set(["stop", "unsubscribe", "बंद", "band karo", "stop promotions"]);
 const START_WORDS = new Set(["start", "subscribe"]);
-/** Anywhere in the message (whole words / phrases). */
-const HANDOFF_WORDS = [
-  "human",
-  "agent",
-  "real person",
-  "talk to someone",
-  "call me",
-  "baat karni hai",
-  "baat karna hai",
-  "insaan",
-  "बात करनी है",
-];
 const OPEN_SESSION_DAYS = 7;
 /** Our own API sends are logged right after the call returns; give that a head start over the echo. */
 const ECHO_DELAY_MS = 3000;
@@ -127,7 +115,7 @@ export async function handleMessage(channel: Channel, event: MessagingEvent, acc
     await notifyAbout(contact, `${who} replied`, describe(event));
     return "handoff";
   }
-  if (command && matchesKeywords(text, HANDOFF_WORDS)) {
+  if (command && wantsPerson(text)) {
     contact = await startHandoff(contact.id, { asked: true });
     await client.sendMessage(senderId, "Sure! Someone from Red Thread will reply here soon. 🙏");
     await notifyAbout(contact, `${who} wants to talk to you`, describe(event), { urgent: true });

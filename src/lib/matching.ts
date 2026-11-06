@@ -50,3 +50,41 @@ export function lines(value: FormDataEntryValue | null): string[] {
 export function list(value: FormDataEntryValue | null): string[] {
   return lines(value).flatMap((l) => l.split(",").map((p) => p.trim()).filter(Boolean));
 }
+
+/** Asking for a person anywhere in a message. */
+const HANDOFF_PHRASES = [
+  "real person",
+  "talk to someone",
+  "speak to someone",
+  "talk to a human",
+  "speak to a human",
+  "talk to human",
+  "human agent",
+  "live agent",
+  "customer care",
+  "call me",
+  "baat karni hai",
+  "baat karna hai",
+  "baat karni h",
+  "बात करनी है",
+];
+/** On their own, these only count when the whole message is a short request ("human", "agent please"). */
+const HANDOFF_WORDS = new Set(["human", "agent", "insaan", "person", "someone"]);
+/** Words that may surround them in such a request ("i want to talk to an agent", "human pls"). */
+const REQUEST_FILLER = new Set([
+  "a", "an", "the", "to", "with", "i", "me", "my", "want", "need", "would", "like", "can", "could", "you",
+  "please", "pls", "plz", "kindly", "talk", "speak", "chat", "connect", "get", "real", "live", "some",
+  "hi", "hello", "hey", "sir", "madam", "mam", "maam", "bhai", "ji", "se", "kisi", "chahiye", "hai", "ho", "do",
+]);
+
+/**
+ * True when the person is asking for a real person. Phrases count anywhere; a lone word like "agent"
+ * counts only when every other word is part of the request, so "my travel agent will pay" or
+ * "is this made by a human?" don't hand off.
+ */
+export function wantsPerson(text: string): boolean {
+  if (matchesKeywords(text, HANDOFF_PHRASES)) return true;
+  const tokens = normalize(text).split(" ").filter(Boolean);
+  if (tokens.length === 0 || tokens.length > 10) return false;
+  return tokens.some((t) => HANDOFF_WORDS.has(t)) && tokens.every((t) => HANDOFF_WORDS.has(t) || REQUEST_FILLER.has(t));
+}

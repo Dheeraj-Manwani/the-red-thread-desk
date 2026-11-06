@@ -4,6 +4,10 @@ import { db } from "@/lib/db";
 import { advanceSession } from "@/lib/engine/session";
 import { chooseTrigger } from "@/lib/engine/triggers";
 import { startFlow } from "@/lib/flows/engine";
+import { withLock } from "@/lib/locks";
+import { normalize } from "@/lib/matching";
+
+const OPEN_SESSION_MINUTES = 10;
 
 /**
  * Runs a story-reply or DM-keyword automation. The person just messaged us, so the 24 h window
@@ -11,11 +15,24 @@ import { startFlow } from "@/lib/flows/engine";
  */
 async function runTrigger(client: ChannelClient, contact: Contact, senderId: string, trigger: Trigger, storyId?: string) {
   if (contact.optedOut) return "opted_out";
+  if (!trigger.oncePerPerson) return startTrigger(client, contact, senderId, trigger, storyId);
+  // Check and start in one go per person, so two quick messages can't both start it.
+  return withLock(`trigger:${trigger.id}:${contact.id}:${storyId ?? ""}`, () =>
+    startTrigger(client, contact, senderId, trigger, storyId),
+  );
+}
+
+async function startTrigger(client: ChannelClient, contact: Contact, senderId: string, trigger: Trigger, storyId?: string) {
   if (trigger.oncePerPerson) {
     const where = { triggerId: trigger.id, contactId: contact.id, ...(storyId ? { storyId } : {}) };
+    // A link sent, or one still waiting on a tap or follow from the last few minutes (a second
+    // quick message shouldn't start a second session).
+    const recent = new Date(Date.now() - OPEN_SESSION_MINUTES * 60_000);
     const already = trigger.flowId
       ? await db.flowRun.findFirst({ where })
-      : await db.linkSession.findFirst({ where: { ...where, status: "LINK_SENT" } });
+      : await db.linkSession.findFirst({
+          where: { ...where, OR: [{ status: "LINK_SENT" }, { createdAt: { gte: recent } }] },
+        });
     if (already) return "already_sent";
   }
 
@@ -43,6 +60,8 @@ export async function handleStoryReply(
   storyId: string,
   text: string,
 ) {
+  // Emoji-only replies are quick reactions (🔥, ❤️), not questions: they stay in the inbox, no automation.
+  if (!normalize(text)) return "story_reaction";
   const trigger = chooseTrigger(await messageTriggers(client, "STORY_REPLY"), text);
   if (!trigger) return "no_trigger";
   return runTrigger(client, contact, senderId, trigger, storyId);

@@ -8,6 +8,7 @@ import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { facebook } from "@/lib/facebook";
 import { MAX_ICE_BREAKERS, publishIceBreakers } from "@/lib/engine/icebreakers";
+import { retryEvent } from "@/lib/engine/process";
 import { instagram } from "@/lib/instagram";
 import { getClient } from "@/lib/channels";
 import { endHandoff, replyWindowOpen, startHandoff } from "@/lib/inbox";
@@ -593,4 +594,23 @@ export async function setMarketingOptIn(form: FormData) {
   const on = form.get("on") === "1";
   await db.contact.update({ where: { id: contactId }, data: { marketingOptInAt: on ? new Date() : null } });
   redirect(`/inbox/${contactId}`);
+}
+
+/** Comment log: run a failed webhook event again now. */
+export async function retryWebhookEvent(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id"));
+  const result = await retryEvent(id);
+  redirect(`/comments?retried=${result?.status === "FAILED" ? "failed" : "ok"}`);
+}
+
+/** Comment log: you've dealt with it by hand; stop showing it. */
+export async function dismissWebhookEvent(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id"));
+  await db.webhookEvent.updateMany({
+    where: { id, status: "FAILED" },
+    data: { status: "IGNORED", nextAttemptAt: null, error: "Dismissed by you" },
+  });
+  redirect("/comments");
 }

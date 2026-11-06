@@ -49,7 +49,8 @@ existing races worse.
 2. **Start Meta App Review and business verification now.** Review takes weeks, and nothing reaches real customers
    until it passes (known issue #1). Record a screencast of each permission in use.
 3. Host on Vercel with a fixed domain so webhook URLs stop changing (#28).
-4. Fix the races:
+4. **Done (Nov 2026)**, see [known-issues.md](known-issues.md) #6, #7, #10, #11, #12. Advisory locks replaced
+   the planned claim rows, so no schema change was needed for the races. Fix the races:
    - **#6 Flow double-advance:** lock the flow run while a step is processed (`SELECT … FOR UPDATE` on the run, or a
      Postgres advisory lock keyed on the run ID). A second tap waits, then sees the updated step.
    - **#7 Once-per-person:** claim with a unique row (trigger + contact + post) before sending, using the same

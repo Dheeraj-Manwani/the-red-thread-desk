@@ -1,5 +1,6 @@
 import { getClient, type ChannelClient } from "@/lib/channels";
 import { db } from "@/lib/db";
+import { withLock } from "@/lib/locks";
 import { rememberDmId } from "@/lib/engine/contacts";
 import { payloads } from "@/lib/engine/payloads";
 import { env } from "@/lib/env";
@@ -7,6 +8,8 @@ import { createShortLink } from "@/lib/shortlink";
 
 export const MAX_FOLLOW_CHECKS = 5;
 const RECHECK_DELAY_MS = 3000;
+/** A second tap this soon after the link went out is a double tap, not a request to resend. */
+const DOUBLE_TAP_MS = 15_000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -47,7 +50,14 @@ async function sendLink(
  * Moves a session forward after the person taps a button or types anything.
  * `senderId` is the ID from the DM webhook, used for all replies.
  */
-export async function advanceSession(sessionId: string, senderId: string, action: "TAP" | "RECHECK" | "TEXT") {
+type SessionAction = "TAP" | "RECHECK" | "TEXT";
+
+/** One step at a time per session: a double tap waits, then sees the link was sent (and resends it once). */
+export function advanceSession(sessionId: string, senderId: string, action: SessionAction) {
+  return withLock(`session:${sessionId}`, () => advanceSessionNow(sessionId, senderId, action));
+}
+
+async function advanceSessionNow(sessionId: string, senderId: string, action: SessionAction) {
   const session = await loadSession(sessionId);
   if (!session || session.contact.optedOut) return "ignored";
   const client = await getClient(session.channel);
@@ -55,6 +65,8 @@ export async function advanceSession(sessionId: string, senderId: string, action
   await rememberDmId(session.contact, senderId);
 
   if (session.status === "LINK_SENT") {
+    // A double tap: the first tap just sent it.
+    if (session.linkSentAt && Date.now() - session.linkSentAt.getTime() < DOUBLE_TAP_MS) return "duplicate_tap";
     await sendLink(client, session, senderId);
     return "link_resent";
   }

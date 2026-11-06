@@ -18,7 +18,7 @@ export const inbox: ScreenHelp = {
     {
       term: "Wants you",
       meaning:
-        "The person wrote something like “human” or “talk to a person”, or a flow reached “Hand off to me”. The bot pauses for them until you reply or hand them back.",
+        "The person asked for a real person (“talk to a human”, “agent please”, “kisi se baat karni hai”), or a flow reached “Hand off to me”. Just mentioning a word like “agent” in a longer sentence doesn't count. The bot pauses for them until you reply or hand them back.",
     },
     {
       term: "Bot paused",

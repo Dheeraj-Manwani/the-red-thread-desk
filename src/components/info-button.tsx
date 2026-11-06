@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
 import type { ScreenHelp } from "@/content/help/types";
@@ -47,6 +47,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 /** Round "i" button that opens the screen's help. Pulses until opened once on this browser. */
 export function InfoButton({ help }: { help: ScreenHelp }) {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
   const seen = useSyncExternalStore(
     subscribe,
     () => readSeen(help.id),
@@ -55,8 +57,10 @@ export function InfoButton({ help }: { help: ScreenHelp }) {
 
   return (
     <Dialog.Root
-      onOpenChange={(open) => {
-        if (open) markSeen(help.id);
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) markSeen(help.id);
       }}
     >
       <Dialog.Trigger
@@ -132,14 +136,14 @@ export function InfoButton({ help }: { help: ScreenHelp }) {
               <Section title="Related screens">
                 <div className="flex flex-wrap gap-2">
                   {help.related.map((r) => (
-                    <Dialog.Close
+                    <Link
                       key={r.href}
-                      render={<Link href={r.href} />}
-                      nativeButton={false}
+                      href={r.href}
+                      onClick={close}
                       className="rounded-md border border-neutral-300 px-2.5 py-1 text-sm hover:bg-neutral-100"
                     >
                       {r.label}
-                    </Dialog.Close>
+                    </Link>
                   ))}
                 </div>
               </Section>
@@ -147,7 +151,10 @@ export function InfoButton({ help }: { help: ScreenHelp }) {
           </div>
 
           <div className="border-t border-neutral-200 px-5 py-3 text-xs text-neutral-500">
-            New here? The <Dialog.Close render={<Link href="/start" />} nativeButton={false} className="text-red-700 hover:underline">Start here</Dialog.Close> page has the daily routine and every term in one place.
+            New here? The{" "}
+            <Link href="/start" onClick={close} className="text-red-700 hover:underline">
+              Start here
+            </Link> page has the daily routine and every term in one place.
           </div>
         </Dialog.Popup>
       </Dialog.Portal>

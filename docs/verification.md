@@ -90,6 +90,18 @@ Known problems and risks, including code races to fix: [known-issues.md](known-i
 - [ ] AI intent: set `ANTHROPIC_API_KEY`; Hinglish samples ("kitne ka hai", "designs dikhao", "mera invite kab milega", "kisi se baat karni hai") land on the right intent; cost logs in Settings; the cap stops calls.
 - [ ] Dashboard today/7-day numbers, handoffs, closing windows, top posts, spend; Stats funnel and revenue by channel.
 
+## Phase 7: Hardening (code)
+
+- [ ] Double-tap a flow button quickly: one step runs, the second tap is ignored (no repeated messages, no skipped step).
+- [ ] Type two answers fast to a flow question: they're handled in order, one per step.
+- [ ] Double-tap the link button of a plain automation: the link arrives once.
+- [ ] Comment twice within a second on the same post (once-per-person automation): one DM.
+- [ ] Send a DM keyword twice quickly: the automation starts once.
+- [ ] Stop the database for a moment, send a webhook, start it again: the event shows on `/comments` as failed, then goes through on its own (2 min) or with Retry. Dismiss hides it.
+- [ ] "Travel agent" in a message doesn't hand off; "agent please" and "kisi se baat karni hai" do.
+- [ ] Reply to a story with only an emoji: logged in the inbox, no automation, no notification.
+- [ ] Cron: `/api/cron/webhooks` runs every 5 minutes on the hosting plan (see known issue #32).
+
 ## Phase 8: Info buttons
 
 - [ ] Every admin page shows an "i" next to its title (`pnpm check:help` passes; it also runs with `pnpm typecheck`).
