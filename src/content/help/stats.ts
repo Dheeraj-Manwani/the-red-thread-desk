@@ -13,6 +13,7 @@ export const stats: ScreenHelp = {
     "In the posts table, look at the Revenue column before Comments. Copy what the top earners did.",
     "If a post has comments but few matched, its automation keywords are missing what people actually write.",
     "If DMs go out but few links are clicked, rewrite the DM or button text.",
+    "Read “Why leads were lost”: many “price too high” means show packages earlier; many “date too close” means your posts should say how far ahead to order.",
   ],
   whenToCome: "Once a week, before planning the next week's posts.",
   terms: [

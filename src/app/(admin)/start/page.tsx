@@ -3,7 +3,8 @@ import { Card, PageTitle } from "@/components/ui";
 import { glossary, help, type ScreenHelp } from "@/content/help";
 
 const screens: { href: string; help: ScreenHelp }[] = [
-  { href: "/", help: help.dashboard },
+  { href: "/", help: help.today },
+  { href: "/dashboard", help: help.dashboard },
   { href: "/inbox", help: help.inbox },
   { href: "/contacts", help: help.contacts },
   { href: "/orders", help: help.orders },
@@ -22,7 +23,7 @@ const screens: { href: string; help: ScreenHelp }[] = [
 ];
 
 const daily = [
-  { what: "Dashboard: anyone waiting for you, any 24-hour windows closing?", href: "/" },
+  { what: "Today: work down the list from the top: replies waiting, windows closing, follow-ups for you, hot leads, unpaid links.", href: "/" },
   { what: "Inbox: reply to everyone marked “wants you”, oldest first.", href: "/inbox" },
   { what: "Orders: nudge people in “Payment sent”, start work on “Paid”, check event dates.", href: "/orders" },
   { what: "Post your reel or post, and make sure an automation covers its keyword.", href: "/triggers" },
@@ -35,7 +36,7 @@ const weekly = [
   { what: "Comment log: find words people use that your keywords miss.", href: "/comments" },
   { what: "Catalogue and packages: anything new to show, anything to hide?", href: "/catalogue" },
   { what: "Broadcasts: is there a season or festival worth messaging opted-in people about?", href: "/broadcasts" },
-  { what: "Dashboard: check this month's WhatsApp and AI spend.", href: "/" },
+  { what: "Dashboard: check this month's WhatsApp and AI spend.", href: "/dashboard" },
 ];
 
 const setup = [

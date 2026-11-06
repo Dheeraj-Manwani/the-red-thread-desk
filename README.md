@@ -20,7 +20,11 @@ where each sale came from.
 - **Phase 10:** YouTube Shorts: connect with Google, **Refresh YouTube** (never polled) reads uploads and new comments,
   automations draft replies with the Short's code for your review, quota meter (10,000 units a day).
 
-Next up: phases 11–13 (follow-ups and Today screen, fulfilment, after-sale) in [docs/roadmap.md](docs/roadmap.md).
+- **Phase 11:** follow-up sequences (switched off until you turn them on) that stop when people pay, reply or opt
+  out, tasks when Meta's window is closed, the Today screen as home, Hot / Warm / Cold leads, snooze and mark lost,
+  a 9 am push.
+
+Next up: phases 12–13 (fulfilment, after-sale) in [docs/roadmap.md](docs/roadmap.md).
 
 > **None of this has been verified against Meta yet.** See [docs/verification.md](docs/verification.md) for the test
 > checklist and [docs/known-issues.md](docs/known-issues.md) for known problems and risks.

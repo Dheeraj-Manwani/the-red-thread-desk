@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { advanceSession } from "@/lib/engine/session";
 import { chooseTrigger } from "@/lib/engine/triggers";
 import { startFlow } from "@/lib/flows/engine";
+import { safely } from "@/lib/attribution";
+import { enroll } from "@/lib/followups";
 import { withLock } from "@/lib/locks";
 import { normalize } from "@/lib/matching";
 
@@ -43,6 +45,7 @@ async function startTrigger(client: ChannelClient, contact: Contact, senderId: s
   const session = await db.linkSession.create({
     data: { channel: client.channel, contactId: contact.id, triggerId: trigger.id, storyId },
   });
+  await safely("enroll interested", () => enroll(contact.id, "INTERESTED"));
   if (trigger.dmText.trim()) await client.sendMessage(senderId, trigger.dmText);
   return advanceSession(session.id, senderId, "TAP");
 }

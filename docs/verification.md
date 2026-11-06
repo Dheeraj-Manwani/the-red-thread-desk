@@ -102,6 +102,18 @@ Known problems and risks, including code races to fix: [known-issues.md](known-i
 - [ ] Reply to a story with only an emoji: logged in the inbox, no automation, no notification.
 - [ ] Cron: `/api/cron/webhooks` runs every 5 minutes on the hosting plan (see known issue #32).
 
+## Phase 11: Follow-ups and Today
+
+- [ ] Run `pnpm db:deploy`. Open Follow-ups: two sequences appear, both off. Read and edit the wording, then Turn on.
+- [ ] Comment on a reel from a tester account (or start a flow) and don't order: 2 h later the first follow-up arrives (sooner: lower step 1's wait to 1 h while testing).
+- [ ] Reply to it: the next steps don't come (stopped: replied).
+- [ ] Send a payment link and don't pay: the payment follow-up arrives with the order number, amount and link; pay: no more reminders.
+- [ ] Let a window close (24 h without writing) before a step: the step appears on Today under "Follow-ups for you"; Done removes it.
+- [ ] WhatsApp with an approved utility template on a step: it's used when the window is closed.
+- [ ] Today: someone who asked for you, an unanswered chat, a window closing, a hot lead and an unpaid link each appear once; Snooze hides them; a new message brings them back.
+- [ ] Mark someone lost with a reason: their follow-ups stop; Stats shows the reason; a new message from them clears it.
+- [ ] 9 am IST: the morning push arrives (needs notifications on, and the cron running: see known issue #32).
+
 ## Phase 10: YouTube Shorts
 
 - [ ] Google Cloud: YouTube Data API v3 on, OAuth client (Web) with redirect `https://<app>/api/youtube/callback`, consent screen **In production**. Set GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET, run `pnpm db:deploy`.

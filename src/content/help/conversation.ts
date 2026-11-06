@@ -14,6 +14,7 @@ export const conversation: ScreenHelp = {
     "Add tags (for example “wedding-feb” or “custom”) so you can find and message similar people later.",
     "If they said in chat that they want offers on WhatsApp, press “They agreed in chat: opt in”. Only opted-in people get broadcasts.",
     "When you're done, press “Hand back to bot” so automations work for them again.",
+    "Check the Lead card: Hot, Warm, Cold, Customer or Lost, and why. Snooze them if you'll get back later, mark them lost (with a reason) if it's a no, or stop their follow-ups.",
     "Check “Journey” to see which post, code or ad brought them. If the same person also wrote to you on another channel and the app didn't join them (different or no phone number), pick their other chat under “Same person as…”.",
   ],
   whenToCome: "Whenever someone in the Inbox needs you.",
@@ -35,6 +36,15 @@ export const conversation: ScreenHelp = {
     {
       term: "Tag",
       meaning: "A label you put on a person, for filtering contacts and targeting broadcasts. Flows can add tags too.",
+    },
+    {
+      term: "Lead status",
+      meaning:
+        "Hot: showed buying interest in the last 3 days, or their event is close. Warm: active in the last 14 days. Cold: quiet longer. Customer: has paid. Lost: you marked it.",
+    },
+    {
+      term: "Follow-up",
+      meaning: "A timed message from a sequence on the Follow-ups screen. The card shows the next step and when; Stop ends it for this person.",
     },
     {
       term: "Journey",

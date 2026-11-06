@@ -1,0 +1,85 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { connection } from "next/server";
+import { toggleSequence } from "@/app/actions";
+import { Badge, buttonClass, Card, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
+import { help } from "@/content/help";
+import { db } from "@/lib/db";
+import { daysAgo } from "@/lib/format";
+import { ensureDefaultSequences, startLabels, stopLabels } from "@/lib/followups";
+
+/** "2 h, then 18 h, then 2 days 4 h" → when each step goes out after the start. */
+function stepTimes(delays: number[]) {
+  let total = 0;
+  return delays.map((d) => {
+    total += d;
+    return total < 48 ? `${total} h` : `day ${Math.round(total / 24)}`;
+  });
+}
+
+async function Sequences() {
+  await connection();
+  await ensureDefaultSequences();
+  const since = daysAgo(30);
+  const [sequences, byStatus, byReason] = await Promise.all([
+    db.sequence.findMany({ orderBy: { createdAt: "asc" }, include: { steps: { orderBy: { position: "asc" } } } }),
+    db.enrollment.groupBy({ by: ["sequenceId", "status"], where: { startedAt: { gte: since } }, _count: { _all: true } }),
+    db.enrollment.groupBy({
+      by: ["sequenceId", "stopReason"],
+      where: { startedAt: { gte: since }, status: "STOPPED" },
+      _count: { _all: true },
+    }),
+  ]);
+  const count = (id: string, status: string) =>
+    byStatus.find((r) => r.sequenceId === id && r.status === status)?._count._all ?? 0;
+
+  return (
+    <div className="space-y-4">
+      {sequences.map((s) => {
+        const reasons = byReason.filter((r) => r.sequenceId === s.id && r.stopReason);
+        return (
+          <Card key={s.id} className="space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <h2 className="font-medium">{s.name}</h2>
+                <p className="text-xs text-neutral-500">Starts when: {startLabels[s.startsOn].toLowerCase()}</p>
+              </div>
+              <Badge tone={s.active ? "green" : "grey"}>{s.active ? "on" : "off"}</Badge>
+              <form action={toggleSequence.bind(null, s.id)}>
+                <button className={s.active ? secondaryButtonClass : buttonClass}>{s.active ? "Turn off" : "Turn on"}</button>
+              </form>
+              <Link href={`/sequences/${s.id}`} className={secondaryButtonClass}>
+                Edit steps
+              </Link>
+            </div>
+            <ol className="space-y-1 text-sm">
+              {s.steps.map((step, i) => (
+                <li key={step.id} className="flex gap-2">
+                  <span className="w-16 shrink-0 text-xs text-neutral-500 tabular-nums">{stepTimes(s.steps.map((x) => x.delayHours))[i]}</span>
+                  <span className="text-neutral-800">{step.text || <em className="text-neutral-500">template only</em>}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="text-xs text-neutral-500">
+              Last 30 days: {count(s.id, "ACTIVE")} in progress · {count(s.id, "DONE")} got every step ·{" "}
+              {count(s.id, "STOPPED")} stopped
+              {reasons.length > 0 &&
+                ` (${reasons.map((r) => `${r._count._all} ${stopLabels[r.stopReason!] ?? r.stopReason}`).join(", ")})`}
+            </p>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function SequencesPage() {
+  return (
+    <>
+      <PageTitle title="Follow-ups" help={help.sequences} />
+      <Suspense fallback={<Loading />}>
+        <Sequences />
+      </Suspense>
+    </>
+  );
+}

@@ -5,6 +5,7 @@ import { Badge, Card, Loading, PageTitle } from "@/components/ui";
 import { help } from "@/content/help";
 import type { Channel } from "@/generated/prisma/client";
 import { channelLabel } from "@/lib/channels";
+import { LOST_REASONS, type LostReason } from "@/lib/leads";
 import { db } from "@/lib/db";
 import { daysAgo } from "@/lib/format";
 import { loadRecentMedia, type MediaItem } from "@/lib/media";
@@ -122,7 +123,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   const days = WINDOWS.find((w) => String(w) === raw) ?? 30;
   const since = daysAgo(days);
 
-  const [rows, stories, ice, funnel, revenueByChannel] = await Promise.all([
+  const [rows, stories, ice, funnel, revenueByChannel, lost] = await Promise.all([
     postStats(since),
     storyStats(since),
     iceBreakerStats(since),
@@ -133,8 +134,10 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       _count: { _all: true },
       _sum: { amountInr: true },
     }),
+    db.contact.groupBy({ by: ["lostReason"], where: { lostAt: { gte: since } }, _count: { _all: true } }),
   ]);
   const media = await mediaLabels(rows);
+  const lostTotal = lost.reduce((n, r) => n + r._count._all, 0);
 
   return (
     <div className="space-y-6">
@@ -180,6 +183,18 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
               {channelLabel[r.channel]}: ₹{(r._sum.amountInr ?? 0).toLocaleString("en-IN")} · {r._count._all} orders
             </p>
           ))}
+        </Card>
+        <Card className="space-y-1 text-sm">
+          <h2 className="font-medium">Why leads were lost</h2>
+          {lostTotal === 0 && <p className="text-neutral-500">Nobody marked lost in this window.</p>}
+          {lost
+            .sort((a, b) => b._count._all - a._count._all)
+            .map((r) => (
+              <p key={r.lostReason ?? "none"}>
+                {LOST_REASONS[(r.lostReason ?? "other") as LostReason] ?? r.lostReason}: {r._count._all} (
+                {Math.round((r._count._all / lostTotal) * 100)}%)
+              </p>
+            ))}
         </Card>
       </div>
 

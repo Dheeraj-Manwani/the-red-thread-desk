@@ -14,6 +14,8 @@ import { orders } from "./orders";
 import { packages } from "./packages";
 import { settings } from "./settings";
 import { start } from "./start";
+import { sequence, sequences } from "./sequences";
+import { today } from "./today";
 import { youtube } from "./youtube";
 import { stats } from "./stats";
 import type { ScreenHelp } from "./types";
@@ -22,6 +24,9 @@ export type { ScreenHelp } from "./types";
 
 /** Help for every admin screen, shown by the "i" button. Add an entry with every new screen. */
 export const help = {
+  today,
+  sequences,
+  sequence,
   dashboard,
   inbox,
   conversation,

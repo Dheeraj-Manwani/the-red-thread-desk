@@ -3,10 +3,12 @@ import Link from "next/link";
 import { UnreadBadge } from "@/app/(admin)/inbox/unread-badge";
 
 const nav = [
-  { href: "/", label: "Dashboard" },
+  { href: "/", label: "Today" },
+  { href: "/dashboard", label: "Dashboard" },
   { href: "/inbox", label: "Inbox" },
   { href: "/contacts", label: "Contacts" },
   { href: "/orders", label: "Orders" },
+  { href: "/sequences", label: "Follow-ups" },
   { href: "/content", label: "Content" },
   { href: "/youtube", label: "YouTube" },
   { href: "/broadcasts", label: "Broadcasts" },

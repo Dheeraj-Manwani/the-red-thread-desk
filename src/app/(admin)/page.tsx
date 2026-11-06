@@ -1,184 +1,238 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Badge, Card, Loading, PageTitle } from "@/components/ui";
+import { completeTask, markLost, snoozeContact } from "@/app/actions";
+import { Badge, Card, inputClass, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
-import { aiConfigured, aiSpendThisMonth } from "@/lib/ai";
-import { waSpendThisMonth } from "@/lib/broadcasts";
+import type { Contact } from "@/generated/prisma/client";
 import { channelLabel } from "@/lib/channels";
-import { contentFunnels, inr, peopleCount, postTitle, sumFunnels, type Funnel } from "@/lib/content";
-import { db } from "@/lib/db";
-import { daysAgo, formatDateTime } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { displayName, REPLY_WINDOW_HOURS } from "@/lib/inbox";
+import { LOST_REASONS } from "@/lib/leads";
+import { orderLabel, stageLabels } from "@/lib/orders";
+import { CLOSING_HOURS, todayLists, todaySummary } from "@/lib/today";
 
-const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
-function startOfTodayIst() {
-  const ist = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
-  return new Date(`${ist}T00:00:00+05:30`);
+function hoursLeft(lastInboundAt: Date | null, now: Date) {
+  if (!lastInboundAt) return "";
+  const ms = lastInboundAt.getTime() + REPLY_WINDOW_HOURS * 3_600_000 - now.getTime();
+  const h = Math.floor(ms / 3_600_000);
+  const m = Math.max(0, Math.round((ms % 3_600_000) / 60_000));
+  return h > 0 ? `${h} h ${m} min left` : `${m} min left`;
 }
 
-function Stat({ label, value, href }: { label: string; value: string | number; href?: string }) {
-  const inner = (
-    <Card className="h-full">
-      <div className="text-sm text-neutral-500">{label}</div>
-      <div className="mt-1 text-2xl font-semibold">{value}</div>
+/** Snooze a day, or mark lost with a reason. Kept small so a long list stays readable. */
+function RowActions({ contact }: { contact: Contact }) {
+  return (
+    <details className="text-xs">
+      <summary className="cursor-pointer text-neutral-500 hover:text-neutral-900">More</summary>
+      <div className="mt-1 flex flex-wrap gap-2">
+        <form action={snoozeContact}>
+          <input type="hidden" name="contactId" value={contact.id} />
+          <input type="hidden" name="days" value="1" />
+          <input type="hidden" name="back" value="/" />
+          <button className={`${secondaryButtonClass} py-1 text-xs`}>Snooze 1 day</button>
+        </form>
+        <form action={markLost} className="flex gap-1">
+          <input type="hidden" name="contactId" value={contact.id} />
+          <input type="hidden" name="back" value="/" />
+          <select name="reason" defaultValue="no_reply" className={`${inputClass} w-36 py-1 text-xs`} aria-label="Why lost">
+            {Object.entries(LOST_REASONS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+          <button className={`${secondaryButtonClass} py-1 text-xs`}>Mark lost</button>
+        </form>
+      </div>
+    </details>
+  );
+}
+
+function Row({ contact, detail, actions = true }: { contact: Contact; detail: React.ReactNode; actions?: boolean }) {
+  return (
+    <li className="flex flex-wrap items-start gap-x-3 gap-y-1 border-t border-neutral-100 py-2 first:border-0">
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-2">
+          <Link href={`/inbox/${contact.id}`} className="font-medium hover:underline">
+            {displayName(contact)}
+          </Link>
+          <Badge>{channelLabel[contact.channel]}</Badge>
+        </p>
+        <div className="text-xs text-neutral-600">{detail}</div>
+      </div>
+      <div className="flex items-start gap-2">
+        <Link href={`/inbox/${contact.id}`} className={`${secondaryButtonClass} py-1 text-xs`}>
+          Open chat
+        </Link>
+        {actions && <RowActions contact={contact} />}
+      </div>
+    </li>
+  );
+}
+
+function Section({ title, hint, count, children }: { title: string; hint: string; count: number; children: React.ReactNode }) {
+  if (count === 0) return null;
+  return (
+    <Card className="space-y-1">
+      <div className="flex items-baseline gap-2">
+        <h2 className="font-medium">{title}</h2>
+        <span className="text-sm text-neutral-500">{count}</span>
+      </div>
+      <p className="text-xs text-neutral-500">{hint}</p>
+      <ul>{children}</ul>
     </Card>
   );
-  return href ? <Link href={href}>{inner}</Link> : inner;
 }
 
-/** Top 3 creatives (or ungrouped posts) by revenue, then people, since `since`. */
-async function bestContent(since: Date) {
-  const [{ byPost, peopleByCreative }, posts] = await Promise.all([
-    contentFunnels(since),
-    db.post.findMany({ include: { creative: true, code: true } }),
-  ]);
-  const items = new Map<string, { key: string; name: string; href?: string; f: Funnel }>();
-  for (const p of posts) {
-    const f = byPost.get(p.id);
-    if (!f) continue;
-    if (p.creative) {
-      const key = `c:${p.creative.id}`;
-      const prev = items.get(key);
-      const sum = sumFunnels(prev ? [prev.f, f] : [f], peopleByCreative.get(p.creative.id));
-      items.set(key, { key, name: p.creative.name, href: `/content/${p.creative.id}`, f: sum });
-    } else {
-      items.set(`p:${p.id}`, { key: `p:${p.id}`, name: `${p.code?.code ?? ""} ${postTitle(p)}`.trim(), href: "/content", f });
-    }
-  }
-  return [...items.values()]
-    .filter((i) => i.f.people || i.f.comments)
-    .sort((a, b) => b.f.revenue - a.f.revenue || b.f.people - a.f.people || b.f.comments - a.f.comments)
-    .slice(0, 3);
-}
-
-async function Dashboard() {
+async function Today() {
   await connection();
-  const today = startOfTodayIst();
-  const week = daysAgo(7);
-  // Windows that close within the next 4 hours: last DM 20–24 h ago.
-  const closingFrom = daysAgo(REPLY_WINDOW_HOURS / 24);
-  const closingTo = daysAgo((REPLY_WINDOW_HOURS - 4) / 24);
-
-  const [comments, dmsIn, newLeads, paidToday, paidWeek, handoffs, closing, topPosts, failed, waSpend, ai] =
-    await Promise.all([
-      db.comment.count({ where: { createdAt: { gte: today } } }),
-      db.message.count({ where: { direction: "IN", createdAt: { gte: today } } }),
-      db.contact.count({ where: { createdAt: { gte: today } } }),
-      db.order.aggregate({ _count: true, _sum: { amountInr: true }, where: { paymentStatus: "PAID", paidAt: { gte: today } } }),
-      db.order.aggregate({ _count: true, _sum: { amountInr: true }, where: { paymentStatus: "PAID", paidAt: { gte: week } } }),
-      db.contact.findMany({ where: { handoffAskedAt: { not: null } }, orderBy: { handoffAskedAt: "asc" }, take: 8 }),
-      db.contact.findMany({
-        where: { lastInboundAt: { gte: closingFrom, lt: closingTo }, optedOut: false },
-        orderBy: { lastInboundAt: "asc" },
-        take: 8,
-      }),
-      bestContent(week),
-      db.webhookEvent.count({ where: { status: "FAILED", receivedAt: { gte: week } } }),
-      waSpendThisMonth(),
-      aiConfigured() ? aiSpendThisMonth() : Promise.resolve(null),
-    ]);
-  const newByChannel = await db.contact.groupBy({ by: ["channel"], where: { createdAt: { gte: week } }, _count: { _all: true } });
+  const now = new Date();
+  const t = await todayLists(now);
+  const empty = Object.values(t).every((list) => list.length === 0);
 
   return (
-    <div className="space-y-6">
-      <section className="space-y-2">
-        <h2 className="text-sm font-medium text-neutral-500">Today</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-          <Stat label="Comments" value={comments} href="/comments" />
-          <Stat label="DMs received" value={dmsIn} href="/inbox" />
-          <Stat label="New leads" value={newLeads} href="/contacts" />
-          <Stat label="Payments" value={paidToday._count} href="/orders" />
-          <Stat label="Revenue" value={rupees(paidToday._sum.amountInr ?? 0)} href="/orders" />
-        </div>
-        <p className="text-sm text-neutral-600">
-          Last 7 days: {paidWeek._count} payments, {rupees(paidWeek._sum.amountInr ?? 0)}.{" "}
-          <Link className="underline" href="/stats">
-            Analytics
-          </Link>
-        </p>
-      </section>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="space-y-2">
-          <h2 className="font-medium">Waiting for you</h2>
-          {handoffs.length === 0 && <p className="text-sm text-neutral-500">Nobody has asked for you.</p>}
-          {handoffs.map((c) => (
-            <Link key={c.id} href={`/inbox/${c.id}`} className="flex items-center gap-2 text-sm hover:underline">
-              <Badge tone="red">{channelLabel[c.channel]}</Badge>
-              {displayName(c)}
-              <span className="ml-auto text-xs text-neutral-500">since {formatDateTime(c.handoffAskedAt)}</span>
-            </Link>
-          ))}
-        </Card>
-
-        <Card className="space-y-2">
-          <h2 className="font-medium">24 h windows closing soon</h2>
-          {closing.length === 0 && <p className="text-sm text-neutral-500">None in the next 4 hours.</p>}
-          {closing.map((c) => (
-            <Link key={c.id} href={`/inbox/${c.id}`} className="flex items-center gap-2 text-sm hover:underline">
-              <Badge tone="amber">{channelLabel[c.channel]}</Badge>
-              {displayName(c)}
-              <span className="ml-auto text-xs text-neutral-500">last message {formatDateTime(c.lastInboundAt)}</span>
-            </Link>
-          ))}
-        </Card>
-
-        <Card className="space-y-2">
-          <h2 className="font-medium">Best content this week</h2>
-          {topPosts.length === 0 && <p className="text-sm text-neutral-500">No comments or codes this week.</p>}
-          {topPosts.map((p) => (
-            <p key={p.key} className="text-sm">
-              {p.href ? (
-                <Link href={p.href} className="font-medium hover:underline">
-                  {p.name}
-                </Link>
-              ) : (
-                <span className="font-medium">{p.name}</span>
-              )}{" "}
-              · {peopleCount(p.f.people)} · {p.f.paid} paid · {inr(p.f.revenue)}
-            </p>
-          ))}
-          <p className="text-xs text-neutral-500">
-            New people by platform:{" "}
-            {newByChannel.length === 0
-              ? "none"
-              : newByChannel.map((c) => `${channelLabel[c.channel]} ${c._count._all}`).join(" · ")}
-          </p>
-          <Link className="text-sm underline" href="/content">
+    <div className="space-y-4">
+      <p className="text-sm text-neutral-600">{todaySummary(t)}</p>
+      {empty && (
+        <Card className="text-sm text-neutral-600">
+          You&apos;re all caught up. Check{" "}
+          <Link href="/content" className="underline">
             Content
-          </Link>
+          </Link>{" "}
+          for what to post next, or{" "}
+          <Link href="/sequences" className="underline">
+            turn on follow-ups
+          </Link>{" "}
+          so quiet leads get a nudge.
         </Card>
+      )}
 
-        <Card className="space-y-1 text-sm">
-          <h2 className="font-medium">Spend this month</h2>
-          <p>WhatsApp templates: about {rupees(waSpend)} incl. GST (estimate from broadcasts sent)</p>
-          <p>
-            AI intent:{" "}
-            {ai ? `$${ai.costUsd.toFixed(2)} over ${ai.calls} messages` : "off (set ANTHROPIC_API_KEY to turn it on)"}
-          </p>
-          {failed > 0 && (
-            <p className="text-red-700">
-              {failed} webhook events failed this week. See the{" "}
-              <Link className="underline" href="/comments">
-                comment log
+      <Section
+        title="Waiting for a reply"
+        hint="They asked for a person, or wrote and nobody has answered yet. Oldest first."
+        count={t.askedForYou.length + t.unanswered.length}
+      >
+        {t.askedForYou.map((c) => (
+          <Row
+            key={c.id}
+            contact={c}
+            actions={false}
+            detail={
+              <>
+                <Badge tone="red">asked for you</Badge> since {formatDateTime(c.handoffAskedAt)}
+              </>
+            }
+          />
+        ))}
+        {t.unanswered.map((c) => (
+          <Row key={c.id} contact={c} detail={`Wrote ${formatDateTime(c.lastInboundAt)}, no reply yet`} />
+        ))}
+      </Section>
+
+      <Section
+        title={`24-hour windows closing (under ${CLOSING_HOURS} h)`}
+        hint="After this, Instagram and Messenger block your messages, and WhatsApp needs a paid template."
+        count={t.closing.length}
+      >
+        {t.closing.map((c) => (
+          <Row key={c.id} contact={c} detail={<span className="text-red-700">{hoursLeft(c.lastInboundAt, now)}</span>} />
+        ))}
+      </Section>
+
+      <Section
+        title="Follow-ups for you"
+        hint="Steps the bot couldn't send itself (the window was closed, or sending failed). Message them, then press Done."
+        count={t.tasks.length}
+      >
+        {t.tasks.map((task) => (
+          <li key={task.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 border-t border-neutral-100 py-2 first:border-0">
+            <div className="min-w-0 flex-1 text-sm">
+              <Link href={`/inbox/${task.contactId}`} className="font-medium hover:underline">
+                {displayName(task.contact)}
+              </Link>{" "}
+              <Badge>{channelLabel[task.contact.channel]}</Badge>
+              <p className="text-xs text-neutral-600">{task.text}</p>
+            </div>
+            <div className="flex gap-2">
+              <Link href={`/inbox/${task.contactId}`} className={`${secondaryButtonClass} py-1 text-xs`}>
+                Open chat
               </Link>
-              .
-            </p>
-          )}
-        </Card>
-      </div>
+              <form action={completeTask}>
+                <input type="hidden" name="id" value={task.id} />
+                <input type="hidden" name="back" value="/" />
+                <button className={`${secondaryButtonClass} py-1 text-xs`}>Done</button>
+              </form>
+            </div>
+          </li>
+        ))}
+      </Section>
+
+      <Section
+        title="Hot leads not paid"
+        hint="Showed buying interest in the last 3 days (or their event is close). A personal message often closes the sale."
+        count={t.hot.length}
+      >
+        {t.hot.map(({ contact, lead }) => (
+          <Row key={contact.id} contact={contact} detail={lead.why} />
+        ))}
+      </Section>
+
+      <Section
+        title="Payment links not paid"
+        hint="Sent more than an hour ago. Ask if anything is stopping them, or send a new link if it expired."
+        count={t.unpaid.length}
+      >
+        {t.unpaid.map((o) => (
+          <Row
+            key={o.id}
+            contact={o.contact}
+            detail={
+              <>
+                <Link href={`/orders/${o.id}`} className="hover:underline">
+                  {orderLabel(o)}
+                </Link>{" "}
+                · {o.title} · {rupees(o.amountInr)} · sent {formatDateTime(o.createdAt)}
+                {o.paymentStatus === "EXPIRED" && <span className="text-red-700"> · link expired</span>}
+              </>
+            }
+          />
+        ))}
+      </Section>
+
+      <Section
+        title="Events in the next 2 weeks"
+        hint="Paid orders with the event coming up. Make sure the invite is on track."
+        count={t.eventsSoon.length}
+      >
+        {t.eventsSoon.map((o) => (
+          <Row
+            key={o.id}
+            contact={o.contact}
+            actions={false}
+            detail={
+              <>
+                <Link href={`/orders/${o.id}`} className="hover:underline">
+                  {orderLabel(o)}
+                </Link>{" "}
+                · event {formatDateTime(o.eventDate)} · {stageLabels[o.stage]}
+              </>
+            }
+          />
+        ))}
+      </Section>
     </div>
   );
 }
 
-export default function DashboardPage() {
+export default function TodayPage() {
   return (
     <>
-      <PageTitle title="Dashboard" help={help.dashboard} />
+      <PageTitle title="Today" help={help.today} />
       <Suspense fallback={<Loading />}>
-        <Dashboard />
+        <Today />
       </Suspense>
     </>
   );

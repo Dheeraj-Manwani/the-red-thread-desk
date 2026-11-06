@@ -8,13 +8,14 @@ export const dashboard: ScreenHelp = {
   whyItMatters:
     "Leads go cold quickly. Someone who asks the price and gets a reply within minutes is far more likely to pay than someone who waits a day. This screen shows in seconds whether anyone is waiting and whether money is coming in.",
   whatToDo: [
+    "For the day's to-do list, use Today (the home screen). The Dashboard is the numbers view.",
     "Look at “Waiting for you” first. These people asked for a real person. Open each one and reply.",
     "Check “24 h windows closing soon”. Meta lets you reply on Instagram, Messenger and WhatsApp only within 24 hours of the person's last message. If anyone is listed, reply now or you lose the chance to message them for free.",
     "Glance at the five numbers for today. Tap a number to open the screen behind it.",
     "Look at “Best content this week”: the videos that brought the most money, then the most people. Post more like them. “New people by platform” shows where new leads are coming from.",
     "Check “Spend this month” to make sure WhatsApp and AI costs are what you expect.",
   ],
-  whenToCome: "First thing every morning, and a few times through the day (open the app from your phone's home screen).",
+  whenToCome: "Once a day or so, for the numbers. For who to talk to, open Today.",
   terms: [
     {
       term: "Lead",

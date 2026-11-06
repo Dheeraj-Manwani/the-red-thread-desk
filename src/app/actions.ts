@@ -15,6 +15,8 @@ import { loadRecentMedia } from "@/lib/media";
 import { joinContacts, separateContact } from "@/lib/people";
 import { setSetting } from "@/lib/settings";
 import { refreshYouTube, sendReplies } from "@/lib/youtube-sync";
+import { MAX_SEQUENCE_STEPS, stopFollowUps } from "@/lib/followups";
+import { LOST_REASONS } from "@/lib/leads";
 import { instagram } from "@/lib/instagram";
 import { getClient } from "@/lib/channels";
 import { endHandoff, replyWindowOpen, startHandoff } from "@/lib/inbox";
@@ -813,4 +815,91 @@ export async function disconnectYouTube() {
   }
   await db.account.deleteMany({ where: { channel: "YOUTUBE" } });
   redirect("/youtube?disconnected=1");
+}
+
+// Leads and follow-ups (phase 11) ---------------------------------------------------------------
+
+/** Where to go back to after a Today / conversation action (only paths inside the app). */
+function backTo(form: FormData, fallback: string) {
+  const back = String(form.get("back") ?? "");
+  return back.startsWith("/") && !back.startsWith("//") ? back : fallback;
+}
+
+/** "Snooze": hidden from Today for `days` (a new message from them brings them back sooner). */
+export async function snoozeContact(form: FormData) {
+  await requireAdmin();
+  const contactId = String(form.get("contactId"));
+  const days = Math.min(30, Math.max(1, Number(form.get("days")) || 1));
+  await db.contact.update({ where: { id: contactId }, data: { snoozedUntil: new Date(Date.now() + days * 86_400_000) } });
+  redirect(backTo(form, `/inbox/${contactId}`));
+}
+
+export async function unsnoozeContact(form: FormData) {
+  await requireAdmin();
+  const contactId = String(form.get("contactId"));
+  await db.contact.update({ where: { id: contactId }, data: { snoozedUntil: null } });
+  redirect(backTo(form, `/inbox/${contactId}`));
+}
+
+/** "Mark lost" with a reason. Stops their follow-ups; a new message from them clears it. */
+export async function markLost(form: FormData) {
+  await requireAdmin();
+  const contactId = String(form.get("contactId"));
+  const reason = String(form.get("reason") ?? "other");
+  await db.contact.update({
+    where: { id: contactId },
+    data: { lostAt: new Date(), lostReason: reason in LOST_REASONS ? reason : "other" },
+  });
+  await stopFollowUps(contactId, "lost");
+  redirect(backTo(form, `/inbox/${contactId}`));
+}
+
+export async function unmarkLost(form: FormData) {
+  await requireAdmin();
+  const contactId = String(form.get("contactId"));
+  await db.contact.update({ where: { id: contactId }, data: { lostAt: null, lostReason: null } });
+  redirect(backTo(form, `/inbox/${contactId}`));
+}
+
+export async function stopContactFollowUps(form: FormData) {
+  await requireAdmin();
+  const contactId = String(form.get("contactId"));
+  await stopFollowUps(contactId, "stopped_by_you");
+  redirect(backTo(form, `/inbox/${contactId}`));
+}
+
+export async function completeTask(form: FormData) {
+  await requireAdmin();
+  await db.task.updateMany({ where: { id: String(form.get("id")), doneAt: null }, data: { doneAt: new Date() } });
+  redirect(backTo(form, "/"));
+}
+
+/** Sequences: switch one on or off (bound to its ID). Turning off stops its active follow-ups at their next step. */
+export async function toggleSequence(id: string) {
+  await requireAdmin();
+  const seq = await db.sequence.findUniqueOrThrow({ where: { id } });
+  await db.sequence.update({ where: { id }, data: { active: !seq.active } });
+  redirect("/sequences");
+}
+
+/** Sequence editor: name and steps (rows with no text and no template are dropped). */
+export async function saveSequence(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id"));
+  const name = String(form.get("name") ?? "").trim().slice(0, 80);
+  if (!name) throw new Error("Give the sequence a name.");
+  const steps: { delayHours: number; text: string; templateId: string | null; templateParams: string[] }[] = [];
+  for (let i = 0; i < MAX_SEQUENCE_STEPS; i++) {
+    const text = String(form.get(`text_${i}`) ?? "").trim().slice(0, 1000);
+    const templateId = String(form.get(`template_${i}`) ?? "") || null;
+    if (!text && !templateId) continue;
+    const delayHours = Math.min(24 * 30, Math.max(1, Math.round(Number(form.get(`delay_${i}`)) || 1)));
+    steps.push({ delayHours, text, templateId, templateParams: lines(form.get(`params_${i}`)) });
+  }
+  await db.$transaction([
+    db.sequence.update({ where: { id }, data: { name } }),
+    db.sequenceStep.deleteMany({ where: { sequenceId: id } }),
+    ...steps.map((s, position) => db.sequenceStep.create({ data: { ...s, sequenceId: id, position } })),
+  ]);
+  redirect(`/sequences/${id}?saved=1`);
 }

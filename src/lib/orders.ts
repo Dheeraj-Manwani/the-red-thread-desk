@@ -1,5 +1,6 @@
 import type { Contact, Order, OrderStage, Prisma } from "@/generated/prisma/client";
 import { creditFor, safely } from "@/lib/attribution";
+import { enroll } from "@/lib/followups";
 import { db } from "@/lib/db";
 import { createPaymentLink } from "@/lib/razorpay";
 
@@ -66,10 +67,13 @@ export async function createOrderWithLink(input: {
       customer: { name: f.couple_names || input.contact.name || undefined, email: f.email, contact: phone(f.phone) },
       notes: { order: orderLabel(order), contact: input.contact.id },
     });
-    return await db.order.update({
+    const withLink = await db.order.update({
       where: { id: order.id },
       data: { razorpayLinkId: link.id, razorpayLinkUrl: link.short_url },
     });
+    // Follow up if they don't pay (stops by itself once they do).
+    await safely("enroll payment", () => enroll(input.contact.id, "PAYMENT_PENDING", { orderId: withLink.id }));
+    return withLink;
   } catch (error) {
     await db.order.delete({ where: { id: order.id } });
     throw error;

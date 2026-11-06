@@ -75,6 +75,14 @@ model Contact {
   personId       String?
   person         Person?       @relation(fields: [personId], references: [id], onDelete: SetNull)
   touches        Touch[]
+  /// Hidden from Today until then (a new message from them brings them back).
+  snoozedUntil   DateTime?
+  /// You marked them lost; a new message from them clears it.
+  lostAt         DateTime?
+  /// price, timing, elsewhere, no_reply, other
+  lostReason     String?
+  enrollments    Enrollment[]
+  tasks          Task[]
 
   @@unique([channel, externalId])
   @@unique([channel, dmId])
@@ -470,6 +478,7 @@ model Order {
   /// What brought the order, copied when it was created (later touches don't change it).
   touchId           String?
   touch             Touch?         @relation(fields: [touchId], references: [id], onDelete: SetNull)
+  enrollments       Enrollment[]
   postId            String?
   post              Post?          @relation(fields: [postId], references: [id], onDelete: SetNull)
   eventDate         DateTime?
@@ -503,6 +512,7 @@ model WaTemplate {
   createdAt  DateTime         @default(now())
   updatedAt  DateTime         @updatedAt
   broadcasts Broadcast[]
+  sequenceSteps SequenceStep[]
 
   @@unique([name, language])
 }
@@ -711,4 +721,89 @@ model QuotaUsage {
   day       String   @id
   units     Int      @default(0)
   updatedAt DateTime @updatedAt
+}
+
+enum SequenceStart {
+  /// An automation or flow started for them, and they haven't ordered.
+  INTERESTED
+  /// They got a payment link and haven't paid.
+  PAYMENT_PENDING
+}
+
+/// Follow-up messages sent automatically after someone goes quiet. Created switched off.
+model Sequence {
+  id          String         @id @default(cuid())
+  name        String
+  startsOn    SequenceStart
+  active      Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  steps       SequenceStep[]
+  enrollments Enrollment[]
+
+  @@index([startsOn, active])
+}
+
+model SequenceStep {
+  id             String      @id @default(cuid())
+  sequenceId     String
+  sequence       Sequence    @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  position       Int
+  /// Hours after the previous step (the first: after the sequence starts).
+  delayHours     Int
+  /// Sent inside the 24-hour window. {name}, {order}, {amount}, {link} are filled in.
+  text           String
+  /// WhatsApp, outside the window: this approved template instead. Otherwise the step becomes a task for you.
+  templateId     String?
+  template       WaTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  /// One per {{n}} in the template, with the same placeholders.
+  templateParams String[]
+
+  @@unique([sequenceId, position])
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  DONE
+  STOPPED
+}
+
+/// One person going through a sequence.
+model Enrollment {
+  id         String           @id @default(cuid())
+  sequenceId String
+  sequence   Sequence         @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  contactId  String
+  contact    Contact          @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  orderId    String?
+  order      Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  status     EnrollmentStatus @default(ACTIVE)
+  /// Index of the next step.
+  nextStep   Int              @default(0)
+  nextAt     DateTime?
+  /// When a step last went out as a message (a reply after this stops the sequence).
+  lastSentAt DateTime?
+  /// paid, ordered, replied, opted_out, lost, you_took_over, cancelled, turned_off, stopped_by_you
+  stopReason String?
+  startedAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  tasks      Task[]
+
+  @@index([status, nextAt])
+  @@index([contactId, status])
+}
+
+/// Something for you to do, shown on Today (e.g. a follow-up the bot couldn't send itself).
+model Task {
+  id           String      @id @default(cuid())
+  contactId    String
+  contact      Contact     @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  text         String
+  dueAt        DateTime    @default(now())
+  doneAt       DateTime?
+  enrollmentId String?
+  enrollment   Enrollment? @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  createdAt    DateTime    @default(now())
+
+  @@index([doneAt, dueAt])
 }

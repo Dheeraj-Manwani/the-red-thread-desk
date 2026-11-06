@@ -103,6 +103,13 @@ export async function handleMessage(channel: Channel, event: MessagingEvent, acc
     mid: event.message?.mid ?? event.postback?.mid,
   });
   if (!logged && (event.message?.mid || event.postback?.mid)) return "duplicate";
+  // Writing again brings them back: no longer lost, no longer snoozed.
+  if (contact.lostAt || contact.snoozedUntil) {
+    contact = await db.contact.update({
+      where: { id: contact.id },
+      data: { lostAt: null, lostReason: null, snoozedUntil: null },
+    });
+  }
   const who = displayName(contact);
 
   if (command && STOP_WORDS.has(command)) {

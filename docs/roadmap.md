@@ -201,6 +201,13 @@ its code shows up as a lead attributed to that Short.
 
 ## Phase 11: Follow-ups and the Today screen
 
+**Built (Nov 2026).** As planned, with these choices: two sequences ("Interested, no order yet", started when a
+flow or link automation starts; "Payment link not paid", started when a link is sent) created **switched off**; stop
+rules are checked right before each step; inside the window the bot sends, outside it WhatsApp uses the step's
+approved template (marketing only with opt-in), otherwise the step becomes a task on Today; a failed send also becomes
+a task. Today is the home page (Dashboard moved to `/dashboard`); lead status is computed from visible rules in
+`src/lib/leads.ts`; snooze and lost clear when the person writes again; the 9 am push is `/api/cron/digest`.
+
 **Goal:** no lead goes quiet without a nudge, and each morning you know exactly whom to talk to.
 
 **Follow-up sequences**

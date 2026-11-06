@@ -4,14 +4,20 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import {
   addContactTag,
+  completeTask,
   handBack,
   joinPerson,
+  markLost,
   removeContactTag,
   sendPaymentLink,
   sendReply,
   separatePerson,
   setMarketingOptIn,
+  snoozeContact,
+  stopContactFollowUps,
   takeOver,
+  unmarkLost,
+  unsnoozeContact,
 } from "@/app/actions";
 import { AutoRefresh } from "@/app/(admin)/inbox/auto-refresh";
 import { InfoButton } from "@/components/info-button";
@@ -20,6 +26,7 @@ import { help } from "@/content/help";
 import { channelLabel } from "@/lib/channels";
 import { postTitle } from "@/lib/content";
 import { otherContacts, personFor } from "@/lib/people";
+import { leadLabels, leadsFor, leadTones, LOST_REASONS } from "@/lib/leads";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { displayName, HANDOFF_HOURS, inHandoff, replyWindowOpen } from "@/lib/inbox";
@@ -54,6 +61,15 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
   const canCharge = razorpayConfigured();
   // The same human on other channels (joined by phone, or by you), and where they came from.
   const personId = await personFor(contact);
+  const [lead, followUps, tasks] = await Promise.all([
+    leadsFor([contact]).then((m) => m.get(contact.id)!),
+    db.enrollment.findMany({
+      where: { contactId: contact.id, status: "ACTIVE" },
+      include: { sequence: { include: { steps: { orderBy: { position: "asc" } } } } },
+    }),
+    db.task.findMany({ where: { contactId: contact.id, doneAt: null }, orderBy: { dueAt: "asc" } }),
+  ]);
+  const snoozed = contact.snoozedUntil && contact.snoozedUntil > new Date() ? contact.snoozedUntil : null;
   const [linked, touches, joinable] = await Promise.all([
     otherContacts({ id: contact.id, personId }),
     db.touch.findMany({
@@ -219,6 +235,69 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
             </form>
           )}
           <p className="text-xs text-neutral-500">First seen {formatDateTime(contact.createdAt)}</p>
+        </Card>
+
+        <Card className="space-y-2 text-sm">
+          <div className="flex items-center gap-2">
+            <h2 className="font-medium">Lead</h2>
+            <Badge tone={leadTones[lead.status]}>{leadLabels[lead.status]}</Badge>
+          </div>
+          <p className="text-neutral-600">{lead.why}</p>
+          {followUps.map((e) => (
+            <form key={e.id} action={stopContactFollowUps} className="space-y-1 border-t border-neutral-100 pt-2">
+              <input type="hidden" name="contactId" value={contact.id} />
+              <p>
+                Follow-up “{e.sequence.name}”: step {e.nextStep + 1} of {e.sequence.steps.length}
+                {e.nextAt ? ` on ${formatDateTime(e.nextAt)}` : ""}
+              </p>
+              <button className="text-xs text-neutral-500 hover:text-red-700 hover:underline">Stop follow-ups</button>
+            </form>
+          ))}
+          {tasks.map((t) => (
+            <form key={t.id} action={completeTask} className="space-y-1 border-t border-neutral-100 pt-2">
+              <input type="hidden" name="id" value={t.id} />
+              <input type="hidden" name="back" value={`/inbox/${contact.id}`} />
+              <p className="text-amber-800">To do: {t.text}</p>
+              <button className={`${secondaryButtonClass} py-1 text-xs`}>Done</button>
+            </form>
+          ))}
+          <div className="flex flex-wrap gap-2 border-t border-neutral-100 pt-2">
+            {snoozed ? (
+              <form action={unsnoozeContact}>
+                <input type="hidden" name="contactId" value={contact.id} />
+                <span className="text-xs text-neutral-500">Snoozed until {formatDateTime(snoozed)} </span>
+                <button className="text-xs text-red-800 hover:underline">Unsnooze</button>
+              </form>
+            ) : (
+              <form action={snoozeContact} className="flex gap-1">
+                <input type="hidden" name="contactId" value={contact.id} />
+                <select name="days" defaultValue="1" className={`${inputClass} w-24 py-1 text-xs`} aria-label="Snooze for">
+                  <option value="1">1 day</option>
+                  <option value="3">3 days</option>
+                  <option value="7">1 week</option>
+                </select>
+                <button className={`${secondaryButtonClass} py-1 text-xs`}>Snooze</button>
+              </form>
+            )}
+            {contact.lostAt ? (
+              <form action={unmarkLost}>
+                <input type="hidden" name="contactId" value={contact.id} />
+                <button className={`${secondaryButtonClass} py-1 text-xs`}>Not lost</button>
+              </form>
+            ) : (
+              <form action={markLost} className="flex gap-1">
+                <input type="hidden" name="contactId" value={contact.id} />
+                <select name="reason" defaultValue="no_reply" className={`${inputClass} w-40 py-1 text-xs`} aria-label="Why lost">
+                  {Object.entries(LOST_REASONS).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+                <button className={`${secondaryButtonClass} py-1 text-xs`}>Mark lost</button>
+              </form>
+            )}
+          </div>
         </Card>
 
         <Card className="space-y-2 text-sm">

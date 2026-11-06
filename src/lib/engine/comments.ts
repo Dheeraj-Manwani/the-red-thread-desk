@@ -10,6 +10,7 @@ import { errorText } from "@/lib/graph";
 import { inHandoff, notifyAbout } from "@/lib/inbox";
 import { withLock } from "@/lib/locks";
 import { recordCommentTouch, safely } from "@/lib/attribution";
+import { enroll } from "@/lib/followups";
 
 async function findTrigger(channel: Channel, mediaId: string, text: string) {
   const triggers = await db.trigger.findMany({
@@ -141,6 +142,7 @@ async function runComment(channel: Channel, c: InboundComment, client: ChannelCl
   const session = await db.linkSession.create({
     data: { channel, contactId: contact.id, triggerId: trigger.id, commentId: comment.id },
   });
+  await safely("enroll interested", () => enroll(contact.id, "INTERESTED"));
 
   // 1. Private DM with a quick reply. The tap is a message, which opens the 24 h window
   //    and should give consent for the follow check.

@@ -15,7 +15,7 @@ export const start: ScreenHelp = {
   ],
   whenToCome: "When you're new, or whenever you forget what a screen or word means.",
   related: [
-    { href: "/", label: "Dashboard" },
+    { href: "/", label: "Today" },
     { href: "/inbox", label: "Inbox" },
   ],
 };

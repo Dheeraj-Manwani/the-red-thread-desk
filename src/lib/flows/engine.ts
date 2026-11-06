@@ -19,6 +19,7 @@ import { displayName, notifyAbout, replyWindowOpen, startHandoff } from "@/lib/i
 import { withLock } from "@/lib/locks";
 import { safely } from "@/lib/attribution";
 import { linkByPhone } from "@/lib/people";
+import { enroll } from "@/lib/followups";
 import { createOrderWithLink, orderLabel, saveOrderDetail } from "@/lib/orders";
 import { createShortLink } from "@/lib/shortlink";
 import { normalizePhone } from "@/lib/whatsapp";
@@ -420,6 +421,8 @@ export async function startFlow(opts: {
   senderId?: string;
   openingText?: string;
 }) {
+  // Someone who starts a flow is interested: follow up if they go quiet without ordering.
+  await safely("enroll interested", () => enroll(opts.contact.id, "INTERESTED"));
   const flow = await db.flow.findUnique({ where: { id: opts.flowId } });
   if (!flow) return "flow_missing";
   const graph = parseGraph(flow.graph);

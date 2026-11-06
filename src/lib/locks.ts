@@ -2,6 +2,9 @@ import { db } from "@/lib/db";
 
 class LockBusy extends Error {}
 
+/** Thrown when the lock stays taken longer than `maxWaitMs`: someone else is doing this right now. */
+export class LockTimeout extends Error {}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -30,7 +33,7 @@ export async function withLock<T>(key: string, fn: () => Promise<T>, { maxWaitMs
       );
     } catch (error) {
       if (!(error instanceof LockBusy)) throw error;
-      if (Date.now() - started > maxWaitMs) throw new Error(`Timed out waiting for lock ${key}`);
+      if (Date.now() - started >= maxWaitMs) throw new LockTimeout(`Timed out waiting for lock ${key}`);
       await sleep(delay);
     }
   }
