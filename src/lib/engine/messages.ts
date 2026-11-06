@@ -2,7 +2,10 @@ import type { Channel } from "@/generated/prisma/client";
 import { getClient } from "@/lib/channels";
 import { db } from "@/lib/db";
 import { findBySender, findOrCreateBySender } from "@/lib/engine/contacts";
+import { handleCode, handleReferral } from "@/lib/engine/codes";
 import { handleIceBreaker } from "@/lib/engine/icebreakers";
+import { safely } from "@/lib/attribution";
+import { linkByPhone } from "@/lib/people";
 import { payloads } from "@/lib/engine/payloads";
 import { advanceSession } from "@/lib/engine/session";
 import { handleDmKeyword, handleIntent, handleStoryReply } from "@/lib/engine/story";
@@ -61,8 +64,9 @@ export async function handleMessage(channel: Channel, event: MessagingEvent, acc
   const senderId = event.sender.id;
   if (event.message?.is_deleted) return "ignored";
   if (event.message?.is_echo) return handleEcho(channel, event);
-  // Reads, reactions and other events without a message or a button tap.
-  if (!event.message && !event.postback) return "ignored";
+  const referral = event.referral ?? event.message?.referral ?? event.postback?.referral;
+  // Reads, reactions and other events without a message, a button tap or a referral.
+  if (!event.message && !event.postback && !referral) return "ignored";
   if (senderId === accountId) return "own_message";
 
   const client = await getClient(channel);
@@ -83,8 +87,13 @@ export async function handleMessage(channel: Channel, event: MessagingEvent, acc
     const phone = normalizePhone(senderId) ?? contact.phone;
     if (name !== contact.name || phone !== contact.phone) {
       contact = await db.contact.update({ where: { id: contact.id }, data: { name, phone } });
+      // Same number on another channel (they gave it in a flow): the same person.
+      if (phone) await safely("link by phone", () => linkByPhone(contact.id));
     }
   }
+  // Came from an ad or a link with a ref: note it. A referral on its own (no message) ends here.
+  if (referral) await handleReferral(contact, referral);
+  if (!event.message && !event.postback) return "referral";
   const logged = await recordMessage({
     channel,
     contactId: contact.id,
@@ -137,6 +146,12 @@ export async function handleMessage(channel: Channel, event: MessagingEvent, acc
   const parsed = payloads.parse(payload);
   if (parsed?.action === "ICE") return handleIceBreaker(client, contact, senderId, parsed.id);
   if (parsed) return advanceSession(parsed.id, senderId, parsed.action);
+
+  // A code from a Short, the bio page or a flyer: note where they came from, maybe start its flow.
+  if (text && !payload) {
+    const byCode = await handleCode(client, contact, senderId, text);
+    if (byCode) return byCode;
+  }
 
   // WhatsApp ice breakers ("prompts") arrive as the prompt's text, with no payload.
   if (channel === "WHATSAPP" && !payload && text) {

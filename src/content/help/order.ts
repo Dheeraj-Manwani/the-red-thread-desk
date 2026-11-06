@@ -23,6 +23,11 @@ export const order: ScreenHelp = {
       meaning: "The information for the invite. Answers from a flow after payment land here automatically.",
     },
     { term: "Payment status", meaning: "Unpaid, paid, or expired/failed, as Razorpay reports it." },
+    {
+      term: "Came from",
+      meaning:
+        "The post (and its creative), code or ad this order is credited to, decided when the order was created. “A direct message” means nothing showed where they came from.",
+    },
   ],
   mistakes: [
     "Starting work before the payment shows as paid.",

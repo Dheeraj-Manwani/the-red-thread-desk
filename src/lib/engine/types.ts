@@ -33,6 +33,20 @@ export type InboundComment = {
   fromName?: string;
 };
 
+/**
+ * Where a conversation came from: an ad (click-to-WhatsApp, Messenger / Instagram ads) or a link with a ref
+ * (m.me/page?ref=BIO). Messenger and Instagram send it on the event or the first message; WhatsApp on the message.
+ */
+export type Referral = {
+  /** "ADS", "SHORTLINK" (m.me / ig.me links), "CUSTOMER_CHAT_PLUGIN"… WhatsApp: "ad" or "post". */
+  source?: string;
+  ref?: string;
+  ad_id?: string;
+  /** WhatsApp ads: the ad's headline and link. */
+  headline?: string;
+  source_url?: string;
+};
+
 /** Messaging event. Instagram and Messenger use the same shape for what we read. */
 export type MessagingEvent = {
   /** `name` comes with WhatsApp messages (the profile name). */
@@ -49,8 +63,10 @@ export type MessagingEvent = {
     /** Instagram story replies carry reply_to.story. */
     reply_to?: { mid?: string; story?: { id: string; url?: string } };
     attachments?: { type: string; payload?: { url?: string } }[];
+    referral?: Referral;
   };
-  postback?: { mid?: string; title?: string; payload?: string };
+  postback?: { mid?: string; title?: string; payload?: string; referral?: Referral };
+  referral?: Referral;
 };
 
 export type WebhookBody = {

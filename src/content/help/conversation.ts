@@ -14,6 +14,7 @@ export const conversation: ScreenHelp = {
     "Add tags (for example “wedding-feb” or “custom”) so you can find and message similar people later.",
     "If they said in chat that they want offers on WhatsApp, press “They agreed in chat: opt in”. Only opted-in people get broadcasts.",
     "When you're done, press “Hand back to bot” so automations work for them again.",
+    "Check “Journey” to see which post, code or ad brought them. If the same person also wrote to you on another channel and the app didn't join them (different or no phone number), pick their other chat under “Same person as…”.",
   ],
   whenToCome: "Whenever someone in the Inbox needs you.",
   terms: [
@@ -36,9 +37,14 @@ export const conversation: ScreenHelp = {
       meaning: "A label you put on a person, for filtering contacts and targeting broadcasts. Flows can add tags too.",
     },
     {
-      term: "Also on …",
+      term: "Journey",
       meaning:
-        "The same phone number is on another channel (say Instagram and WhatsApp). They're linked, not merged yet; that comes in a later phase.",
+        "Everything that brought this person to you, oldest first: comments on posts, codes they sent, ads they came from. Their orders are credited to the latest one (within 60 days).",
+    },
+    {
+      term: "Same person",
+      meaning:
+        "One human can write from Instagram, Messenger and WhatsApp. Chats with the same phone number are joined automatically; join others by hand, or press “Not the same person” to split a wrong join.",
     },
   ],
   mistakes: [

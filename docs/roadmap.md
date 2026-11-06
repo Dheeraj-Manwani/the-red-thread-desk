@@ -102,6 +102,11 @@ screen is for after reading its modal.
 
 ## Phase 9: Content, codes and one person record
 
+**Built (Nov 2026).** As planned, with these choices: attribution is the latest touch in the 60 days before an
+order (else the first); the link-in-bio page also lets people tap a design to ask about it; admin screens moved into a
+`(admin)` route group so `/go` stays clean; a small `AppSetting` table holds the default code flow. Ready-made site
+sales still wait on open question 7.
+
 **Goal:** every lead and order is tied to the video that brought it, across platforms, and each human is one record.
 
 **Data**

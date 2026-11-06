@@ -102,6 +102,19 @@ Known problems and risks, including code races to fix: [known-issues.md](known-i
 - [ ] Reply to a story with only an emoji: logged in the inbox, no automation, no notification.
 - [ ] Cron: `/api/cron/webhooks` runs every 5 minutes on the hosting plan (see known issue #32).
 
+## Phase 9: Content, codes, people
+
+- [ ] Run `pnpm db:deploy` in production: the `content_attribution` migration gives every contact a person (joined by phone), and creates posts, codes and touches from past comments.
+- [ ] Set `WHATSAPP_DISPLAY_NUMBER` (digits with country code) and `SITE_URL`. Open `/go` logged out: designs, "Chat with us on WhatsApp" and "See all designs" show, no admin nav.
+- [ ] Tap the WhatsApp button on a phone: WhatsApp opens with "(Code BIO)" typed. Send it: the conversation's Journey shows "Sent code BIO", and the default code flow (if set on Codes) starts once.
+- [ ] Send the same code again the same day: no second flow.
+- [ ] Comment on a reel: the post appears on Content with its code (IG<n>); the commenter's Journey shows the comment.
+- [ ] "Import recent posts" fills captions and pictures for Instagram and Facebook.
+- [ ] Group a Reel and its Facebook post into one creative; send a payment link to someone who commented; the order's "Came from" names the creative; the creative's Paid and Revenue update after paying.
+- [ ] Give a phone number in an Instagram flow, then message from WhatsApp with that number: one person, "Same person on Instagram".
+- [ ] "Same person as…" and "Not the same person" on the conversation screen.
+- [ ] Click-to-WhatsApp ad (when you run one): Journey shows "Came from an ad". [Likely]
+
 ## Phase 8: Info buttons
 
 - [ ] Every admin page shows an "i" next to its title (`pnpm check:help` passes; it also runs with `pnpm typecheck`).

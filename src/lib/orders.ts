@@ -1,4 +1,5 @@
 import type { Contact, Order, OrderStage, Prisma } from "@/generated/prisma/client";
+import { creditFor, safely } from "@/lib/attribution";
 import { db } from "@/lib/db";
 import { createPaymentLink } from "@/lib/razorpay";
 
@@ -41,8 +42,11 @@ export async function createOrderWithLink(input: {
   designId?: string;
   flowRunId?: string;
 }) {
+  const credit = await safely("order credit", () => creditFor(input.contact));
   const order = await db.order.create({
     data: {
+      touchId: credit?.touchId,
+      postId: credit?.postId,
       channel: input.contact.channel,
       contactId: input.contact.id,
       title: input.title,

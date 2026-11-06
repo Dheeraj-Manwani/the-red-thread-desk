@@ -10,9 +10,13 @@ Comment-to-DM automation for Red Thread on Instagram and Facebook.
   intake, orders Kanban.
 - **Phase 6:** WhatsApp Cloud API (Coexistence) in the inbox and flows, DM keyword automations on every channel,
   templates and broadcasts with a cost preview, AI intent for Hinglish with a monthly cap, full dashboard and funnel.
+- **Phase 7:** advisory locks against double taps and duplicate DMs, webhook retries with Retry / Dismiss, stricter
+  handoff words, emoji-only story replies ignored.
+- **Phase 8:** an "i" help button on every screen and a Start here page.
+- **Phase 9:** Content (creatives, per-post codes, funnel to revenue), one person across channels, link-in-bio page
+  `/go` with a tracked WhatsApp button, click-to-WhatsApp ad and code attribution.
 
-Next up: phases 7–13 (go live, info buttons, content attribution, YouTube Shorts, follow-ups, fulfilment, after-sale)
-in [docs/roadmap.md](docs/roadmap.md).
+Next up: phases 10–13 (YouTube Shorts, follow-ups, fulfilment, after-sale) in [docs/roadmap.md](docs/roadmap.md).
 
 > **None of this has been verified against Meta yet.** See [docs/verification.md](docs/verification.md) for the test
 > checklist and [docs/known-issues.md](docs/known-issues.md) for known problems and risks.

@@ -9,6 +9,7 @@ import type { InboundComment } from "@/lib/engine/types";
 import { errorText } from "@/lib/graph";
 import { inHandoff, notifyAbout } from "@/lib/inbox";
 import { withLock } from "@/lib/locks";
+import { recordCommentTouch, safely } from "@/lib/attribution";
 
 async function findTrigger(channel: Channel, mediaId: string, text: string) {
   const triggers = await db.trigger.findMany({
@@ -76,6 +77,10 @@ async function runComment(channel: Channel, c: InboundComment, client: ChannelCl
           ...data,
         },
       });
+  // Every comment is a touch on its post (which also gets its post record and code on first sight).
+  await safely("comment touch", () =>
+    recordCommentTouch(contact, { id: comment.id, channel, mediaId: c.mediaId, text: c.text }),
+  );
 
   if (!trigger) return "no_trigger";
 

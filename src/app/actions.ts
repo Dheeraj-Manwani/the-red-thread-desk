@@ -5,10 +5,15 @@ import { z } from "zod";
 import type { Channel } from "@/generated/prisma/client";
 import { getAccount, reloadAccountFromEnv } from "@/lib/account";
 import { requireAdmin } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { db, isUniqueViolation } from "@/lib/db";
 import { facebook } from "@/lib/facebook";
 import { MAX_ICE_BREAKERS, publishIceBreakers } from "@/lib/engine/icebreakers";
 import { retryEvent } from "@/lib/engine/process";
+import { cleanCode, ensurePost } from "@/lib/attribution";
+import { postTitle } from "@/lib/content";
+import { loadRecentMedia } from "@/lib/media";
+import { joinContacts, separateContact } from "@/lib/people";
+import { setSetting } from "@/lib/settings";
 import { instagram } from "@/lib/instagram";
 import { getClient } from "@/lib/channels";
 import { endHandoff, replyWindowOpen, startHandoff } from "@/lib/inbox";
@@ -613,4 +618,126 @@ export async function dismissWebhookEvent(form: FormData) {
     data: { status: "IGNORED", nextAttemptAt: null, error: "Dismissed by you" },
   });
   redirect("/comments");
+}
+
+// Content (phase 9) -----------------------------------------------------------------------------
+
+/** Content: copy the latest posts and reels from Instagram and Facebook, with captions and pictures. */
+export async function importRecentPosts() {
+  await requireAdmin();
+  const results = await Promise.all(
+    (["INSTAGRAM", "FACEBOOK"] as const).map(async (channel) => {
+      const { items, error } = await loadRecentMedia(channel, 30);
+      for (const m of items) {
+        await ensurePost(channel, m.id, {
+          label: m.label,
+          caption: m.caption,
+          url: m.permalink,
+          thumbnail: m.thumbnail,
+          postedAt: new Date(m.date),
+        });
+      }
+      return { channel, count: items.length, error };
+    }),
+  );
+  const imported = results.reduce((n, r) => n + r.count, 0);
+  const failed = results.filter((r) => r.error).map((r) => r.channel.toLowerCase());
+  redirect(`/content?imported=${imported}${failed.length ? `&failed=${failed.join(",")}` : ""}`);
+}
+
+/** Content: a new creative, optionally starting with one post (named after its caption). */
+export async function createCreative(form: FormData) {
+  await requireAdmin();
+  const postId = String(form.get("postId") ?? "") || null;
+  const post = postId ? await db.post.findUnique({ where: { id: postId } }) : null;
+  const typed = String(form.get("name") ?? "").trim();
+  const name = typed || (post ? postTitle(post) : "New creative");
+  const creative = await db.creative.create({ data: { name: name.slice(0, 80) } });
+  if (post) await db.post.update({ where: { id: post.id }, data: { creativeId: creative.id } });
+  redirect(post ? "/content" : `/content/${creative.id}`);
+}
+
+/** Content: put a post in a creative (or take it out with an empty creativeId). */
+export async function assignPost(form: FormData) {
+  await requireAdmin();
+  const postId = String(form.get("postId"));
+  const creativeId = String(form.get("creativeId") ?? "") || null;
+  await db.post.update({ where: { id: postId }, data: { creativeId } });
+  const back = String(form.get("back") ?? "/content");
+  redirect(back.startsWith("/content") ? back : "/content");
+}
+
+export async function updateCreative(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id"));
+  const name = String(form.get("name") ?? "").trim().slice(0, 80);
+  const notes = String(form.get("notes") ?? "").slice(0, 2000);
+  if (!name) throw new Error("Give the creative a name.");
+  await db.creative.update({ where: { id }, data: { name, notes } });
+  redirect(`/content/${id}?saved=1`);
+}
+
+/** Deletes the creative; its posts stay, ungrouped, with their numbers. */
+export async function deleteCreative(form: FormData) {
+  await requireAdmin();
+  await db.creative.delete({ where: { id: String(form.get("id")) } });
+  redirect("/content");
+}
+
+/** Codes people could type by accident in a normal message. */
+const COMMON_WORDS = new Set(["HI", "HELLO", "HEY", "PRICE", "RATE", "LINK", "INFO", "DESIGN", "DESIGNS", "YES", "NO", "OK", "OKAY", "STOP", "START", "HUMAN", "AGENT", "THANKS", "PLEASE", "INVITE", "WEDDING", "CODE"]);
+
+/** Codes: your own code (a flyer, an ad, a collaboration). */
+export async function createCustomCode(form: FormData) {
+  await requireAdmin();
+  const code = cleanCode(String(form.get("code") ?? ""));
+  const label = String(form.get("label") ?? "").trim().slice(0, 80);
+  const flowId = String(form.get("flowId") ?? "") || null;
+  if (code.length < 3 || code.length > 16) redirect("/content/codes?error=length");
+  if (COMMON_WORDS.has(code) || (!/\d/.test(code) && code.length < 5)) redirect("/content/codes?error=common");
+  try {
+    await db.sourceCode.create({ data: { code, kind: "CUSTOM", label, flowId } });
+  } catch (error) {
+    if (isUniqueViolation(error)) redirect("/content/codes?error=taken");
+    throw error;
+  }
+  redirect("/content/codes?added=1");
+}
+
+export async function deleteCustomCode(form: FormData) {
+  await requireAdmin();
+  await db.sourceCode.deleteMany({ where: { id: String(form.get("id")), kind: "CUSTOM" } });
+  redirect("/content/codes");
+}
+
+/** Codes: which flow a code starts (empty = the default code flow). */
+export async function setCodeFlow(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id"));
+  const flowId = String(form.get("flowId") ?? "") || null;
+  await db.sourceCode.update({ where: { id }, data: { flowId } });
+  redirect("/content/codes?saved=1");
+}
+
+export async function setDefaultCodeFlow(form: FormData) {
+  await requireAdmin();
+  await setSetting("codeFlowId", String(form.get("flowId") ?? "") || null);
+  redirect("/content/codes?saved=1");
+}
+
+/** Conversation: "Same person as…". */
+export async function joinPerson(form: FormData) {
+  await requireAdmin();
+  const contactId = String(form.get("contactId"));
+  const otherId = String(form.get("otherId") ?? "");
+  if (otherId && otherId !== contactId) await joinContacts(contactId, otherId);
+  redirect(`/inbox/${contactId}`);
+}
+
+/** Conversation: "Not the same person". */
+export async function separatePerson(form: FormData) {
+  await requireAdmin();
+  const contactId = String(form.get("contactId"));
+  await separateContact(String(form.get("separateId") ?? contactId));
+  redirect(`/inbox/${contactId}`);
 }

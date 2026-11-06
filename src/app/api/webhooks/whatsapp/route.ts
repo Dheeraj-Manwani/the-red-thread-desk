@@ -27,6 +27,8 @@ type WaMessage = {
   video?: { id: string; caption?: string };
   audio?: { id: string };
   location?: { latitude: number; longitude: number; name?: string; address?: string };
+  /** Click-to-WhatsApp ads: the first message carries the ad. */
+  referral?: { source_type?: string; source_id?: string; source_url?: string; headline?: string; body?: string };
 };
 
 type WaValue = {
@@ -60,6 +62,16 @@ function toEvent(m: WaMessage, phoneId: string, name: string | undefined, echoTo
       ...(reply ? { quick_reply: { payload: reply.id } } : m.button?.payload ? { quick_reply: { payload: m.button.payload } } : {}),
       // Media needs the token to download: the app proxies wa-media:<id> at /api/whatsapp/media/<id>.
       ...(media ? { attachments: [{ type: m.type, payload: { url: `wa-media:${media.id}` } }] } : {}),
+      ...(m.referral
+        ? {
+            referral: {
+              source: m.referral.source_type === "ad" ? "ADS" : m.referral.source_type,
+              ad_id: m.referral.source_id,
+              headline: m.referral.headline,
+              source_url: m.referral.source_url,
+            },
+          }
+        : {}),
     },
   };
 }

@@ -11,7 +11,7 @@ export const dashboard: ScreenHelp = {
     "Look at “Waiting for you” first. These people asked for a real person. Open each one and reply.",
     "Check “24 h windows closing soon”. Meta lets you reply on Instagram, Messenger and WhatsApp only within 24 hours of the person's last message. If anyone is listed, reply now or you lose the chance to message them for free.",
     "Glance at the five numbers for today. Tap a number to open the screen behind it.",
-    "Look at “Top posts this week” to see which reels and posts are getting comments. Post more like them.",
+    "Look at “Best content this week”: the videos that brought the most money, then the most people. Post more like them. “New people by platform” shows where new leads are coming from.",
     "Check “Spend this month” to make sure WhatsApp and AI costs are what you expect.",
   ],
   whenToCome: "First thing every morning, and a few times through the day (open the app from your phone's home screen).",
@@ -38,6 +38,6 @@ export const dashboard: ScreenHelp = {
   related: [
     { href: "/inbox", label: "Inbox" },
     { href: "/orders", label: "Orders" },
-    { href: "/stats", label: "Per-post stats" },
+    { href: "/content", label: "Content" },
   ],
 };

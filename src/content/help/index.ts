@@ -3,6 +3,7 @@ import { broadcasts } from "./broadcasts";
 import { catalogue } from "./catalogue";
 import { comments } from "./comments";
 import { contacts } from "./contacts";
+import { codes, content, creative } from "./content";
 import { conversation } from "./conversation";
 import { dashboard } from "./dashboard";
 import { flowBuilder, flows } from "./flows";
@@ -26,6 +27,9 @@ export const help = {
   contacts,
   orders,
   order,
+  content,
+  creative,
+  codes,
   broadcasts,
   automations,
   automationNew,

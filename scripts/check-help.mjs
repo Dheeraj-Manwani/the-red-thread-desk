@@ -7,7 +7,7 @@ import { join, relative, sep } from "node:path";
 const APP_DIR = join(import.meta.dirname, "..", "src", "app");
 
 /** Routes customers see. Their help lives on the admin screen that sends them. */
-const PUBLIC = new Set([]);
+const PUBLIC = new Set(["/go"]);
 
 function pages(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -19,7 +19,8 @@ function pages(dir) {
 
 const missing = [];
 for (const file of pages(APP_DIR)) {
-  const route = "/" + relative(APP_DIR, file).split(sep).slice(0, -1).join("/");
+  // Route groups like (admin) aren't part of the URL.
+  const route = "/" + relative(APP_DIR, file).split(sep).slice(0, -1).filter((s) => !s.startsWith("(")).join("/");
   if (PUBLIC.has(route)) continue;
   const source = readFileSync(file, "utf8");
   if (!/<PageTitle\b/.test(source) && !/<InfoButton\b/.test(source)) missing.push(route);

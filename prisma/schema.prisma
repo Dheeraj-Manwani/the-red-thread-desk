@@ -64,11 +64,16 @@ model Contact {
   flowRuns       FlowRun[]
   messages       Message[]
   orders         Order[]
+  /// The human behind this contact. Contacts on different channels with the same phone share one.
+  personId       String?
+  person         Person?       @relation(fields: [personId], references: [id], onDelete: SetNull)
+  touches        Touch[]
 
   @@unique([channel, externalId])
   @@unique([channel, dmId])
   @@index([lastMessageAt])
   @@index([phone])
+  @@index([personId])
 }
 
 enum TriggerKind {
@@ -175,6 +180,7 @@ model Comment {
   createdAt     DateTime     @default(now())
   session       LinkSession?
   flowRun       FlowRun?
+  touch         Touch?
 
   @@unique([channel, commentId])
   @@index([channel, mediaId, fromId, triggerId])
@@ -263,6 +269,7 @@ model Flow {
   triggers    Trigger[]
   iceBreakers IceBreaker[]
   runs        FlowRun[]
+  codes       SourceCode[]
 }
 
 enum FlowRunStatus {
@@ -449,6 +456,11 @@ model Order {
   paidAt            DateTime?
   /// Intake answers: couple_names, venue, maps_link, photos...
   details           Json           @default("{}")
+  /// What brought the order, copied when it was created (later touches don't change it).
+  touchId           String?
+  touch             Touch?         @relation(fields: [touchId], references: [id], onDelete: SetNull)
+  postId            String?
+  post              Post?          @relation(fields: [postId], references: [id], onDelete: SetNull)
   eventDate         DateTime?
   notes             String?
   createdAt         DateTime       @default(now())
@@ -456,6 +468,7 @@ model Order {
 
   @@index([stage, updatedAt])
   @@index([contactId])
+  @@index([postId])
 }
 
 enum TemplateCategory {
@@ -552,4 +565,131 @@ model AiUsage {
   createdAt    DateTime @default(now())
 
   @@index([month])
+}
+
+/// One video idea. The same video posted as a Reel, a Facebook post and a Short is one creative.
+model Creative {
+  id        String   @id @default(cuid())
+  name      String
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  posts     Post[]
+}
+
+/// One upload on one platform. Created when its first comment arrives, or by "Import recent posts".
+model Post {
+  id         String      @id @default(cuid())
+  channel    Channel
+  /// Instagram media ID or Facebook post ID (what Comment.mediaId holds).
+  externalId String
+  /// "Reel", "post", "image"…
+  label      String?
+  caption    String?
+  url        String?
+  thumbnail  String?
+  postedAt   DateTime?
+  creativeId String?
+  creative   Creative?   @relation(fields: [creativeId], references: [id], onDelete: SetNull)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  code       SourceCode?
+  touches    Touch[]
+  orders     Order[]
+
+  @@unique([channel, externalId])
+  @@index([creativeId])
+}
+
+enum CodeKind {
+  /// One per post, made automatically: IG7, FB3, YT42.
+  POST
+  /// The link-in-bio page.
+  BIO
+  /// Your own: a flyer, an ad, a collaboration.
+  CUSTOM
+}
+
+/// A short code people send on WhatsApp ("Hi! Code YT42") that says where they came from.
+model SourceCode {
+  id        String      @id @default(cuid())
+  /// Uppercase letters and digits.
+  code      String      @unique
+  kind      CodeKind
+  label     String      @default("")
+  postId    String?     @unique
+  post      Post?       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  /// Started when the code arrives in a new chat. Empty = the default code flow (AppSetting codeFlowId).
+  flowId    String?
+  flow      Flow?       @relation(fields: [flowId], references: [id], onDelete: SetNull)
+  createdAt DateTime    @default(now())
+  touches   Touch[]
+  clicks    CodeClick[]
+}
+
+enum ClickTarget {
+  WHATSAPP
+  SITE
+}
+
+/// A tap on a button of the link-in-bio page, for the code it carried.
+model CodeClick {
+  id        String      @id @default(cuid())
+  codeId    String
+  code      SourceCode  @relation(fields: [codeId], references: [id], onDelete: Cascade)
+  target    ClickTarget
+  createdAt DateTime    @default(now())
+
+  @@index([codeId, createdAt])
+}
+
+/// One human across channels.
+model Person {
+  id        String    @id @default(cuid())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  contacts  Contact[]
+  touches   Touch[]
+}
+
+enum TouchKind {
+  /// Commented on a post.
+  COMMENT
+  /// Sent a code (from a Short, the bio page, a flyer).
+  CODE
+  /// Came from an ad (click-to-WhatsApp or Messenger / Instagram ad).
+  AD
+}
+
+/// A moment someone met Red Thread's content. Used to credit orders to posts and creatives.
+model Touch {
+  id         String      @id @default(cuid())
+  personId   String
+  person     Person      @relation(fields: [personId], references: [id], onDelete: Cascade)
+  contactId  String
+  contact    Contact     @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  channel    Channel
+  kind       TouchKind
+  postId     String?
+  post       Post?       @relation(fields: [postId], references: [id], onDelete: SetNull)
+  codeId     String?
+  code       SourceCode? @relation(fields: [codeId], references: [id], onDelete: SetNull)
+  commentId  String?     @unique
+  comment    Comment?    @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  adId       String?
+  /// Ad headline, or the start of the message the code came in.
+  detail     String?
+  createdAt  DateTime    @default(now())
+  orders     Order[]
+
+  @@index([personId, createdAt])
+  @@index([postId, createdAt])
+  @@index([codeId])
+}
+
+/// Small settings you change in the app (not secrets: those stay in .env).
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
 }

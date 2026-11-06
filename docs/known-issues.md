@@ -45,7 +45,7 @@ Tags: **[Certain]** confirmed (docs or code), **[Likely]** probably true, **[Gue
 
 | # | Limit | Tag |
 |---|---|---|
-| 22 | Contacts on different channels are **linked by phone, not merged**: separate records, an "Also on …" link in the inbox. | Certain |
+| 22 | ~~Contacts on different channels are linked by phone, not merged.~~ **Changed in phase 9.** Contacts now belong to a **person**: same phone = same person automatically, and you can join or separate chats by hand on the conversation screen. A chat you separate that shares a phone number with the other can be joined again the next time its phone is saved. | Certain |
 | 23 | **Photo answers from Instagram / Messenger** are CDN links that can expire. WhatsApp photos are fetched through your login at `/api/whatsapp/media/<id>`. Nothing is copied to storage yet. | Likely |
 | 24 | Inbox replies are blocked **outside the 24 h window**. Meta's `HUMAN_AGENT` tag (7 days) needs its own App Review, so it isn't used. | Certain |
 | 25 | **WhatsApp rates** in `.env` (₹0.86 marketing, ₹0.115 utility, before 18% GST) are the plan's estimates, not Meta's rate card. The broadcast preview is an upper bound: utility messages inside an open window are free. Spend this month is estimated from broadcasts only. | Likely |
@@ -56,3 +56,7 @@ Tags: **[Certain]** confirmed (docs or code), **[Likely]** probably true, **[Gue
 | 30 | **Neon free tier scales to zero**, so the first webhook after an idle spell is slower. Meta tolerates it, but watch for timeouts. | Likely |
 | 31 | Instagram **link-preview crawlers** are filtered from click counts by user agent; a crawler with an unknown UA would still count. | Likely |
 | 32 | **Vercel Hobby runs cron jobs at most once a day.** The broadcast cron (every minute) and the webhook retry cron (every 5 minutes) need the Pro plan, or an outside scheduler calling the routes with `Authorization: Bearer $CRON_SECRET`. Retry and Dismiss on `/comments` work either way. | Likely |
+| 33 | **Attribution is "latest touch in 60 days".** An order is credited to the most recent comment, code or ad from that person in the 60 days before it (else their first touch). People who message directly, without a comment, code or ad, aren't credited to any post. Ready-made template sales on the Red Thread site aren't counted (roadmap open question 7). | Certain |
+| 34 | **Click-to-WhatsApp ad fields** (`referral.source_type`, `source_id`, `headline`) and Messenger / Instagram `referral` (`ad_id`, `ref`, `source`) are read as Meta documents them, but not seen live yet. | Likely |
+| 35 | **Codes match whole words**: "IG7" in a message counts, "IG70" doesn't count as IG7. Everyday words are refused as custom codes, but a code that's also a real word someone types (e.g. a name) would be recorded as a touch. | Certain |
+| 36 | **Admin screens moved into the `src/app/(admin)` route group** so the public `/go` page doesn't get the admin nav. URLs are unchanged. Imports of route files use `@/app/(admin)/…`. | Certain |

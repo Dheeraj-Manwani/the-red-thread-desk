@@ -51,6 +51,10 @@ const schema = z.object({
   CATALOGUE_URL: optional,
   /** Sent as "Authorization: Bearer <token>" if the feed needs it. */
   CATALOGUE_TOKEN: optional,
+  /** Link-in-bio page (phase 9): your WhatsApp number as customers dial it, digits with country code (919876543210). */
+  WHATSAPP_DISPLAY_NUMBER: optional,
+  /** The Red Thread site, for the bio page's "See all designs" button. The code is added as ?ref=. */
+  SITE_URL: optional,
   ADMIN_USER: z.string().default("admin"),
   ADMIN_PASSWORD: optional,
   CRON_SECRET: optional,

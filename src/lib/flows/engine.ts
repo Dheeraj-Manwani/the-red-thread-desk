@@ -17,6 +17,8 @@ import {
 import { errorText, type QuickReply } from "@/lib/graph";
 import { displayName, notifyAbout, replyWindowOpen, startHandoff } from "@/lib/inbox";
 import { withLock } from "@/lib/locks";
+import { safely } from "@/lib/attribution";
+import { linkByPhone } from "@/lib/people";
 import { createOrderWithLink, orderLabel, saveOrderDetail } from "@/lib/orders";
 import { createShortLink } from "@/lib/shortlink";
 import { normalizePhone } from "@/lib/whatsapp";
@@ -143,6 +145,7 @@ async function setField(ctx: Ctx, field: string, value: string) {
     where: { id: ctx.contact.id },
     data: { fields: next, ...(phone ? { phone } : {}) },
   });
+  if (phone) await safely("link by phone", () => linkByPhone(ctx.contact.id));
   // Answers after a payment are order details too (couple_names, venue, event_date...).
   if (ctx.vars.orderId) await saveOrderDetail(ctx.vars.orderId, field, value);
 }
