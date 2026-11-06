@@ -17,6 +17,17 @@ export type BoardCard = {
   paid: boolean;
   eventDate: string | null;
   daysToEvent: number | null;
+  /** Paid orders: on track / at risk / overdue / waiting for details. */
+  track: { label: string; tone: "green" | "amber" | "red" | "grey" } | null;
+  /** Why the event is too close for the normal delivery time, if it is. */
+  rush: string | null;
+};
+
+const chip = {
+  green: "bg-green-100 text-green-800",
+  amber: "bg-amber-100 text-amber-900",
+  red: "bg-red-100 text-red-800",
+  grey: "bg-neutral-100 text-neutral-600",
 };
 
 /** Kanban by stage. Drag a card to another column to move it. */
@@ -87,6 +98,18 @@ export function Board({ cards, stages }: { cards: BoardCard[]; stages: { id: str
                     </span>
                   )}
                 </p>
+                {(c.track || c.rush) && (
+                  <p className="flex flex-wrap gap-1">
+                    {c.track && c.track.label !== "Delivered" && (
+                      <span className={`rounded px-1.5 ${chip[c.track.tone]}`}>{c.track.label}</span>
+                    )}
+                    {c.rush && (
+                      <span title={c.rush} className={`rounded px-1.5 ${chip.amber}`}>
+                        Rush
+                      </span>
+                    )}
+                  </p>
+                )}
                 <p className="text-neutral-400">{c.label}</p>
               </Link>
             ))}

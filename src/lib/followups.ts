@@ -5,14 +5,15 @@ import { getClient } from "@/lib/channels";
 import { db } from "@/lib/db";
 import { displayName, inHandoff, recordMessage, replyWindowOpen } from "@/lib/inbox";
 import { LockTimeout, withLock } from "@/lib/locks";
-import { orderLabel } from "@/lib/orders";
+import { formUrl, orderLabel } from "@/lib/orders";
 import { whatsapp } from "@/lib/whatsapp";
 
 /**
  * Follow-ups: timed messages for people who went quiet.
  *
- * Someone is enrolled when an automation or flow starts for them (INTERESTED) or when they get a payment link
- * (PAYMENT_PENDING). Each step waits its hours, then:
+ * Someone is enrolled when an automation or flow starts for them (INTERESTED), when they get a payment link
+ * (PAYMENT_PENDING), or when they pay and the details form isn't filled yet (DETAILS_PENDING). Each step waits its
+ * hours, then:
  *  - inside the 24-hour window: the bot sends the step's text;
  *  - outside it, on WhatsApp: the step's approved template (marketing templates only with offers opt-in);
  *  - otherwise: a task for you on Today, because Meta doesn't allow the message.
@@ -23,6 +24,7 @@ import { whatsapp } from "@/lib/whatsapp";
 export const startLabels: Record<SequenceStart, string> = {
   INTERESTED: "Interested, no order yet",
   PAYMENT_PENDING: "Payment link not paid",
+  DETAILS_PENDING: "Paid, details form not filled",
 };
 
 export const stopLabels: Record<string, string> = {
@@ -33,6 +35,8 @@ export const stopLabels: Record<string, string> = {
   lost: "marked lost",
   you_took_over: "you took over",
   cancelled: "order cancelled",
+  details_done: "filled in the details",
+  delivered: "order delivered",
   turned_off: "sequence turned off",
   stopped_by_you: "stopped by you",
   no_channel: "can't be messaged",
@@ -68,6 +72,20 @@ const DEFAULTS: { startsOn: SequenceStart; name: string; steps: { delayHours: nu
       { delayHours: 117, text: "Hi {name}, the payment link for {order} expires soon. Shall we keep your slot? {link}" },
     ],
   },
+  {
+    startsOn: "DETAILS_PENDING",
+    name: "Paid, details form not filled",
+    steps: [
+      {
+        delayHours: 24,
+        text: "Hi {name}! To start on your invite we just need a few details (about 5 minutes): {form}",
+      },
+      {
+        delayHours: 48,
+        text: "A gentle reminder, {name}: we start designing {order} as soon as the details are in 💌 {form}",
+      },
+    ],
+  },
 ];
 
 export async function ensureDefaultSequences() {
@@ -93,6 +111,7 @@ export function fillIn(text: string, contact: Contact, order: Order | null) {
     .replaceAll("{order}", order ? orderLabel(order) : "your order")
     .replaceAll("{amount}", order ? rupees(order.amountInr) : "")
     .replaceAll("{link}", order?.razorpayLinkUrl ?? "")
+    .replaceAll("{form}", order ? formUrl(order) : "")
     .replace(/[ \t]+/g, " ")
     .trim();
 }
@@ -161,8 +180,14 @@ async function whyStop(e: Loaded, now: Date): Promise<string | null> {
   if (c.optedOut) return "opted_out";
   if (c.lostAt) return "lost";
   if (inHandoff(c, now)) return "you_took_over";
-  if (e.lastSentAt && c.lastInboundAt && c.lastInboundAt > e.lastSentAt) return "replied";
-  if (e.sequence.startsOn === "INTERESTED") {
+  // A reply ("will send tomorrow") doesn't fill the form, so details reminders don't stop on replies.
+  const replied = e.lastSentAt && c.lastInboundAt && c.lastInboundAt > e.lastSentAt;
+  if (replied && e.sequence.startsOn !== "DETAILS_PENDING") return "replied";
+  if (e.sequence.startsOn === "DETAILS_PENDING") {
+    if (!e.order || e.order.stage === "CANCELLED") return "cancelled";
+    if (e.order.stage === "DELIVERED") return "delivered";
+    if (e.order.detailsAt) return "details_done";
+  } else if (e.sequence.startsOn === "INTERESTED") {
     const ordered = await db.order.findFirst({ where: { contactId: c.id, createdAt: { gte: e.startedAt } } });
     if (ordered) return "ordered";
   } else {

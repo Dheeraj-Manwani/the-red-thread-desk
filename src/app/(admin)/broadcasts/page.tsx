@@ -7,7 +7,7 @@ import { help } from "@/content/help";
 import type { BroadcastStatus } from "@/generated/prisma/client";
 import { audienceWhere, bodyText, estimateCost, GST, rateFor, variableCount } from "@/lib/broadcasts";
 import { db } from "@/lib/db";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, monthLabel, nextMonths } from "@/lib/format";
 import { whatsappConfigured } from "@/lib/whatsapp";
 
 type SearchParams = Promise<Record<string, string | undefined>>;
@@ -44,7 +44,7 @@ function Tabs({ tab }: { tab: string }) {
 async function Review({ id }: { id: string }) {
   const b = await db.broadcast.findUnique({ where: { id }, include: { template: true } });
   if (!b || b.status !== "DRAFT") return null;
-  const count = await db.contact.count({ where: audienceWhere(b.tag) });
+  const count = await db.contact.count({ where: audienceWhere(b) });
   const cost = estimateCost(count, b.template.category);
   return (
     <Card className="space-y-3 border-amber-300">
@@ -52,7 +52,9 @@ async function Review({ id }: { id: string }) {
       <p className="text-sm">
         Template <strong>{b.template.name}</strong> ({b.template.category.toLowerCase()}, {b.template.language}) to{" "}
         <strong>{count}</strong> opted-in WhatsApp contact{count === 1 ? "" : "s"}
-        {b.tag ? ` tagged “${b.tag}”` : ""}.
+        {b.tag ? ` tagged “${b.tag}”` : ""}
+        {b.eventMonth ? ` with an event in ${monthLabel(b.eventMonth)}` : ""}
+        {b.notOrdered ? " who haven't ordered" : ""}.
       </p>
       <p className="text-sm">
         Estimated cost: <strong>₹{cost.toLocaleString("en-IN")}</strong> (₹{rateFor(b.template.category)} per message +{" "}
@@ -82,7 +84,7 @@ async function BroadcastsTab({ review }: { review?: string }) {
     }),
     db.waTemplate.findMany({ where: { status: "APPROVED" }, orderBy: { name: "asc" } }),
     db.tag.findMany({ orderBy: { name: "asc" } }),
-    db.contact.count({ where: audienceWhere(null) }),
+    db.contact.count({ where: audienceWhere() }),
   ]);
   const maxVars = Math.max(0, ...templates.map((t) => variableCount(t.components)));
 
@@ -122,6 +124,20 @@ async function BroadcastsTab({ review }: { review?: string }) {
                   ))}
                 </select>
               </Field>
+              <Field label="Event in (optional)" hint="People whose wedding or event date is in this month.">
+                <select name="eventMonth" defaultValue="" className={inputClass}>
+                  <option value="">Any time, or no date</option>
+                  {nextMonths(18).map((m) => (
+                    <option key={m} value={m}>
+                      {monthLabel(m)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <label className="flex items-center gap-2 self-end pb-2 text-sm">
+                <input type="checkbox" name="notOrdered" className="h-4 w-4 accent-red-700" />
+                Only people who haven&apos;t ordered yet
+              </label>
               <Field label="Send at (India time; empty = now)">
                 <input name="scheduledAt" type="datetime-local" className={inputClass} />
               </Field>
@@ -170,7 +186,9 @@ async function BroadcastsTab({ review }: { review?: string }) {
                     <p className="font-medium">{b.name}</p>
                     <p className="text-xs text-neutral-500">
                       {b.template.name}
-                      {b.tag ? ` · tag ${b.tag}` : ""} · {formatDateTime(b.scheduledAt ?? b.createdAt)}
+                      {b.tag ? ` · tag ${b.tag}` : ""}
+                      {b.eventMonth ? ` · event ${monthLabel(b.eventMonth)}` : ""}
+                      {b.notOrdered ? " · not ordered" : ""} · {formatDateTime(b.scheduledAt ?? b.createdAt)}
                     </p>
                   </td>
                   <td className="px-4 py-2">

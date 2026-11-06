@@ -1,13 +1,17 @@
-import { getClient } from "@/lib/channels";
 import { db } from "@/lib/db";
+import { safely } from "@/lib/attribution";
 import { continueAfterPayment } from "@/lib/flows/engine";
-import { displayName, notifyAbout, replyWindowOpen } from "@/lib/inbox";
-import { orderLabel, statusMessages } from "@/lib/orders";
+import { afterPaid, sendFormLink } from "@/lib/fulfilment";
+import { displayName, notifyAbout } from "@/lib/inbox";
+import { orderLabel } from "@/lib/orders";
 import type { RazorpayWebhook } from "@/lib/razorpay";
 
 const rupees = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 
-/** payment_link.paid / .expired / .cancelled → order status, a push to you, and the flow (or a thank-you). */
+/**
+ * payment_link.paid / .expired / .cancelled → order status, a push to you, the flow, and the details form link
+ * (inside a flow's "paid" text if it has {form_link}, otherwise as its own message).
+ */
 export async function handleRazorpayEvent(body: RazorpayWebhook) {
   const link = body.payload?.payment_link?.entity;
   if (!link?.id) return "ignored";
@@ -35,16 +39,16 @@ export async function handleRazorpayEvent(body: RazorpayWebhook) {
       `${displayName(order.contact)} · ${order.title}`,
       { urgent: true },
     );
-    if (order.flowRunId) return continueAfterPayment(order.flowRunId, "paid");
-
-    // Link sent by hand from the inbox: thank them if Meta still lets us.
-    if (replyWindowOpen(order.contact) && !order.contact.optedOut) {
-      const client = await getClient(order.channel);
-      await client.sendMessage(
-        order.contact.dmId ?? order.contact.externalId,
-        statusMessages.paid.replace("{order}", orderLabel(updated)),
-      );
+    if (order.flowRunId) {
+      // The flow thanks them (and may include {form_link}); the form link follows if it didn't.
+      await safely("details form", () => afterPaid(updated.id, { sendForm: false }));
+      const result = await continueAfterPayment(order.flowRunId, "paid");
+      const after = await db.order.findUnique({ where: { id: order.id }, select: { formSentAt: true, detailsAt: true } });
+      if (after && !after.formSentAt && !after.detailsAt) await safely("details form", () => sendFormLink(order.id));
+      return result;
     }
+    // Link sent by hand: thank them with the details form link, if Meta still lets us.
+    await safely("details form", () => afterPaid(updated.id, { sendForm: true }));
     return "paid";
   }
 

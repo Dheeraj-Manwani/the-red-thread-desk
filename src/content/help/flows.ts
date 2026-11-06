@@ -38,6 +38,8 @@ export const flowBuilder: ScreenHelp = {
     "Give each button its own arrow if the answers should go different ways. A step with no buttons goes straight on.",
     "Press “Save flow”. Problems (steps not connected, missing text) are listed above the canvas.",
     "Test it from a tester account: comment the keyword or send the DM that starts it.",
+    "Ask for the event date early (a Question saved as event_date). It feeds rush warnings, the Calendar and “event in February” broadcasts.",
+    "After a payment the app sends the details form link by itself. To send it in your own words instead, put {form_link} in the Payment link step's “paid” text. Remove old after-payment questions (names, venue, photos): the form asks them.",
   ],
   whenToCome: "When creating or improving a flow.",
   terms: [

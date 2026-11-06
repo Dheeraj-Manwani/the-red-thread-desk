@@ -20,6 +20,7 @@ import {
   unsnoozeContact,
 } from "@/app/actions";
 import { AutoRefresh } from "@/app/(admin)/inbox/auto-refresh";
+import { createQuoteAction } from "@/app/order-actions";
 import { InfoButton } from "@/components/info-button";
 import { Badge, buttonClass, Card, inputClass, Loading, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
@@ -394,6 +395,28 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
             </form>
           )}
           {!canCharge && <p className="text-xs text-neutral-500">Add Razorpay keys in .env to send payment links.</p>}
+          {contact.channel !== "YOUTUBE" && (
+            <details className="border-t border-neutral-100 pt-2">
+              <summary className="cursor-pointer text-sm text-red-800">Custom quote…</summary>
+              <form action={createQuoteAction} className="mt-2 space-y-2">
+                <input type="hidden" name="contactId" value={contact.id} />
+                <input name="title" required maxLength={80} placeholder="For (e.g. Custom video invite)" className={inputClass} />
+                <input name="amountInr" type="number" min={1} required placeholder="Price ₹" className={inputClass} />
+                <textarea name="scope" rows={2} maxLength={1000} placeholder="What's included" className={inputClass} />
+                <label className="block text-xs text-neutral-600">
+                  Event date
+                  <input
+                    name="eventDate"
+                    type="date"
+                    defaultValue={contact.eventDate?.toISOString().slice(0, 10) ?? ""}
+                    className={inputClass}
+                  />
+                </label>
+                <button className={secondaryButtonClass}>Save quote</button>
+                <p className="text-xs text-neutral-500">Opens the order, where you check for rush and send the payment link.</p>
+              </form>
+            </details>
+          )}
         </Card>
 
         <Card className="space-y-2 text-sm">

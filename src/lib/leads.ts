@@ -46,7 +46,8 @@ const ago = (d: Date, now: Date) => {
 };
 const shortDate = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
-type Contactish = Pick<Contact, "id" | "lostAt" | "lostReason" | "lastInboundAt" | "lastMessageAt" | "fields">;
+type Contactish = Pick<Contact, "id" | "lostAt" | "lostReason" | "lastInboundAt" | "lastMessageAt" | "fields"> &
+  Partial<Pick<Contact, "eventDate">>;
 
 /** Status for many contacts at once (a few grouped queries, not one per contact). */
 export async function leadsFor(contacts: Contactish[], now = new Date()): Promise<Map<string, Lead>> {
@@ -80,7 +81,7 @@ export async function leadsFor(contacts: Contactish[], now = new Date()): Promis
   for (const c of contacts) {
     const interest = latest.get(c.id) ?? null;
     const typed = (c.fields as Record<string, string> | null)?.event_date;
-    const eventDate = eventBy.get(c.id) ?? (typed ? parseEventDate(typed) : null);
+    const eventDate = eventBy.get(c.id) ?? c.eventDate ?? (typed ? parseEventDate(typed) : null);
     const active = c.lastInboundAt ?? c.lastMessageAt;
     const lead = (status: LeadStatus, why: string): Lead => ({ status, why, lastInterestAt: interest, eventDate });
 

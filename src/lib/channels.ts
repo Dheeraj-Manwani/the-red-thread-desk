@@ -6,6 +6,7 @@ import { facebook } from "@/lib/facebook";
 import { GraphApiError, type CarouselCard, type IceBreakerAction, type QuickReply, type SendResult } from "@/lib/graph";
 import { recordMessage } from "@/lib/inbox";
 import { instagram } from "@/lib/instagram";
+import { fileKind } from "@/lib/storage";
 import { carouselAsList, interactiveBody, whatsapp } from "@/lib/whatsapp";
 
 export const channelLabel = {
@@ -16,6 +17,19 @@ export const channelLabel = {
 } as const satisfies Record<Channel, string>;
 
 export type SendSource = "BOT" | "ADMIN";
+
+/** "link": send the caption and the link as text (files WhatsApp won't take, or links to other sites). */
+export type FileSendKind = "image" | "video" | "document" | "link";
+
+/** WhatsApp's limits: images 5 MB, videos 16 MB, documents 100 MB. Bigger files go as a link. */
+export function fileSendKind(url: string, size: number | null | undefined): FileSendKind {
+  const kind = fileKind(url);
+  if (size == null) return kind;
+  if (size > 100 * 1024 * 1024) return "link";
+  if (kind === "image" && size > 5 * 1024 * 1024) return "document";
+  if (kind === "video" && size > 16 * 1024 * 1024) return "document";
+  return kind;
+}
 
 /** What the engine needs from a channel. Instagram and Facebook Messenger share the Send API shape. */
 export type ChannelClient = {
@@ -29,6 +43,11 @@ export type ChannelClient = {
   privateReply(commentId: string, text: string, quickReplies?: QuickReply[]): Promise<{ recipientId?: string }>;
   sendMessage(recipientId: string, text: string, quickReplies?: QuickReply[], source?: SendSource): Promise<void>;
   sendCarousel(recipientId: string, cards: CarouselCard[]): Promise<void>;
+  /**
+   * A file by public link. WhatsApp sends the file itself (up to 16 MB for videos, 100 MB for documents);
+   * Instagram and Messenger get the caption with the link.
+   */
+  sendFile(recipientId: string, url: string, caption: string, opts?: { as?: FileSendKind; source?: SendSource }): Promise<void>;
   replyToComment(commentId: string, text: string): Promise<string>;
   /** true / false, or null when we could not check (no consent yet, or an API error). */
   checkFollow(userId: string): Promise<boolean | null>;
@@ -36,6 +55,7 @@ export type ChannelClient = {
 };
 
 type Api = {
+  sendFile?(recipientId: string, url: string, caption: string, kind: "image" | "video" | "document"): Promise<SendResult>;
   privateReply(commentId: string, text: string, quickReplies?: QuickReply[]): Promise<SendResult>;
   sendMessage(recipientId: string, text: string, quickReplies?: QuickReply[]): Promise<SendResult>;
   sendCarousel(recipientId: string, cards: CarouselCard[]): Promise<SendResult>;
@@ -87,6 +107,10 @@ function whatsappApi(token: string, phoneId: string): Api {
     replyToComment: noComments,
     sendMessage: async (to, text, qr) => sent(await whatsapp.send(token, phoneId, to, interactiveBody(text, qr))),
     sendCarousel: async (to, cards) => sent(await whatsapp.send(token, phoneId, to, carouselAsList(cards))),
+    sendFile: async (to, url, caption, kind) => {
+      const filename = decodeURIComponent(url.split("?")[0].split("/").pop() ?? "invite");
+      return sent(await whatsapp.sendMedia(token, phoneId, to, kind, url, caption, filename));
+    },
     checkFollow: async () => null,
     setIceBreakers: (actions) => whatsapp.setPrompts(token, phoneId, actions),
   };
@@ -149,6 +173,13 @@ export async function getClient(channel: Channel): Promise<ChannelClient> {
       const contact = await findBySender(channel, recipientId);
       const text = `[carousel] ${cards.map((c) => c.title).join(" · ")}`;
       await logOutbound(channel, contact?.id, text, undefined, res.message_id, "BOT");
+    },
+    async sendFile(recipientId, url, caption, { as = fileKind(url), source = "BOT" } = {}) {
+      const asLink = !api.sendFile || as === "link";
+      const text = asLink ? [caption, url].filter(Boolean).join("\n\n") : caption;
+      const res = asLink ? await api.sendMessage(recipientId, text) : await api.sendFile!(recipientId, url, caption, as);
+      const contact = await findBySender(channel, recipientId);
+      await logOutbound(channel, contact?.id, asLink ? text : `[file] ${caption}\n${url}`, undefined, res.message_id, source);
     },
     async replyToComment(commentId, text) {
       return (await api.replyToComment(commentId, text)).id;

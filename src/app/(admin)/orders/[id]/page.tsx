@@ -2,25 +2,65 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { markOrderPaid, renewPaymentLink, sendOrderMessage, updateOrder } from "@/app/actions";
+import { sendOrderMessage } from "@/app/actions";
+import { DeliveryTab, DetailsTab, ProofsTab, QuoteTab } from "@/app/(admin)/orders/[id]/tabs";
 import { InfoButton } from "@/components/info-button";
-import { Badge, buttonClass, Card, Field, inputClass, Loading, secondaryButtonClass } from "@/components/ui";
+import { Badge, buttonClass, Card, inputClass, Loading, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
 import { channelLabel } from "@/lib/channels";
 import { postTitle } from "@/lib/content";
 import { db } from "@/lib/db";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatDay } from "@/lib/format";
+import { deliveryDaysFor, rushFor, trackOf } from "@/lib/fulfilment";
 import { displayName, replyWindowOpen } from "@/lib/inbox";
-import { orderLabel, STAGES, stageLabels, statusMessages } from "@/lib/orders";
+import { formUrl, orderLabel, stageLabels, statusMessages } from "@/lib/orders";
+import { razorpayConfigured } from "@/lib/razorpay";
+import { getSetting } from "@/lib/settings";
+import { storageMode } from "@/lib/storage";
 
 type SearchParams = Promise<Record<string, string | undefined>>;
 
 const presetLabels: Record<string, string> = {
-  paid: "Payment received",
-  details: "Ask for details",
+  details: "Ask for details (form link)",
   ready: "Invite is ready",
   edits: "Edits done",
 };
+
+const TABS = [
+  ["quote", "Quote"],
+  ["details", "Details"],
+  ["proofs", "Proofs"],
+  ["delivery", "Delivery"],
+] as const;
+type Tab = (typeof TABS)[number][0];
+
+const flashes: Record<string, string> = {
+  saved: "Saved.",
+  sent: "Message sent.",
+  renewed: "New payment link created. Send it from the message box below.",
+  quoted: "Quote saved. Check it, then send the payment link.",
+  linkSent: "Payment link sent in the chat.",
+  paid: "Marked paid. The details form link is ready: send it below.",
+  formSent: "Form link sent.",
+  clock: "Details marked complete: the delivery clock has started.",
+};
+const proofFlash: Record<string, string> = {
+  sent: "New version added and the approval link sent.",
+  saved: "New version added. Copy its link to send it yourself.",
+};
+const errors: Record<string, string> = {
+  window: "Meta only allows messages within 24 hours of the customer's last message. Copy the link and send it from the app.",
+  nofile: "Upload a file or paste a link first.",
+};
+
+/** The tab that needs you now: quote until paid, then details, then proofs, then delivery. */
+function defaultTab(o: { paymentStatus: string; detailsAt: Date | null; stage: string; proofs: { status: string }[] }): Tab {
+  if (o.stage === "DELIVERED") return "delivery";
+  if (o.paymentStatus !== "PAID") return "quote";
+  if (!o.detailsAt) return "details";
+  if (o.proofs.some((p) => p.status === "APPROVED")) return "delivery";
+  return "proofs";
+}
 
 async function OrderDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   await connection();
@@ -34,84 +74,93 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
       flowRun: { include: { flow: { select: { name: true } } } },
       touch: { include: { code: true } },
       post: { include: { code: true, creative: { select: { id: true, name: true } } } },
+      proofs: { orderBy: { version: "asc" } },
+      files: { orderBy: { createdAt: "asc" } },
     },
   });
   if (!order) notFound();
+  const [defaultDays, days] = await Promise.all([getSetting("deliveryDays"), deliveryDaysFor(order)]);
   const details = Object.entries((order.details ?? {}) as Record<string, string>);
-  // Photo answers: WhatsApp media IDs (proxied, needs your login) or Instagram / Messenger CDN links.
-  const photos = details.flatMap(([, v]) =>
+  // Photo answers from chat flows: WhatsApp media IDs (proxied, needs your login) or Instagram / Messenger CDN links.
+  const copied = new Set(order.files.filter((f) => f.source === "chat").map((f) => f.name));
+  const chatPhotos = details.flatMap(([, v]) =>
     String(v)
       .split("\n")
       .map((u) => u.trim())
-      .filter((u) => u.startsWith("wa-media:") || /^https:\/\/\S+\.(fbcdn|cdninstagram)\./.test(u) || u.includes("lookaside")),
+      .filter((u) => u.startsWith("wa-media:") || /^https:\/\/\S+\.(fbcdn|cdninstagram)\./.test(u) || u.includes("lookaside"))
+      .filter((u) => !copied.has(u.slice(0, 200))),
   );
-  const canMessage = replyWindowOpen(order.contact);
-  const preset = sp.preset && statusMessages[sp.preset] ? statusMessages[sp.preset].replace("{order}", orderLabel(order)) : "";
-  const paid = order.paymentStatus === "PAID";
+  const canMessage = replyWindowOpen(order.contact) && !order.contact.optedOut;
+  const track = trackOf(order);
+  const rush = rushFor(order, days);
+  const tab: Tab = TABS.some(([t]) => t === sp.tab) ? (sp.tab as Tab) : defaultTab(order);
+  const preset =
+    sp.preset && statusMessages[sp.preset]
+      ? statusMessages[sp.preset].replace("{order}", orderLabel(order)).replace("{form}", formUrl(order) || "(the form link appears once the order is paid)")
+      : "";
+  const storage = storageMode();
+  const flash = Object.keys(flashes).find((k) => sp[k]);
+  const latestProof = order.proofs[order.proofs.length - 1];
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/orders" className="text-sm text-neutral-600 hover:underline">
             ← Orders
           </Link>
           <h1 className="text-lg font-semibold">{orderLabel(order)}</h1>
           <InfoButton help={help.order} />
-          <Badge tone={paid ? "green" : order.paymentStatus === "UNPAID" ? "grey" : "red"}>
+          <Badge tone={order.paymentStatus === "PAID" ? "green" : order.paymentStatus === "UNPAID" ? "grey" : "red"}>
             {order.paymentStatus.toLowerCase()}
           </Badge>
           <Badge>{stageLabels[order.stage]}</Badge>
+          {track && track.key !== "delivered" && <Badge tone={track.tone}>{track.label}</Badge>}
+          {rush && <Badge tone={rush.tooLate ? "red" : "amber"}>Rush</Badge>}
         </div>
-        {sp.saved && <p className="text-sm text-green-700">Saved.</p>}
-        {sp.sent && <p className="text-sm text-green-700">Message sent.</p>}
-        {sp.renewed && <p className="text-sm text-green-700">New payment link created. Send it from the message box below.</p>}
+        {flash && <p className="text-sm text-green-700">{flashes[flash]}</p>}
+        {sp.proof && proofFlash[sp.proof] && <p className="text-sm text-green-700">{proofFlash[sp.proof]}</p>}
+        {sp.delivered && (
+          <p className="text-sm text-green-700">
+            {sp.delivered === "sent" ? "Final file sent and the order marked delivered." : "Marked delivered."}
+          </p>
+        )}
+        {sp.error && errors[sp.error] && <p className="text-sm text-red-700">{errors[sp.error]}</p>}
 
-        <Card className="space-y-4">
-          <form action={updateOrder} className="space-y-4">
-            <input type="hidden" name="id" value={order.id} />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Stage">
-                <select name="stage" defaultValue={order.stage} className={inputClass}>
-                  {STAGES.map((s) => (
-                    <option key={s} value={s}>
-                      {stageLabels[s]}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Event date">
-                <input
-                  name="eventDate"
-                  type="date"
-                  defaultValue={order.eventDate?.toISOString().slice(0, 10) ?? ""}
-                  className={inputClass}
-                />
-              </Field>
-            </div>
-            <Field label="Details" hint="One per line as key: value. Flow answers after payment land here.">
-              <textarea
-                name="details"
-                rows={6}
-                defaultValue={details.map(([k, v]) => `${k}: ${v}`).join("\n")}
-                className={`${inputClass} font-mono text-xs`}
-              />
-            </Field>
-            <Field label="Notes (only you see these)">
-              <textarea name="notes" rows={3} defaultValue={order.notes ?? ""} className={inputClass} />
-            </Field>
-            <button className={buttonClass}>Save</button>
-          </form>
-        </Card>
+        <nav className="flex gap-1 overflow-x-auto border-b border-neutral-200 text-sm" aria-label="Order sections">
+          {TABS.map(([t, label]) => (
+            <Link
+              key={t}
+              href={`/orders/${order.id}?tab=${t}`}
+              aria-current={t === tab ? "page" : undefined}
+              className={`-mb-px border-b-2 px-3 py-2 whitespace-nowrap ${
+                t === tab ? "border-red-700 font-medium text-red-800" : "border-transparent text-neutral-600 hover:text-neutral-900"
+              }`}
+            >
+              {label}
+              {t === "proofs" && order.proofs.length > 0 && <span className="text-neutral-400"> {order.proofs.length}</span>}
+              {t === "proofs" && latestProof?.status === "CHANGES" && <span className="text-red-700"> •</span>}
+            </Link>
+          ))}
+        </nav>
+
+        {tab === "quote" && (
+          <QuoteTab order={order} rush={rush} defaultDays={defaultDays} canMessage={canMessage} canCharge={razorpayConfigured()} />
+        )}
+        {tab === "details" && (
+          <DetailsTab order={order} track={track} defaultDays={defaultDays} canMessage={canMessage} chatPhotos={chatPhotos} />
+        )}
+        {tab === "proofs" && <ProofsTab order={order} storage={storage} canMessage={canMessage} />}
+        {tab === "delivery" && <DeliveryTab order={order} storage={storage} canMessage={canMessage} />}
 
         <Card className="space-y-3">
           <h2 className="font-medium">Message the customer</h2>
           {canMessage ? (
             <>
               <div className="flex flex-wrap gap-2 text-xs">
-                {Object.keys(statusMessages).map((k) => (
-                  <Link key={k} href={`/orders/${order.id}?preset=${k}`} className={secondaryButtonClass}>
-                    {presetLabels[k] ?? k}
+                {Object.keys(presetLabels).map((k) => (
+                  <Link key={k} href={`/orders/${order.id}?tab=${tab}&preset=${k}`} className={secondaryButtonClass}>
+                    {presetLabels[k]}
                   </Link>
                 ))}
               </div>
@@ -151,6 +200,8 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
           )}
           <p className="text-neutral-600">Created {formatDateTime(order.createdAt)}</p>
           {order.paidAt && <p className="text-neutral-600">Paid {formatDateTime(order.paidAt)}</p>}
+          {order.eventDate && <p className="text-neutral-600">Event {formatDay(order.eventDate)}</p>}
+          {order.dueAt && <p className="text-neutral-600">Due {formatDay(order.dueAt)}</p>}
           {order.razorpayPaymentId && <p className="text-xs text-neutral-500">Payment {order.razorpayPaymentId}</p>}
           {order.flowRun && <p className="text-xs text-neutral-500">From flow “{order.flowRun.flow.name}”</p>}
           <p className="text-xs text-neutral-500">
@@ -171,49 +222,6 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
             )}
           </p>
         </Card>
-
-        <Card className="space-y-2 text-sm">
-          <h2 className="font-medium">Payment</h2>
-          {order.razorpayLinkUrl && (
-            <p className="break-all">
-              <a href={order.razorpayLinkUrl} target="_blank" rel="noreferrer" className="text-red-700 hover:underline">
-                {order.razorpayLinkUrl}
-              </a>
-            </p>
-          )}
-          {!paid && (
-            <div className="flex flex-wrap gap-2">
-              {order.paymentStatus !== "UNPAID" && (
-                <form action={renewPaymentLink}>
-                  <input type="hidden" name="id" value={order.id} />
-                  <button className={secondaryButtonClass}>New link</button>
-                </form>
-              )}
-              <form action={markOrderPaid}>
-                <input type="hidden" name="id" value={order.id} />
-                <button className={secondaryButtonClass}>Mark paid (outside Razorpay)</button>
-              </form>
-            </div>
-          )}
-        </Card>
-
-        {photos.length > 0 && (
-          <Card className="space-y-1 text-sm">
-            <h2 className="font-medium">Photos</h2>
-            {photos.map((p, i) => (
-              <a
-                key={p}
-                href={p.startsWith("wa-media:") ? `/api/whatsapp/media/${p.slice(9)}` : p}
-                target="_blank"
-                rel="noreferrer"
-                className="block text-red-700 hover:underline"
-              >
-                Photo {i + 1}
-              </a>
-            ))}
-            <p className="text-xs text-neutral-500">Instagram / Messenger links can expire: save what you need.</p>
-          </Card>
-        )}
 
         <Card className="space-y-1 text-sm">
           <h2 className="font-medium">Customer</h2>

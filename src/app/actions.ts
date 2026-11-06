@@ -34,8 +34,8 @@ import {
   type VariableSource,
 } from "@/lib/broadcasts";
 import { syncCatalogue } from "@/lib/catalogue";
-import { createOrderWithLink, orderLabel } from "@/lib/orders";
-import { createPaymentLink } from "@/lib/razorpay";
+import { afterPaid, setPersonEventDate } from "@/lib/fulfilment";
+import { attachPaymentLink, createOrderWithLink, orderLabel } from "@/lib/orders";
 import { emptyGraph, validateGraph, type FlowGraph } from "@/lib/flows/graph";
 import { lines, list } from "@/lib/matching";
 
@@ -430,16 +430,20 @@ export async function updateOrder(form: FormData) {
       .map(([k, v]) => [k.toLowerCase().replace(/[^a-z0-9_]+/g, "_"), v]),
   );
   const eventDate = String(form.get("eventDate") ?? "");
-  await db.order.update({
+  const dueAt = String(form.get("dueAt") ?? "");
+  const order = await db.order.update({
     where: { id },
     data: {
       stage: stageSchema.parse(form.get("stage")),
       notes: String(form.get("notes") ?? "").trim() || null,
       eventDate: eventDate ? new Date(`${eventDate}T00:00:00Z`) : null,
+      // Only change the due date when you typed one (it's set by itself when the details come in).
+      ...(dueAt ? { dueAt: new Date(`${dueAt}T00:00:00Z`) } : {}),
       details,
     },
   });
-  redirect(`/orders/${id}?saved=1`);
+  if (order.eventDate) await setPersonEventDate(order.contactId, order.eventDate);
+  redirect(`/orders/${id}?tab=details&saved=1`);
 }
 
 /** Status message to the customer ("Your invite is ready", "Edits done"), inside the 24 h window. */
@@ -469,7 +473,9 @@ export async function markOrderPaid(form: FormData) {
       ...(order.stage === "LEAD" || order.stage === "PAYMENT_SENT" ? { stage: "PAID" as const } : {}),
     },
   });
-  redirect(`/orders/${id}`);
+  // Makes the details form link and starts its reminders; you send the link from the Details tab.
+  await afterPaid(id, { sendForm: false });
+  redirect(`/orders/${id}?tab=details&paid=1`);
 }
 
 /** From the inbox: pick a package (or type an amount), create the order + link, send it. */
@@ -507,17 +513,8 @@ export async function renewPaymentLink(form: FormData) {
   const id = String(form.get("id"));
   const order = await db.order.findUniqueOrThrow({ where: { id }, include: { contact: true } });
   if (order.paymentStatus === "PAID") throw new Error("This order is already paid.");
-  const link = await createPaymentLink({
-    amountInr: order.amountInr,
-    description: `${order.title} · Red Thread · ${orderLabel(order)}`,
-    referenceId: `${order.id}.${Date.now().toString(36)}`,
-    notes: { order: orderLabel(order), contact: order.contactId },
-  });
-  await db.order.update({
-    where: { id },
-    data: { razorpayLinkId: link.id, razorpayLinkUrl: link.short_url, paymentStatus: "UNPAID", stage: "PAYMENT_SENT" },
-  });
-  redirect(`/orders/${id}?renewed=1`);
+  await attachPaymentLink(order, order.contact);
+  redirect(`/orders/${id}?tab=quote&renewed=1`);
 }
 
 // ---------- WhatsApp templates and broadcasts (phase 6) ----------
@@ -561,6 +558,8 @@ export async function createBroadcast(form: FormData) {
   const template = await db.waTemplate.findUniqueOrThrow({ where: { id: templateId } });
   if (template.status !== "APPROVED") throw new Error("Only approved templates can be broadcast.");
   const tag = String(form.get("tag") ?? "").trim().toLowerCase() || null;
+  const eventMonth = /^\d{4}-\d{2}$/.test(String(form.get("eventMonth") ?? "")) ? String(form.get("eventMonth")) : null;
+  const notOrdered = form.get("notOrdered") === "on";
   const count = variableCount(template.components);
   const variables: VariableSource[] = Array.from({ length: count }, (_, i) => {
     const raw = String(form.get(`var${i + 1}`) ?? "").trim();
@@ -568,7 +567,7 @@ export async function createBroadcast(form: FormData) {
     const field = raw.match(/^\{(\w+)\}$/);
     return field ? { kind: "field", field: field[1] } : { kind: "text", value: raw };
   });
-  const recipients = await db.contact.count({ where: audienceWhere(tag) });
+  const recipients = await db.contact.count({ where: audienceWhere({ tag, eventMonth, notOrdered }) });
   if (recipients === 0) throw new Error("Nobody in this audience has opted in to WhatsApp offers yet.");
   const when = String(form.get("scheduledAt") ?? "");
   const broadcast = await db.broadcast.create({
@@ -576,6 +575,8 @@ export async function createBroadcast(form: FormData) {
       name: z.string().trim().min(1, "Name is required").max(80).parse(form.get("name")),
       templateId,
       tag,
+      eventMonth,
+      notOrdered,
       variables,
       // datetime-local is the admin's local time (India).
       scheduledAt: when ? new Date(`${when}:00+05:30`) : null,

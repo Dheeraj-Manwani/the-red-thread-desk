@@ -25,13 +25,33 @@ export function estimateCost(count: number, category: TemplateCategory) {
   return Math.round(count * rateFor(category) * (1 + GST) * 100) / 100;
 }
 
-/** Who a broadcast may go to: WhatsApp contacts who opted in and haven't sent STOP. */
-export function audienceWhere(tag: string | null | undefined): Prisma.ContactWhereInput {
+export type Audience = { tag?: string | null; eventMonth?: string | null; notOrdered?: boolean };
+
+/** "2027-02" → [1 Feb 2027, 1 Mar 2027) as stored dates, or null. */
+export function monthRange(month: string | null | undefined) {
+  const m = month?.match(/^(\d{4})-(\d{2})$/);
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]) - 1;
+  return { gte: new Date(Date.UTC(y, mo, 1)), lt: new Date(Date.UTC(y, mo + 1, 1)) };
+}
+
+/**
+ * Who a broadcast may go to: WhatsApp contacts who opted in and haven't sent STOP, narrowed by tag, by event month
+ * ("weddings in February"), and to people who haven't paid for an order on any of their chats.
+ */
+export function audienceWhere(a: Audience = {}): Prisma.ContactWhereInput {
+  const range = monthRange(a.eventMonth);
+  const paid = { orders: { some: { paymentStatus: "PAID" as const } } };
   return {
     channel: "WHATSAPP",
     optedOut: false,
     marketingOptInAt: { not: null },
-    ...(tag ? { tags: { some: { tag: { name: tag } } } } : {}),
+    ...(a.tag ? { tags: { some: { tag: { name: a.tag } } } } : {}),
+    ...(range ? { eventDate: range } : {}),
+    ...(a.notOrdered
+      ? { AND: [{ NOT: paid }, { OR: [{ personId: null }, { person: { contacts: { none: paid } } }] }] }
+      : {}),
   };
 }
 
@@ -137,7 +157,7 @@ export async function submitTemplate(t: {
 async function start(broadcastId: string) {
   const b = await db.broadcast.findUniqueOrThrow({ where: { id: broadcastId } });
   if (b.status !== "SCHEDULED") return;
-  const contacts = await db.contact.findMany({ where: audienceWhere(b.tag), select: { id: true } });
+  const contacts = await db.contact.findMany({ where: audienceWhere(b), select: { id: true } });
   await db.broadcastRecipient.createMany({
     data: contacts.map((c) => ({ broadcastId, contactId: c.id })),
     skipDuplicates: true,

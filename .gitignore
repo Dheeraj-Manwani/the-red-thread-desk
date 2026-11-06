@@ -45,3 +45,6 @@ next-env.d.ts
 
 # prisma client
 /src/generated/
+
+# Local file storage in development (phase 12)
+/.uploads

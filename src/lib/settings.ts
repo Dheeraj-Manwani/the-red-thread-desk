@@ -20,9 +20,11 @@ export type Settings = {
   ytCommentCursor: string | null;
   /** YouTube: what the last refresh found. */
   ytLastRefresh: YouTubeRefresh | null;
+  /** Custom orders: business days (Sundays off) from complete details to delivery. */
+  deliveryDays: number;
 };
 
-const defaults: Settings = { codeFlowId: null, ytCommentCursor: null, ytLastRefresh: null };
+const defaults: Settings = { codeFlowId: null, ytCommentCursor: null, ytLastRefresh: null, deliveryDays: 5 };
 
 export async function getSetting<K extends keyof Settings>(key: K): Promise<Settings[K]> {
   const row = await db.appSetting.findUnique({ where: { key } });

@@ -6,7 +6,7 @@ import { Badge, Card, inputClass, Loading, PageTitle, secondaryButtonClass } fro
 import { help } from "@/content/help";
 import type { Contact } from "@/generated/prisma/client";
 import { channelLabel } from "@/lib/channels";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatDay } from "@/lib/format";
 import { displayName, REPLY_WINDOW_HOURS } from "@/lib/inbox";
 import { LOST_REASONS } from "@/lib/leads";
 import { orderLabel, stageLabels } from "@/lib/orders";
@@ -143,8 +143,8 @@ async function Today() {
       </Section>
 
       <Section
-        title="Follow-ups for you"
-        hint="Steps the bot couldn't send itself (the window was closed, or sending failed). Message them, then press Done."
+        title="Tasks for you"
+        hint="Follow-ups the bot couldn't send (window closed, or sending failed), details that came in, and proofs the customer answered. Do it, then press Done."
         count={t.tasks.length}
       >
         {t.tasks.map((task) => (
@@ -157,9 +157,15 @@ async function Today() {
               <p className="text-xs text-neutral-600">{task.text}</p>
             </div>
             <div className="flex gap-2">
-              <Link href={`/inbox/${task.contactId}`} className={`${secondaryButtonClass} py-1 text-xs`}>
-                Open chat
-              </Link>
+              {task.orderId ? (
+                <Link href={`/orders/${task.orderId}`} className={`${secondaryButtonClass} py-1 text-xs`}>
+                  Open order
+                </Link>
+              ) : (
+                <Link href={`/inbox/${task.contactId}`} className={`${secondaryButtonClass} py-1 text-xs`}>
+                  Open chat
+                </Link>
+              )}
               <form action={completeTask}>
                 <input type="hidden" name="id" value={task.id} />
                 <input type="hidden" name="back" value="/" />
@@ -167,6 +173,56 @@ async function Today() {
               </form>
             </div>
           </li>
+        ))}
+      </Section>
+
+      <Section
+        title="Orders due"
+        hint="Custom orders that are late, due today or tomorrow, or paid 2+ days ago with no details yet."
+        count={t.ordersDue.length}
+      >
+        {t.ordersDue.map(({ order: o, track }) => (
+          <Row
+            key={o.id}
+            contact={o.contact}
+            actions={false}
+            detail={
+              <>
+                <Link href={`/orders/${o.id}`} className="hover:underline">
+                  {orderLabel(o)}
+                </Link>{" "}
+                · {o.title} ·{" "}
+                {o.dueAt ? (
+                  <span className={track?.tone === "red" ? "text-red-700" : "text-amber-800"}>{track?.label}</span>
+                ) : (
+                  <span className="text-amber-800">
+                    paid {formatDateTime(o.paidAt)}, details not in{o.formSentAt ? "" : " (form link not sent)"}
+                  </span>
+                )}
+              </>
+            }
+          />
+        ))}
+      </Section>
+
+      <Section
+        title="Rush quotes"
+        hint="Unpaid quotes whose event is too close for the normal delivery time. Charge for rush, or say no, before they pay."
+        count={t.rushQuotes.length}
+      >
+        {t.rushQuotes.map(({ order: o, rush }) => (
+          <Row
+            key={o.id}
+            contact={o.contact}
+            detail={
+              <>
+                <Link href={`/orders/${o.id}?tab=quote`} className="hover:underline">
+                  {orderLabel(o)}
+                </Link>{" "}
+                · <span className={rush.tooLate ? "text-red-700" : "text-amber-800"}>{rush.message}</span>
+              </>
+            }
+          />
         ))}
       </Section>
 
@@ -217,7 +273,7 @@ async function Today() {
                 <Link href={`/orders/${o.id}`} className="hover:underline">
                   {orderLabel(o)}
                 </Link>{" "}
-                · event {formatDateTime(o.eventDate)} · {stageLabels[o.stage]}
+                · event {formatDay(o.eventDate)} · {stageLabels[o.stage]}
               </>
             }
           />

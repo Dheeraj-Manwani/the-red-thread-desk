@@ -45,7 +45,7 @@ async function Editor({ params, searchParams }: { params: Params; searchParams: 
         </p>
         <p className="text-xs text-neutral-500">
           In messages, {"{name}"} becomes their first name; {"{order}"}, {"{amount}"} and {"{link}"} the order number,
-          amount and payment link (payment follow-ups only).
+          amount and payment link (payment follow-ups only); {"{form}"} the details form link (details reminders only).
         </p>
       </Card>
 
@@ -84,7 +84,7 @@ async function Editor({ params, searchParams }: { params: Params; searchParams: 
                 ))}
               </select>
             </Field>
-            <Field label="Template blanks" hint="One line per {{1}}, {{2}}… The same {name}, {order}, {amount}, {link} work here.">
+            <Field label="Template blanks" hint="One line per {{1}}, {{2}}… The same {name}, {order}, {amount}, {link}, {form} work here.">
               <textarea name={`params_${i}`} rows={2} defaultValue={step?.templateParams.join("\n") ?? ""} className={inputClass} placeholder="{name}" />
             </Field>
           </div>

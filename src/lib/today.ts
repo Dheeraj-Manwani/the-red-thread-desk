@@ -1,12 +1,18 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { addBusinessDays, istToday, rushFor, trackOf } from "@/lib/fulfilment";
 import { REPLY_WINDOW_HOURS } from "@/lib/inbox";
 import { leadsFor, recentlyInterested } from "@/lib/leads";
+import { getSetting } from "@/lib/settings";
 
 /** Windows closing within this many hours are listed (so you can still reply for free). */
 export const CLOSING_HOURS = 3;
 const UNPAID_AFTER_MS = 60 * 60_000;
 const EVENTS_AHEAD_DAYS = 14;
+/** Paid this long ago with no details yet: worth a nudge. */
+const DETAILS_LATE_MS = 2 * 86_400_000;
+/** Quotes for events further away than this can't be a rush. */
+const RUSH_LOOKAHEAD_DAYS = 60;
 const LIMIT = 20;
 
 /**
@@ -34,7 +40,8 @@ export async function todayLists(now = new Date()) {
   const windowStart = new Date(now.getTime() - REPLY_WINDOW_HOURS * 3_600_000);
   const windowSoon = new Date(now.getTime() - (REPLY_WINDOW_HOURS - CLOSING_HOURS) * 3_600_000);
 
-  const [askedForYou, unanswered, closing, tasks, unpaid, eventsSoon, interestedIds] = await Promise.all([
+  const today = istToday(now);
+  const [askedForYou, unanswered, closing, tasks, unpaid, eventsSoon, interestedIds, dueSoon, quotes, defaultDays] = await Promise.all([
     db.contact.findMany({ where: { handoffAskedAt: { not: null } }, orderBy: { handoffAskedAt: "asc" }, take: LIMIT }),
     db.contact.findMany({ where: { id: { in: unansweredIds.map((r) => r.id) } }, orderBy: { lastInboundAt: "asc" } }),
     db.contact.findMany({
@@ -75,7 +82,40 @@ export async function todayLists(now = new Date()) {
       include: { contact: true },
     }),
     recentlyInterested(now),
+    // Custom orders: due by tomorrow (or late), or paid two days ago with no details yet.
+    db.order.findMany({
+      where: {
+        paymentStatus: "PAID",
+        stage: { notIn: ["DELIVERED", "CANCELLED"] },
+        OR: [
+          { dueAt: { lte: addBusinessDays(today, 1) } },
+          { dueAt: null, detailsAt: null, paidAt: { lt: new Date(now.getTime() - DETAILS_LATE_MS) } },
+        ],
+      },
+      orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { paidAt: "asc" }],
+      take: LIMIT,
+      include: { contact: true },
+    }),
+    // Unpaid quotes with an event soon: candidates for a rush warning.
+    db.order.findMany({
+      where: {
+        stage: { in: ["LEAD", "PAYMENT_SENT"] },
+        paymentStatus: { not: "PAID" },
+        eventDate: { gte: today, lte: new Date(today.getTime() + RUSH_LOOKAHEAD_DAYS * 86_400_000) },
+        contact: visible,
+      },
+      orderBy: { eventDate: "asc" },
+      take: 100,
+      include: { contact: true },
+    }),
+    getSetting("deliveryDays"),
   ]);
+
+  const ordersDue = dueSoon.map((order) => ({ order, track: trackOf(order, now) }));
+  const rushQuotes = quotes
+    .map((order) => ({ order, rush: rushFor(order, order.deliveryDays ?? defaultDays, now) }))
+    .filter((q): q is { order: (typeof quotes)[number]; rush: NonNullable<typeof q.rush> } => q.rush !== null)
+    .slice(0, LIMIT);
 
   // Hot leads: interested lately, not paid, not already listed above with something more urgent.
   const listed = new Set([...askedForYou, ...unanswered, ...closing].map((c) => c.id));
@@ -90,7 +130,7 @@ export async function todayLists(now = new Date()) {
     .sort((a, b) => (b.lead.lastInterestAt?.getTime() ?? 0) - (a.lead.lastInterestAt?.getTime() ?? 0))
     .slice(0, LIMIT);
 
-  return { askedForYou, unanswered, closing, tasks, hot, unpaid, eventsSoon };
+  return { askedForYou, unanswered, closing, tasks, ordersDue, rushQuotes, hot, unpaid, eventsSoon };
 }
 
 export type TodayLists = Awaited<ReturnType<typeof todayLists>>;
@@ -100,7 +140,9 @@ export function todaySummary(t: TodayLists) {
   const parts = [
     [t.askedForYou.length + t.unanswered.length, "waiting for a reply", "waiting for a reply"],
     [t.closing.length, "window closing", "windows closing"],
-    [t.tasks.length, "follow-up for you", "follow-ups for you"],
+    [t.tasks.length, "task for you", "tasks for you"],
+    [t.ordersDue.length, "order due or waiting", "orders due or waiting"],
+    [t.rushQuotes.length, "rush quote", "rush quotes"],
     [t.hot.length, "hot lead", "hot leads"],
     [t.unpaid.length, "payment link unpaid", "payment links unpaid"],
     [t.eventsSoon.length, "event in the next 2 weeks", "events in the next 2 weeks"],

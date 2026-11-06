@@ -135,6 +135,24 @@ export const whatsapp = {
     });
   },
 
+  /** A photo, video or document by public link (WhatsApp downloads it). Free inside the 24 h window. */
+  sendMedia(
+    token: string,
+    phoneNumberId: string,
+    to: string,
+    kind: "image" | "video" | "document",
+    link: string,
+    caption?: string,
+    filename?: string,
+  ) {
+    const media: Record<string, string> = { link };
+    if (caption) media.caption = caption.slice(0, 1024);
+    if (kind === "document" && filename) media.filename = filename;
+    return call<WaSendResult>(token, "POST", `${phoneNumberId}/messages`, {
+      body: { messaging_product: "whatsapp", recipient_type: "individual", to, type: kind, [kind]: media },
+    });
+  },
+
   /** Up to 4 "ice breaker" prompts on a new chat. A tap sends the prompt text as a message. */
   setPrompts(token: string, phoneNumberId: string, prompts: IceBreakerAction[]) {
     return call<{ success?: boolean }>(token, "POST", `${phoneNumberId}/conversational_automation`, {

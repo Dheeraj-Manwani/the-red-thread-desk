@@ -4,7 +4,7 @@ export const sequences: ScreenHelp = {
   id: "sequences",
   title: "Follow-ups",
   whatThisIs:
-    "Timed messages the bot sends when a lead goes quiet. “Interested, no order yet” starts when an automation or flow starts for someone; “Payment link not paid” starts when they get a payment link. Both come switched off.",
+    "Timed messages the bot sends when a lead goes quiet. “Interested, no order yet” starts when an automation or flow starts for someone; “Payment link not paid” starts when they get a payment link; “Paid, details form not filled” starts when they pay and stops once the form is in. All come switched off.",
   whyItMatters:
     "Many people mean to buy and simply forget. A friendly nudge a few hours later, and another the next day, brings back a share of them without you having to remember who to chase.",
   whatToDo: [
@@ -49,7 +49,7 @@ export const sequence: ScreenHelp = {
     "Timing matters more than clever words: the first nudge works best within a few hours, and one before the 24-hour window closes is still free on every channel.",
   whatToDo: [
     "For each step, set the wait in hours (counted from the previous step) and write a short, friendly message.",
-    "Use {name} for their first name. Payment follow-ups can also use {order}, {amount} and {link} (their payment link).",
+    "Use {name} for their first name. Payment follow-ups can also use {order}, {amount} and {link} (their payment link); details reminders can use {form} (their details form link).",
     "Optionally pick an approved WhatsApp template for when the window is closed, and fill its blanks (one line per {{1}}, {{2}}…).",
     "Leave a step's message and template empty to remove it. Press Save sequence.",
   ],

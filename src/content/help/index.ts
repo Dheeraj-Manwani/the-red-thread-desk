@@ -1,5 +1,6 @@
 import { automationEdit, automationNew, automations } from "./automations";
 import { broadcasts } from "./broadcasts";
+import { calendar } from "./calendar";
 import { catalogue } from "./catalogue";
 import { comments } from "./comments";
 import { contacts } from "./contacts";
@@ -33,6 +34,7 @@ export const help = {
   contacts,
   orders,
   order,
+  calendar,
   content,
   creative,
   codes,

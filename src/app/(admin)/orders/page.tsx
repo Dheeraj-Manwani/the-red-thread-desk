@@ -7,7 +7,9 @@ import { help } from "@/content/help";
 import { db } from "@/lib/db";
 import { daysUntil, formatDateTime } from "@/lib/format";
 import { displayName } from "@/lib/inbox";
+import { rushFor, trackOf } from "@/lib/fulfilment";
 import { orderLabel, STAGES, stageLabels } from "@/lib/orders";
+import { getSetting } from "@/lib/settings";
 
 type SearchParams = Promise<{ view?: string }>;
 
@@ -17,6 +19,7 @@ async function Orders({ searchParams }: { searchParams: SearchParams }) {
   await connection();
   const { view } = await searchParams;
   const list = view === "list";
+  const defaultDays = await getSetting("deliveryDays");
   const orders = await db.order.findMany({
     orderBy: [{ eventDate: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }],
     take: 300,
@@ -37,6 +40,8 @@ async function Orders({ searchParams }: { searchParams: SearchParams }) {
       paid: o.paymentStatus === "PAID",
       eventDate: o.eventDate ? day.format(o.eventDate) : (details.event_date ?? null),
       daysToEvent: o.eventDate ? daysUntil(o.eventDate) : null,
+      track: trackOf(o),
+      rush: rushFor(o, o.deliveryDays ?? defaultDays)?.message ?? null,
     };
   });
 
@@ -78,6 +83,7 @@ async function Orders({ searchParams }: { searchParams: SearchParams }) {
                 <th className="px-4 py-2 text-right font-medium">Amount (₹)</th>
                 <th className="px-4 py-2 font-medium">Stage</th>
                 <th className="px-4 py-2 font-medium">Event</th>
+                <th className="px-4 py-2 font-medium">Delivery</th>
                 <th className="px-4 py-2 font-medium">Created</th>
               </tr>
             </thead>
@@ -96,6 +102,15 @@ async function Orders({ searchParams }: { searchParams: SearchParams }) {
                     <Badge tone={c.paid ? "green" : "grey"}>{stageLabels[orders[i].stage]}</Badge>
                   </td>
                   <td className="px-4 py-2">{c.eventDate ?? "—"}</td>
+                  <td className="px-4 py-2">
+                    {c.track ? <Badge tone={c.track.tone}>{c.track.label}</Badge> : "—"}
+                    {c.rush && (
+                      <span title={c.rush}>
+                        {" "}
+                        <Badge tone="amber">Rush</Badge>
+                      </span>
+                    )}
+                  </td>
                   <td className="whitespace-nowrap px-4 py-2 text-neutral-500">{formatDateTime(orders[i].createdAt)}</td>
                 </tr>
               ))}

@@ -24,7 +24,11 @@ where each sale came from.
   out, tasks when Meta's window is closed, the Today screen as home, Hot / Warm / Cold leads, snooze and mark lost,
   a 9 am push.
 
-Next up: phases 12–13 (fulfilment, after-sale) in [docs/roadmap.md](docs/roadmap.md).
+- **Phase 12:** custom orders from quote to delivery: quote with scope, due dates (business days, Sundays off),
+  rush warnings, a details form for customers (`/f/…`, with photo uploads), proofs they approve or comment on
+  (`/p/…`), delivery of the final file on WhatsApp, a Calendar, and "event in February" broadcasts.
+
+Next up: phase 13 (after the sale) in [docs/roadmap.md](docs/roadmap.md).
 
 > **None of this has been verified against Meta yet.** See [docs/verification.md](docs/verification.md) for the test
 > checklist and [docs/known-issues.md](docs/known-issues.md) for known problems and risks.

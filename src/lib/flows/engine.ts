@@ -20,7 +20,8 @@ import { withLock } from "@/lib/locks";
 import { safely } from "@/lib/attribution";
 import { linkByPhone } from "@/lib/people";
 import { enroll } from "@/lib/followups";
-import { createOrderWithLink, orderLabel, saveOrderDetail } from "@/lib/orders";
+import { setPersonEventDate } from "@/lib/fulfilment";
+import { createOrderWithLink, formUrl, orderLabel, parseEventDate, saveOrderDetail } from "@/lib/orders";
 import { createShortLink } from "@/lib/shortlink";
 import { normalizePhone } from "@/lib/whatsapp";
 
@@ -40,6 +41,8 @@ type Vars = {
   design?: { id: string; name: string; priceInr: number | null; previewUrl: string | null };
   /** The order this run is paying for or collecting details for. */
   orderId?: string;
+  /** The order's details form link, once it's paid ({form_link} in texts). */
+  formLink?: string;
   retries?: Record<string, number>;
   followChecks?: Record<string, number>;
   initialFollower?: boolean | null;
@@ -84,6 +87,7 @@ function interpolate(ctx: Ctx, text: string) {
       if (key === "package") return ctx.vars.package?.name ?? "";
       if (key === "design") return ctx.vars.design?.name ?? "";
       if (key === "package_price") return ctx.vars.package ? `₹${rupees.format(ctx.vars.package.priceInr)}` : "";
+      if (key === "form_link") return ctx.vars.formLink ?? "";
       return fields(ctx.contact)[key] ?? "";
     })
     .replace(/ {2,}/g, " ")
@@ -147,6 +151,9 @@ async function setField(ctx: Ctx, field: string, value: string) {
     data: { fields: next, ...(phone ? { phone } : {}) },
   });
   if (phone) await safely("link by phone", () => linkByPhone(ctx.contact.id));
+  // The event date on the person, for "weddings in February" broadcasts and rush checks.
+  const eventDate = field === "event_date" ? parseEventDate(value) : null;
+  if (eventDate) await safely("event date", () => setPersonEventDate(ctx.contact.id, eventDate));
   // Answers after a payment are order details too (couple_names, venue, event_date...).
   if (ctx.vars.orderId) await saveOrderDetail(ctx.vars.orderId, field, value);
 }
@@ -620,7 +627,15 @@ async function continueAfterPaymentNow(runId: string, outcome: "paid" | "expired
   return guarded(ctx, async () => {
     if (!node || node.type !== "payment") return runFrom(ctx, null);
     const text = outcome === "paid" ? node.data.paidText : node.data.expiredText;
-    if (text.trim() && ctx.canSend) await send(ctx, interpolate(ctx, text));
+    const order = outcome === "paid" && ctx.vars.orderId ? await db.order.findUnique({ where: { id: ctx.vars.orderId } }) : null;
+    if (order?.formToken) ctx.vars.formLink = formUrl(order);
+    if (text.trim() && ctx.canSend) {
+      await send(ctx, interpolate(ctx, text));
+      // The paid text carried the details form: don't send it again separately.
+      if (order && text.includes("{form_link}")) {
+        await db.order.update({ where: { id: order.id }, data: { formSentAt: new Date() } });
+      }
+    }
     if (outcome === "expired") ctx.vars.orderId = undefined;
     return runFrom(ctx, nextNodeId(graph, node.id, outcome));
   });

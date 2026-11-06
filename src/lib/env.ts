@@ -60,6 +60,11 @@ const schema = z.object({
   GOOGLE_CLIENT_SECRET: optional,
   /** Units per day Google gives the project (10,000 unless you asked for more). */
   YOUTUBE_DAILY_QUOTA: z.coerce.number().int().positive().default(10_000),
+  /**
+   * File storage (phase 12): customer photos, proofs, final files. Vercel Blob read-write token (Storage > Blob).
+   * Without it, development stores files in .uploads/ and production refuses uploads.
+   */
+  BLOB_READ_WRITE_TOKEN: optional,
   ADMIN_USER: z.string().default("admin"),
   ADMIN_PASSWORD: optional,
   CRON_SECRET: optional,

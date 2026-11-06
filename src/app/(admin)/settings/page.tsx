@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { reloadToken, subscribeWebhooks } from "@/app/actions";
-import { Card, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
+import { saveDeliveryDays } from "@/app/order-actions";
+import { Card, inputClass, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
 import type { Channel } from "@/generated/prisma/client";
 import { getAccount } from "@/lib/account";
@@ -14,6 +15,8 @@ import { razorpayConfigured } from "@/lib/razorpay";
 import { aiConfigured, aiSpendThisMonth } from "@/lib/ai";
 import { PushSetup } from "@/app/(admin)/settings/push-setup";
 import { youtubeConfigured } from "@/lib/youtube";
+import { getSetting } from "@/lib/settings";
+import { storageMode } from "@/lib/storage";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -154,6 +157,39 @@ function SalesCard({ appUrl }: { appUrl: string }) {
   );
 }
 
+async function FulfilmentCard() {
+  const days = await getSetting("deliveryDays");
+  const storage = storageMode();
+  return (
+    <Card className="space-y-3 text-sm">
+      <h2 className="font-medium">Custom orders</h2>
+      <form action={saveDeliveryDays} className="flex flex-wrap items-end gap-2">
+        <label className="space-y-1">
+          <span className="block font-medium">Delivery time</span>
+          <span className="flex items-center gap-2">
+            <input name="deliveryDays" type="number" min={1} max={60} required defaultValue={days} className={`${inputClass} w-20`} />
+            business days after the details are in (Sundays off)
+          </span>
+        </label>
+        <button className={secondaryButtonClass}>Save</button>
+      </form>
+      <p className="text-neutral-600">
+        Sets each new due date and the rush warnings. Change it on a single order from its Quote tab.
+      </p>
+      <p>
+        File storage (photos, proofs, final files):{" "}
+        {storage === "blob" ? (
+          "Vercel Blob"
+        ) : storage === "local" ? (
+          <span className="text-amber-700">this computer&apos;s .uploads folder (development only; set BLOB_READ_WRITE_TOKEN for the live app)</span>
+        ) : (
+          <span className="text-amber-700">not set: add BLOB_READ_WRITE_TOKEN (Vercel → Storage → Blob). Until then customers can&apos;t upload photos.</span>
+        )}
+      </p>
+    </Card>
+  );
+}
+
 async function NotificationsCard() {
   let problem: string | null;
   let publicKey: string | undefined;
@@ -184,6 +220,7 @@ async function NotificationsCard() {
 const notices: Record<string, (v: string) => string> = {
   subscribed: (v) => `${channelLabel[v as Channel] ?? v} subscribed to webhooks.`,
   reloaded: (v) => `${channelLabel[v as Channel] ?? v} token reloaded from .env.`,
+  saved: () => "Delivery time saved.",
 };
 
 async function Accounts({ searchParams }: { searchParams: SearchParams }) {
@@ -204,6 +241,7 @@ async function Accounts({ searchParams }: { searchParams: SearchParams }) {
       <AccountCard channel="WHATSAPP" appUrl={appUrl} />
       <YouTubeCard />
       <SalesCard appUrl={appUrl} />
+      <FulfilmentCard />
       <AiCard />
       <NotificationsCard />
     </div>

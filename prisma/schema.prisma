@@ -35,57 +35,60 @@ model Account {
 }
 
 model Contact {
-  id         String        @id @default(cuid())
-  channel    Channel
+  id               String        @id @default(cuid())
+  channel          Channel
   /// ID seen on comments, or on DMs for people who messaged first.
-  externalId String
+  externalId       String
   /// ID seen on DMs (IGSID / PSID) when it differs. Learnt from the private reply response.
-  dmId       String?
+  dmId             String?
   /// Instagram handle, or the Facebook / WhatsApp display name.
-  username   String?
-  name       String?
+  username         String?
+  name             String?
   /// Digits with country code (919876543210). WhatsApp contacts always have it; others once they share it.
   /// Contacts on different channels with the same phone are the same person.
-  phone      String?
+  phone            String?
   /// Agreed to WhatsApp marketing messages (broadcasts). Cleared by STOP.
   marketingOptInAt DateTime?
-  isFollower Boolean?
-  optedOut   Boolean       @default(false)
+  isFollower       Boolean?
+  optedOut         Boolean       @default(false)
   /// Answers to flow questions, by field name.
-  fields         Json          @default("{}")
+  fields           Json          @default("{}")
   /// Last DM from the person. Meta only allows replies within 24 h of it.
-  lastInboundAt  DateTime?
-  lastMessageAt  DateTime?
-  lastReadAt     DateTime?
+  lastInboundAt    DateTime?
+  lastMessageAt    DateTime?
+  lastReadAt       DateTime?
   /// Bot stays quiet until then: you're talking to them yourself.
-  handoffUntil   DateTime?
+  handoffUntil     DateTime?
   /// Set when they asked for a person; cleared when you reply or hand back.
-  handoffAskedAt DateTime?
-  lastNotifiedAt DateTime?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-  comments       Comment[]
-  sessions       LinkSession[]
-  links          ShortLink[]
-  tags           ContactTag[]
-  flowRuns       FlowRun[]
-  messages       Message[]
-  orders         Order[]
+  handoffAskedAt   DateTime?
+  lastNotifiedAt   DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  comments         Comment[]
+  sessions         LinkSession[]
+  links            ShortLink[]
+  tags             ContactTag[]
+  flowRuns         FlowRun[]
+  messages         Message[]
+  orders           Order[]
   /// The human behind this contact. Contacts on different channels with the same phone share one.
-  personId       String?
-  person         Person?       @relation(fields: [personId], references: [id], onDelete: SetNull)
-  touches        Touch[]
+  personId         String?
+  person           Person?       @relation(fields: [personId], references: [id], onDelete: SetNull)
+  touches          Touch[]
   /// Hidden from Today until then (a new message from them brings them back).
-  snoozedUntil   DateTime?
+  snoozedUntil     DateTime?
   /// You marked them lost; a new message from them clears it.
-  lostAt         DateTime?
+  lostAt           DateTime?
   /// price, timing, elsewhere, no_reply, other
-  lostReason     String?
-  enrollments    Enrollment[]
-  tasks          Task[]
+  lostReason       String?
+  enrollments      Enrollment[]
+  tasks            Task[]
+  /// Their wedding or event date, from a flow answer, the details form or an order. For "event in February" filters.
+  eventDate        DateTime?
 
   @@unique([channel, externalId])
   @@unique([channel, dmId])
+  @@index([eventDate])
   @@index([lastMessageAt])
   @@index([phone])
   @@index([personId])
@@ -158,17 +161,17 @@ enum EventStatus {
 }
 
 model WebhookEvent {
-  id          String      @id @default(cuid())
-  source      String
-  kind        String
-  dedupeKey   String      @unique
-  payload     Json
-  status      EventStatus @default(RECEIVED)
-  error       String?
-  receivedAt  DateTime    @default(now())
-  processedAt DateTime?
+  id            String      @id @default(cuid())
+  source        String
+  kind          String
+  dedupeKey     String      @unique
+  payload       Json
+  status        EventStatus @default(RECEIVED)
+  error         String?
+  receivedAt    DateTime    @default(now())
+  processedAt   DateTime?
   /// How many times processing ran (first try included).
-  attempts    Int         @default(0)
+  attempts      Int         @default(0)
   /// FAILED events: when the cron tries again. Null = no more automatic tries (Retry by hand on /comments).
   nextAttemptAt DateTime?
 
@@ -483,12 +486,30 @@ model Order {
   post              Post?          @relation(fields: [postId], references: [id], onDelete: SetNull)
   eventDate         DateTime?
   notes             String?
+  /// Custom quote: what's included ("names + venue + 3 photos + music").
+  scope             String?
+  /// Business days to deliver once the details are complete; empty = the default in Settings.
+  deliveryDays      Int?
+  /// Public details form (/f/<token>), made when the order is paid.
+  formToken         String?        @unique
+  formSentAt        DateTime?
+  /// When the details were complete (form filled, or you marked them complete). Starts the delivery clock.
+  detailsAt         DateTime?
+  /// Promised delivery date: a calendar date in India, stored as midnight UTC like eventDate.
+  dueAt             DateTime?
+  deliveredAt       DateTime?
+  /// The final file (or link) sent to the customer.
+  finalUrl          String?
+  proofs            Proof[]
+  files             OrderFile[]
+  tasks             Task[]
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
   @@index([stage, updatedAt])
   @@index([contactId])
   @@index([postId])
+  @@index([dueAt])
 }
 
 enum TemplateCategory {
@@ -499,19 +520,19 @@ enum TemplateCategory {
 
 /// A WhatsApp message template (needs Meta approval). Mirrors the WABA's templates.
 model WaTemplate {
-  id         String           @id @default(cuid())
-  name       String
-  language   String
-  category   TemplateCategory
+  id            String           @id @default(cuid())
+  name          String
+  language      String
+  category      TemplateCategory
   /// APPROVED, PENDING, REJECTED, PAUSED, DISABLED (as Meta reports it).
-  status     String
+  status        String
   /// Meta's components array (HEADER, BODY, FOOTER, BUTTONS).
-  components Json
-  metaId     String?
-  reason     String?
-  createdAt  DateTime         @default(now())
-  updatedAt  DateTime         @updatedAt
-  broadcasts Broadcast[]
+  components    Json
+  metaId        String?
+  reason        String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  broadcasts    Broadcast[]
   sequenceSteps SequenceStep[]
 
   @@unique([name, language])
@@ -527,22 +548,26 @@ enum BroadcastStatus {
 
 /// A template sent to opted-in WhatsApp contacts (optionally one tag).
 model Broadcast {
-  id               String              @id @default(cuid())
+  id               String               @id @default(cuid())
   name             String
   templateId       String
-  template         WaTemplate          @relation(fields: [templateId], references: [id])
+  template         WaTemplate           @relation(fields: [templateId], references: [id])
   /// Only contacts with this tag; null = every opted-in WhatsApp contact.
   tag              String?
+  /// Only contacts whose event is in this month ("2027-02").
+  eventMonth       String?
+  /// Only contacts who haven't paid for an order.
+  notOrdered       Boolean              @default(false)
   /// One source per {{n}} in the body: {"kind":"name"} | {"kind":"field","field":"city"} | {"kind":"text","value":"…"}.
-  variables        Json                @default("[]")
-  status           BroadcastStatus     @default(DRAFT)
+  variables        Json                 @default("[]")
+  status           BroadcastStatus      @default(DRAFT)
   scheduledAt      DateTime?
   /// ₹, with 18% GST, at the rate when it was planned.
   estimatedCostInr Float?
   startedAt        DateTime?
   finishedAt       DateTime?
-  createdAt        DateTime            @default(now())
-  updatedAt        DateTime            @updatedAt
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
   recipients       BroadcastRecipient[]
 
   @@index([status, scheduledAt])
@@ -684,24 +709,24 @@ enum TouchKind {
 
 /// A moment someone met Red Thread's content. Used to credit orders to posts and creatives.
 model Touch {
-  id         String      @id @default(cuid())
-  personId   String
-  person     Person      @relation(fields: [personId], references: [id], onDelete: Cascade)
-  contactId  String
-  contact    Contact     @relation(fields: [contactId], references: [id], onDelete: Cascade)
-  channel    Channel
-  kind       TouchKind
-  postId     String?
-  post       Post?       @relation(fields: [postId], references: [id], onDelete: SetNull)
-  codeId     String?
-  code       SourceCode? @relation(fields: [codeId], references: [id], onDelete: SetNull)
-  commentId  String?     @unique
-  comment    Comment?    @relation(fields: [commentId], references: [id], onDelete: Cascade)
-  adId       String?
+  id        String      @id @default(cuid())
+  personId  String
+  person    Person      @relation(fields: [personId], references: [id], onDelete: Cascade)
+  contactId String
+  contact   Contact     @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  channel   Channel
+  kind      TouchKind
+  postId    String?
+  post      Post?       @relation(fields: [postId], references: [id], onDelete: SetNull)
+  codeId    String?
+  code      SourceCode? @relation(fields: [codeId], references: [id], onDelete: SetNull)
+  commentId String?     @unique
+  comment   Comment?    @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  adId      String?
   /// Ad headline, or the start of the message the code came in.
-  detail     String?
-  createdAt  DateTime    @default(now())
-  orders     Order[]
+  detail    String?
+  createdAt DateTime    @default(now())
+  orders    Order[]
 
   @@index([personId, createdAt])
   @@index([postId, createdAt])
@@ -728,6 +753,8 @@ enum SequenceStart {
   INTERESTED
   /// They got a payment link and haven't paid.
   PAYMENT_PENDING
+  /// Paid, but the details form isn't filled yet.
+  DETAILS_PENDING
 }
 
 /// Follow-up messages sent automatically after someone goes quiet. Created switched off.
@@ -803,7 +830,57 @@ model Task {
   doneAt       DateTime?
   enrollmentId String?
   enrollment   Enrollment? @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  orderId      String?
+  order        Order?      @relation(fields: [orderId], references: [id], onDelete: SetNull)
   createdAt    DateTime    @default(now())
 
   @@index([doneAt, dueAt])
+}
+
+// ---------- Phase 12: fulfilment ----------
+
+enum ProofStatus {
+  /// Waiting for the customer.
+  SENT
+  APPROVED
+  /// The customer asked for changes (see comment).
+  CHANGES
+}
+
+/// One preview version of the invite. The customer approves it or asks for changes on /p/<token>.
+model Proof {
+  id          String      @id @default(cuid())
+  orderId     String
+  order       Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  version     Int
+  /// The preview: an uploaded file or a link (Google Drive, YouTube unlisted, Canva).
+  url         String
+  /// What you changed, or what they should check. Shown on the approval page.
+  note        String?
+  token       String      @unique
+  status      ProofStatus @default(SENT)
+  /// Their note when they asked for changes.
+  comment     String?
+  /// When the app messaged them the link (empty: you copied it and sent it yourself).
+  sentAt      DateTime?
+  respondedAt DateTime?
+  createdAt   DateTime    @default(now())
+
+  @@unique([orderId, version])
+}
+
+/// Photos and files the customer sent for an order (details form uploads, or chat photos copied to storage).
+model OrderFile {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  url         String
+  name        String?
+  contentType String?
+  size        Int?
+  /// form | chat
+  source      String   @default("form")
+  createdAt   DateTime @default(now())
+
+  @@index([orderId])
 }

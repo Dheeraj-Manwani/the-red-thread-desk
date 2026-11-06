@@ -10,7 +10,7 @@ export const broadcasts: ScreenHelp = {
   whatToDo: [
     "Create a template first (bottom of the page): a name, a category, the text with {{1}}-style blanks, and an example for each blank. Submit it; Meta usually reviews within minutes to a day.",
     "Press “Sync from WhatsApp” to fetch approval status if it hasn't updated.",
-    "Start a new broadcast: give it a name, pick an approved template, optionally limit it to a tag, and fill each blank ({name} puts in the person's name).",
+    "Start a new broadcast: give it a name, pick an approved template, optionally limit it to a tag, to people whose event is in a given month, and to people who haven't ordered (for example “weddings in February, not ordered yet”), and fill each blank ({name} puts in the person's name).",
     "Press “Review cost” to see how many people get it and the estimated charge before sending.",
     "Leave “Send at” empty to send now, or pick a time (India time).",
     "Afterwards, watch Delivered, Read and Failed. A high failure count usually means a template or number problem.",

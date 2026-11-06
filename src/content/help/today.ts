@@ -4,13 +4,15 @@ export const today: ScreenHelp = {
   id: "today",
   title: "Today",
   whatThisIs:
-    "Your to-do list for selling, built fresh every time you open it: people waiting for a reply, chats whose 24-hour window is about to close, follow-ups the bot couldn't send, hot leads who haven't paid, unpaid payment links, and events coming up.",
+    "Your to-do list, built fresh every time you open it: people waiting for a reply, chats whose 24-hour window is about to close, tasks (follow-ups the bot couldn't send, details that came in, proofs answered), orders due or late, rush quotes, hot leads who haven't paid, unpaid payment links, and events coming up.",
   whyItMatters:
     "Most lost sales aren't a “no”, they're a lead nobody got back to. Working down this list every morning makes sure the people closest to paying hear from you first, while Meta still lets you message them for free.",
   whatToDo: [
     "Start at the top. “Waiting for a reply” are people who asked for you or wrote and got no answer: open each chat and reply.",
     "“24-hour windows closing”: reply now if there's anything to say. After the window closes, Instagram and Messenger won't let you write, and WhatsApp needs a paid template.",
     "“Follow-ups for you”: steps from your follow-up sequences that the bot couldn't send (the window was closed). Message the person yourself, then press Done.",
+    "“Orders due”: custom orders overdue, due today or tomorrow, or paid with no details after 2 days. Open each one: send the proof, or nudge them for the form.",
+    "“Rush quotes”: unpaid quotes whose event is too close for the normal delivery time. Charge for rush or say no before they pay.",
     "“Hot leads not paid”: they showed interest recently. A short personal message (“Shall I keep the 14 Feb date for you?”) often closes it.",
     "“Payment links not paid”: ask if anything is stopping them; send a fresh link from the chat if it expired.",
     "Use More → Snooze 1 day for someone you'll deal with tomorrow, or Mark lost with a reason when it's clearly a no. If they write again, they come back on their own.",

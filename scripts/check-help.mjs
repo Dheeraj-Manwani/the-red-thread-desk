@@ -7,7 +7,7 @@ import { join, relative, sep } from "node:path";
 const APP_DIR = join(import.meta.dirname, "..", "src", "app");
 
 /** Routes customers see. Their help lives on the admin screen that sends them. */
-const PUBLIC = new Set(["/go"]);
+const PUBLIC = new Set(["/go", "/f/[token]", "/p/[token]"]);
 
 function pages(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

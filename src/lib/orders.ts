@@ -2,6 +2,8 @@ import type { Contact, Order, OrderStage, Prisma } from "@/generated/prisma/clie
 import { creditFor, safely } from "@/lib/attribution";
 import { enroll } from "@/lib/followups";
 import { db } from "@/lib/db";
+import { env } from "@/lib/env";
+import { copyChatPhotos, setPersonEventDate } from "@/lib/fulfilment";
 import { createPaymentLink } from "@/lib/razorpay";
 
 export const stageLabels: Record<OrderStage, string> = {
@@ -18,12 +20,19 @@ export const STAGES = Object.keys(stageLabels) as OrderStage[];
 /** Ready-made status messages for the order page (plan: "Your invite is ready" / "Edits done"). */
 export const statusMessages: Record<string, string> = {
   paid: "Payment received, thank you! 🎉 Your order {order} is confirmed. We'll ask for a few details next.",
-  details: "Could you send the couple's names, the event date, venue and a Google Maps link? Photos help too.",
+  /** Sent by itself after payment: {form} is the order's details form. */
+  paid_form:
+    "Payment received, thank you! 🎉 Your order {order} is confirmed.\n\nTo start on your invite, please fill in a few details here (about 5 minutes, photos welcome):\n{form}",
+  details: "Could you fill in the invite details here? Names, date, venue and photos, about 5 minutes:\n{form}",
   ready: "Your invite is ready! 💌 Have a look: ",
   edits: "Edits done ✅ Have another look and tell us if anything else should change.",
 };
 
 export const orderLabel = (o: Pick<Order, "number">) => `RT-${1000 + o.number}`;
+
+/** The public details form for this order (made when it's paid; see fulfilment.ts). */
+export const formUrl = (o: Pick<Order, "formToken">) =>
+  o.formToken ? `${env().APP_URL.replace(/\/$/, "")}/f/${o.formToken}` : "";
 
 const fieldsOf = (c: Contact) => (c.fields ?? {}) as Record<string, string>;
 
@@ -34,15 +43,20 @@ function phone(raw: string | undefined) {
   return undefined;
 }
 
-/** Creates the order and its Razorpay link. Nothing is kept if Razorpay refuses. */
-export async function createOrderWithLink(input: {
+type NewOrder = {
   contact: Contact;
   title: string;
   amountInr: number;
   packageId?: string;
   designId?: string;
   flowRunId?: string;
-}) {
+  /** Custom quote: what's included. */
+  scope?: string | null;
+  eventDate?: Date | null;
+};
+
+/** A custom quote: an order at the Lead stage, no payment link yet. Credited to what brought them, like any order. */
+export async function createQuote(input: NewOrder) {
   const credit = await safely("order credit", () => creditFor(input.contact));
   const order = await db.order.create({
     data: {
@@ -55,25 +69,40 @@ export async function createOrderWithLink(input: {
       packageId: input.packageId,
       designId: input.designId,
       flowRunId: input.flowRunId,
-      stage: "PAYMENT_SENT",
+      scope: input.scope || null,
+      eventDate: input.eventDate ?? input.contact.eventDate ?? null,
+      stage: "LEAD",
     },
   });
-  const f = fieldsOf(input.contact);
+  if (input.eventDate) await setPersonEventDate(input.contact.id, input.eventDate);
+  return order;
+}
+
+/** Makes a Razorpay link for the order's amount and starts the "not paid" follow-ups. */
+export async function attachPaymentLink(order: Order, contact: Contact) {
+  const f = fieldsOf(contact);
+  const link = await createPaymentLink({
+    amountInr: order.amountInr,
+    description: `${order.title} · Red Thread · ${orderLabel(order)}`,
+    // A second link for the same order needs its own reference (Razorpay wants them unique).
+    referenceId: order.razorpayLinkId ? `${order.id}.${Date.now().toString(36)}` : order.id,
+    customer: { name: f.couple_names || contact.name || undefined, email: f.email, contact: phone(f.phone) },
+    notes: { order: orderLabel(order), contact: contact.id },
+  });
+  const withLink = await db.order.update({
+    where: { id: order.id },
+    data: { razorpayLinkId: link.id, razorpayLinkUrl: link.short_url, paymentStatus: "UNPAID", stage: "PAYMENT_SENT" },
+  });
+  // Follow up if they don't pay (stops by itself once they do).
+  await safely("enroll payment", () => enroll(contact.id, "PAYMENT_PENDING", { orderId: withLink.id }));
+  return withLink;
+}
+
+/** Creates the order and its Razorpay link. Nothing is kept if Razorpay refuses. */
+export async function createOrderWithLink(input: NewOrder) {
+  const order = await createQuote(input);
   try {
-    const link = await createPaymentLink({
-      amountInr: input.amountInr,
-      description: `${input.title} · Red Thread · ${orderLabel(order)}`,
-      referenceId: order.id,
-      customer: { name: f.couple_names || input.contact.name || undefined, email: f.email, contact: phone(f.phone) },
-      notes: { order: orderLabel(order), contact: input.contact.id },
-    });
-    const withLink = await db.order.update({
-      where: { id: order.id },
-      data: { razorpayLinkId: link.id, razorpayLinkUrl: link.short_url },
-    });
-    // Follow up if they don't pay (stops by itself once they do).
-    await safely("enroll payment", () => enroll(input.contact.id, "PAYMENT_PENDING", { orderId: withLink.id }));
-    return withLink;
+    return await attachPaymentLink(order, input.contact);
   } catch (error) {
     await db.order.delete({ where: { id: order.id } });
     throw error;
@@ -108,4 +137,7 @@ export async function saveOrderDetail(orderId: string, field: string, value: str
   if (field === "event_date") data.eventDate = parseEventDate(value);
   if (order.stage === "PAID") data.stage = "DETAILS";
   await db.order.update({ where: { id: orderId }, data });
+  if (data.eventDate) await setPersonEventDate(order.contactId, data.eventDate as Date);
+  // Instagram and Messenger photo links expire: keep a copy (#23).
+  await safely("copy chat photos", () => copyChatPhotos(orderId, value));
 }

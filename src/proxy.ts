@@ -1,14 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAuthorizedHeader } from "@/lib/auth-header";
 
+/** Customer pages: link-in-bio (/go), details form (/f/<token>), proof approval (/p/<token>), and their uploads. */
+const PUBLIC = ["/go/", "/f/", "/p/", "/api/f/", "/api/files/"];
+
 /**
- * Basic auth on the dashboard. Webhooks, tracked links, the link-in-bio page (/go) and cron stay public, and so do the
- * service worker, manifest and icons (browsers fetch those without credentials).
+ * Basic auth on the dashboard. Webhooks, tracked links, customer pages and cron stay public, and so do the
+ * service worker, manifest and icons (browsers fetch those without credentials). The form and proof pages are
+ * guarded by their long random links instead.
  */
 export function proxy(request: NextRequest) {
-  // The link-in-bio page and its buttons are for customers.
   const path = request.nextUrl.pathname;
-  if (path === "/go" || path.startsWith("/go/")) return NextResponse.next();
+  if (path === "/go" || PUBLIC.some((p) => path.startsWith(p))) return NextResponse.next();
   if (isAuthorizedHeader(request.headers.get("authorization"))) return NextResponse.next();
   return new NextResponse("Authentication required", {
     status: 401,

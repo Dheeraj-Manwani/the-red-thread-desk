@@ -8,6 +8,7 @@ const nav = [
   { href: "/inbox", label: "Inbox" },
   { href: "/contacts", label: "Contacts" },
   { href: "/orders", label: "Orders" },
+  { href: "/calendar", label: "Calendar" },
   { href: "/sequences", label: "Follow-ups" },
   { href: "/content", label: "Content" },
   { href: "/youtube", label: "YouTube" },
