@@ -124,7 +124,7 @@ export function QuoteTab({
         <h2 className="font-medium">Payment</h2>
         {order.razorpayLinkUrl && (
           <p className="break-all">
-            <a href={order.razorpayLinkUrl} target="_blank" rel="noreferrer" className="text-red-700 hover:underline">
+            <a href={order.razorpayLinkUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline">
               {order.razorpayLinkUrl}
             </a>{" "}
             <Badge tone={paid ? "green" : order.paymentStatus === "UNPAID" ? "grey" : "red"}>
@@ -245,7 +245,7 @@ export function DetailsTab({
             <div className="space-y-1">
               <p className="text-xs text-neutral-500">From the chat (Instagram / Messenger links can expire; copies above when storage is set up):</p>
               {chatPhotos.map((p, i) => (
-                <a key={p} href={photoHref(p)} target="_blank" rel="noreferrer" className="block text-red-700 hover:underline">
+                <a key={p} href={photoHref(p)} target="_blank" rel="noreferrer" className="block text-accent hover:underline">
                   Chat photo {i + 1}
                 </a>
               ))}
@@ -348,12 +348,12 @@ export function ProofsTab({ order, storage, canMessage }: { order: FullOrder; st
                   </span>
                 </div>
                 {p.note && <p className="text-neutral-600">What&apos;s new: {p.note}</p>}
-                {p.comment && <p className="whitespace-pre-wrap rounded bg-red-50 p-2 text-red-900">They asked: {p.comment}</p>}
+                {p.comment && <p className="whitespace-pre-wrap rounded bg-red-50 p-2 text-accent-strong">They asked: {p.comment}</p>}
                 <div className="flex flex-wrap items-center gap-3 text-xs">
-                  <a href={p.url} target="_blank" rel="noreferrer" className="text-red-700 hover:underline">
+                  <a href={p.url} target="_blank" rel="noreferrer" className="text-accent hover:underline">
                     Preview file
                   </a>
-                  <Link href={`/p/${p.token}`} target="_blank" className="text-red-700 hover:underline">
+                  <Link href={`/p/${p.token}`} target="_blank" className="text-accent hover:underline">
                     Approval page
                   </Link>
                   {i === 0 && p.status === "SENT" && !p.sentAt && (
@@ -384,7 +384,7 @@ export function DeliveryTab({ order, storage, canMessage }: { order: FullOrder; 
         <Card className="space-y-1 border-green-300 bg-green-50 text-sm">
           <p className="font-medium text-green-900">Delivered {formatDateTime(order.deliveredAt)}</p>
           {order.finalUrl && (
-            <a href={order.finalUrl} target="_blank" rel="noreferrer" className="break-all text-red-700 hover:underline">
+            <a href={order.finalUrl} target="_blank" rel="noreferrer" className="break-all text-accent hover:underline">
               Final file
             </a>
           )}

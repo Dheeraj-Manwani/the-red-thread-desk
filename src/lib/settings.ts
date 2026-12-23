@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import type { SocialLink } from "@/lib/socials";
 
 /** Settings changed from the app. Add keys here so every use is typed. */
 export type YouTubeRefresh = {
@@ -22,9 +23,11 @@ export type Settings = {
   ytLastRefresh: YouTubeRefresh | null;
   /** Custom orders: business days (Sundays off) from complete details to delivery. */
   deliveryDays: number;
+  /** Your own social profiles, shown on Today. */
+  socials: SocialLink[];
 };
 
-const defaults: Settings = { codeFlowId: null, ytCommentCursor: null, ytLastRefresh: null, deliveryDays: 5 };
+const defaults: Settings = { codeFlowId: null, ytCommentCursor: null, ytLastRefresh: null, deliveryDays: 5, socials: [] };
 
 export async function getSetting<K extends keyof Settings>(key: K): Promise<Settings[K]> {
   const row = await db.appSetting.findUnique({ where: { key } });

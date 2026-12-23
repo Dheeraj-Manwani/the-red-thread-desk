@@ -28,6 +28,9 @@ where each sale came from.
   rush warnings, a details form for customers (`/f/…`, with photo uploads), proofs they approve or comment on
   (`/p/…`), delivery of the final file on WhatsApp, a Calendar, and "event in February" broadcasts.
 
+- **Post Kit:** one video, a ready-to-paste text and code for each platform (Instagram, YouTube, Facebook, Pinterest,
+  WhatsApp Status). You post by hand; the app connects the post and counts who came from it.
+
 Next up: phase 13 (after the sale) in [docs/roadmap.md](docs/roadmap.md).
 
 > **None of this has been verified against Meta yet.** See [docs/verification.md](docs/verification.md) for the test
@@ -115,6 +118,13 @@ to `claude-haiku-5-5` to cut that sharply. `AI_MONTHLY_CAP_USD` stops calls for 
 Set `CATALOGUE_URL` to a JSON list of designs on the Red Thread site (`CATALOGUE_TOKEN` if it needs a bearer token).
 The field names it understands are listed at the top of `src/lib/catalogue.ts`.
 
+### File storage (custom orders)
+
+In Vercel: Storage → Create → Blob, connect it to the project, and copy the read-write token into
+`BLOB_READ_WRITE_TOKEN`. Customer photos (details form), proofs and final invites go there, with long random links.
+Uploads go straight from the browser to Blob, so large videos don't hit Vercel's 4.5 MB request limit. In development
+without a token, files are kept in `.uploads/` (git-ignored) and served from `/api/files/`.
+
 ## How it works
 
 Webhook routes verify the signature, save each event, answer 200, then process it with `after()`.
@@ -126,4 +136,5 @@ Webhook routes verify the signature, save each event, answer 200, then process i
 - **Flows** run step by step and wait on buttons, answers and follow rechecks. After a private reply they pause until the
   person replies, because Meta allows no further messages before that.
 
-Production: Vercel Pro + Neon. Use Neon's pooled connection string as `DATABASE_URL`; run `pnpm db:deploy` on release.
+Production: Vercel Pro + Neon, step by step in [docs/go-live.md](docs/go-live.md). `DATABASE_URL` is Neon's pooled connection
+string; each production release runs the migrations itself (`scripts/vercel-build.mjs`).

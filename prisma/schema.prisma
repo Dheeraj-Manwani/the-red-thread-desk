@@ -621,6 +621,7 @@ model Creative {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   posts     Post[]
+  kits      PostKit[]
 }
 
 /// One upload on one platform. Created when its first comment arrives, or by "Import recent posts".
@@ -642,6 +643,7 @@ model Post {
   code       SourceCode?
   touches    Touch[]
   orders     Order[]
+  kitPosts   KitPost[]
 
   @@unique([channel, externalId])
   @@index([creativeId])
@@ -671,6 +673,59 @@ model SourceCode {
   createdAt DateTime    @default(now())
   touches   Touch[]
   clicks    CodeClick[]
+  kitPost   KitPost?
+}
+
+/// Where a Post Kit helps you post. Wider than Channel: Pinterest and WhatsApp Status have no comments we read.
+enum PostPlatform {
+  INSTAGRAM
+  YOUTUBE
+  FACEBOOK
+  PINTEREST
+  WHATSAPP_STATUS
+}
+
+/// One video getting ready to be posted by hand on several platforms, each with its own text and code.
+model PostKit {
+  id         String    @id @default(cuid())
+  name       String
+  /// What's in the video, in your words. The captions are written from this.
+  about      String
+  /// A price or offer to mention ("from ₹299"). Never invented.
+  offer      String    @default("")
+  videoUrl   String?
+  videoName  String?
+  creativeId String?
+  creative   Creative? @relation(fields: [creativeId], references: [id], onDelete: SetNull)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  posts      KitPost[]
+
+  @@index([createdAt])
+}
+
+/// One platform's text in a kit. Its code is reserved before posting, because it goes in the caption.
+model KitPost {
+  id        String       @id @default(cuid())
+  kitId     String
+  kit       PostKit      @relation(fields: [kitId], references: [id], onDelete: Cascade)
+  platform  PostPlatform
+  /// YouTube and Pinterest only.
+  title     String       @default("")
+  caption   String
+  codeId    String       @unique
+  code      SourceCode   @relation(fields: [codeId], references: [id], onDelete: Cascade)
+  /// Set when you mark it posted.
+  postedAt  DateTime?
+  url       String?
+  /// The platform's own post, once it's recognised (Instagram, Facebook, YouTube).
+  postId    String?
+  post      Post?        @relation(fields: [postId], references: [id], onDelete: SetNull)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@unique([kitId, platform])
+  @@index([postId])
 }
 
 enum ClickTarget {

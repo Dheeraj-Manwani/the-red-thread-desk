@@ -59,7 +59,7 @@ async function TriggerList() {
             </form>
             <form action={deleteTrigger}>
               <input type="hidden" name="id" value={t.id} />
-              <button className={`${secondaryButtonClass} text-red-700`}>Delete</button>
+              <button className={`${secondaryButtonClass} text-accent`}>Delete</button>
             </form>
           </div>
         </Card>

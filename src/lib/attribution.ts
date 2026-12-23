@@ -1,5 +1,6 @@
-import type { Channel, Contact, SourceCode } from "@/generated/prisma/client";
+import type { Channel, Contact, Post, SourceCode } from "@/generated/prisma/client";
 import { db, isUniqueViolation } from "@/lib/db";
+import { claimKitCode } from "@/lib/kit-link";
 import { withLock } from "@/lib/locks";
 import { personFor } from "@/lib/people";
 
@@ -21,19 +22,29 @@ export function cleanCode(raw: string) {
   return raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
-/**
- * Next free code for a prefix: IG1, IG2… One at a time per prefix (several posts can appear at once, e.g. an
- * import), so two never read the same highest number.
- */
-function createPostCode(postId: string, prefix: string): Promise<SourceCode> {
+/** Next free code for a prefix: IG1, IG2… Call it holding the prefix's lock, so two never read the same highest number. */
+async function nextCode(prefix: string) {
+  const [row] = await db.$queryRaw<{ n: number }[]>`
+    SELECT COALESCE(MAX(CAST(SUBSTRING("code" FROM ${prefix.length + 1}::int) AS INTEGER)), 0)::int AS n
+    FROM "SourceCode" WHERE "code" ~ ${`^${prefix}[0-9]+$`}`;
+  return `${prefix}${(row?.n ?? 0) + 1}`;
+}
+
+/** The post's code: the one its Post Kit put in the caption, or else the next free one. */
+function createPostCode(post: Post, prefix: string): Promise<SourceCode> {
   return withLock(`post-code:${prefix}`, async () => {
-    const existing = await db.sourceCode.findUnique({ where: { postId } });
+    const own = () => db.sourceCode.findUnique({ where: { postId: post.id } });
+    const existing = (await own()) ?? ((await safely("claim kit code", () => claimKitCode(post))) ? await own() : null);
     if (existing) return existing;
-    const [row] = await db.$queryRaw<{ n: number }[]>`
-      SELECT COALESCE(MAX(CAST(SUBSTRING("code" FROM ${prefix.length + 1}::int) AS INTEGER)), 0)::int AS n
-      FROM "SourceCode" WHERE "code" ~ ${`^${prefix}[0-9]+$`}`;
-    return db.sourceCode.create({ data: { code: `${prefix}${(row?.n ?? 0) + 1}`, kind: "POST", postId } });
+    return db.sourceCode.create({ data: { code: await nextCode(prefix), kind: "POST", postId: post.id } });
   });
+}
+
+/** Post Kit: a code to put in a caption before the post exists. */
+export function reserveCode(prefix: string, label: string): Promise<SourceCode> {
+  return withLock(`post-code:${prefix}`, async () =>
+    db.sourceCode.create({ data: { code: await nextCode(prefix), kind: "POST", label: label.slice(0, 80) } }),
+  );
 }
 
 export type PostInfo = { label?: string; caption?: string; url?: string; thumbnail?: string; postedAt?: Date };
@@ -56,7 +67,7 @@ export async function ensurePost(channel: Channel, externalId: string, info: Pos
       post = await db.post.update({ where: { id: post.id }, data: blanks, include: { code: true } });
     }
   }
-  const code = post.code ?? (await createPostCode(post.id, CODE_PREFIX[channel]));
+  const code = post.code ?? (await createPostCode(post, CODE_PREFIX[channel]));
   return { ...post, code };
 }
 
@@ -100,6 +111,8 @@ export async function recordCodeTouch(contact: Contact, code: SourceCode, text: 
     where: { personId, codeId: code.id, createdAt: { gte: new Date(Date.now() - REPEAT_CODE_HOURS * 3_600_000) } },
   });
   if (recent) return { touch: recent, fresh: false };
+  // A Post Kit code can point at a post that has a code of its own (see kit-link.ts).
+  const postId = code.postId ?? (await db.kitPost.findUnique({ where: { codeId: code.id }, select: { postId: true } }))?.postId;
   const touch = await db.touch.create({
     data: {
       personId,
@@ -107,7 +120,7 @@ export async function recordCodeTouch(contact: Contact, code: SourceCode, text: 
       channel: contact.channel,
       kind: "CODE",
       codeId: code.id,
-      postId: code.postId,
+      postId,
       detail: text.slice(0, 120),
     },
   });

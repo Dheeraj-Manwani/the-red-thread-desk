@@ -13,6 +13,7 @@ import { inbox } from "./inbox";
 import { order } from "./order";
 import { orders } from "./orders";
 import { packages } from "./packages";
+import { postKit, postKits } from "./post-kit";
 import { settings } from "./settings";
 import { start } from "./start";
 import { sequence, sequences } from "./sequences";
@@ -35,6 +36,8 @@ export const help = {
   orders,
   order,
   calendar,
+  postKits,
+  postKit,
   content,
   creative,
   codes,

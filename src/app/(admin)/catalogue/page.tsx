@@ -33,7 +33,7 @@ async function Catalogue({ searchParams }: { searchParams: SearchParams }) {
           {Number(sp.off) ? `, ${sp.off} no longer on the site` : ""}.
         </p>
       )}
-      {sp.failed && <p className="text-sm text-red-700">Sync failed. Check the server log and CATALOGUE_URL.</p>}
+      {sp.failed && <p className="text-sm text-accent">Sync failed. Check the server log and CATALOGUE_URL.</p>}
 
       {items.length === 0 ? (
         <Card>
@@ -61,7 +61,7 @@ async function Catalogue({ searchParams }: { searchParams: SearchParams }) {
                   {!d.active && <Badge>not on site</Badge>}
                   {d.showInCarousel && d.active && <Badge tone="green">in carousel</Badge>}
                   {d.previewUrl && (
-                    <a href={d.previewUrl} target="_blank" rel="noreferrer" className="text-xs text-red-700 hover:underline">
+                    <a href={d.previewUrl} target="_blank" rel="noreferrer" className="text-xs text-accent hover:underline">
                       Preview
                     </a>
                   )}

@@ -32,7 +32,7 @@ async function CommentTable({ searchParams }: { searchParams: SearchParams }) {
       {retried && (
         <p
           className={`rounded-md border px-3 py-2 text-sm ${
-            retried === "ok" ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"
+            retried === "ok" ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-accent-strong"
           }`}
         >
           {retried === "ok" ? "Retried: it went through this time." : "Retried, and it failed again. The reason is below."}
@@ -41,7 +41,7 @@ async function CommentTable({ searchParams }: { searchParams: SearchParams }) {
       {failedEvents.length > 0 && (
         <Card className="space-y-3 border-red-200">
           <div>
-            <h2 className="font-medium text-red-800">Failed webhook events</h2>
+            <h2 className="font-medium text-accent-strong">Failed webhook events</h2>
             <p className="text-xs text-neutral-500">
               The app tries again by itself after 2 minutes, 10 minutes and 1 hour. After that, use Retry, or Dismiss
               once you&apos;ve handled it by hand.
@@ -109,7 +109,7 @@ async function CommentTable({ searchParams }: { searchParams: SearchParams }) {
                   ) : (
                     <Badge>no match</Badge>
                   )}
-                  {c.error && <p className="text-xs text-red-700">{c.error}</p>}
+                  {c.error && <p className="text-xs text-accent">{c.error}</p>}
                 </td>
                 <td className="px-4 py-2">{c.session?.shortLink?.clicks ?? 0}</td>
               </tr>

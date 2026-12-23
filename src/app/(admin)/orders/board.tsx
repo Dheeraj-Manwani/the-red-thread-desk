@@ -26,7 +26,7 @@ export type BoardCard = {
 const chip = {
   green: "bg-green-100 text-green-800",
   amber: "bg-amber-100 text-amber-900",
-  red: "bg-red-100 text-red-800",
+  red: "bg-red-100 text-accent-strong",
   grey: "bg-neutral-100 text-neutral-600",
 };
 
@@ -76,7 +76,7 @@ export function Board({ cards, stages }: { cards: BoardCard[]; stages: { id: str
                 href={`/orders/${c.id}`}
                 draggable
                 onDragStart={(e) => e.dataTransfer.setData("text/plain", c.id)}
-                className="block space-y-1 rounded-md border border-neutral-200 bg-white p-2 text-xs shadow-sm hover:border-neutral-400"
+                className="block space-y-1 rounded-md border border-neutral-200 bg-surface p-2 text-xs shadow-sm hover:border-neutral-400"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium text-neutral-900">{c.couple ?? c.who}</span>
@@ -92,7 +92,7 @@ export function Board({ cards, stages }: { cards: BoardCard[]; stages: { id: str
                 <p className="text-neutral-500">
                   {[c.occasion, c.eventDate].filter(Boolean).join(" · ")}
                   {c.daysToEvent !== null && (
-                    <span className={c.daysToEvent <= 7 ? " font-medium text-red-700" : ""}>
+                    <span className={c.daysToEvent <= 7 ? " font-medium text-accent" : ""}>
                       {" "}
                       · {c.daysToEvent >= 0 ? `${c.daysToEvent} d to go` : "event passed"}
                     </span>

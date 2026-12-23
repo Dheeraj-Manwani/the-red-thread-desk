@@ -48,14 +48,14 @@ async function Bio({ searchParams }: { searchParams: SearchParams }) {
             Chat with us on WhatsApp
           </a>
         ) : (
-          <p className="rounded-xl border border-red-100 bg-white px-4 py-3 text-center text-sm text-neutral-600">
+          <p className="rounded-xl border border-red-100 bg-surface px-4 py-3 text-center text-sm text-neutral-600">
             WhatsApp chat is coming soon.
           </p>
         )}
         {hasSite && (
           <a
             href={`/go/site?${q}`}
-            className="flex w-full items-center justify-center rounded-full border border-red-200 bg-white px-5 py-3 text-base font-medium text-red-800 transition hover:bg-red-50"
+            className="flex w-full items-center justify-center rounded-full border border-red-200 bg-surface px-5 py-3 text-base font-medium text-accent-strong transition hover:bg-red-50"
           >
             See all designs on our site
           </a>
@@ -67,13 +67,13 @@ async function Bio({ searchParams }: { searchParams: SearchParams }) {
 
       {designs.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-center text-sm font-medium tracking-wide text-red-900/70 uppercase">A few of our designs</h2>
+          <h2 className="text-center text-sm font-medium tracking-wide text-accent-strong/70 uppercase">A few of our designs</h2>
           <div className="grid grid-cols-2 gap-3">
             {designs.map((d) => (
               <a
                 key={d.id}
                 href={hasWhatsApp ? `/go/wa?${q}&d=${encodeURIComponent(d.id)}` : "#"}
-                className="group overflow-hidden rounded-xl border border-red-100 bg-white shadow-sm"
+                className="group overflow-hidden rounded-xl border border-red-100 bg-surface shadow-sm"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img

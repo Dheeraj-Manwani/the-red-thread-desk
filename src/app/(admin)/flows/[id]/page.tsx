@@ -36,7 +36,7 @@ async function Builder({ params }: { params: Promise<{ id: string }> }) {
 export default function FlowPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     // Full width: the canvas needs more room than the 5xl column.
-    <div className="relative left-1/2 w-[calc(100vw-2rem)] max-w-[1600px] -translate-x-1/2">
+    <div className="w-full">
       <div className="mb-3 flex items-center gap-3 text-sm">
         <Link href="/flows" className="text-neutral-600 hover:underline">
           ← Flows

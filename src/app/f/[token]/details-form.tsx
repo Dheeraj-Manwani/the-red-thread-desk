@@ -50,7 +50,7 @@ export function DetailsForm({
   }
   if (!editing && !pending && !state.error) {
     return (
-      <div className="space-y-4 rounded-2xl border border-red-100 bg-white p-5 text-center shadow-sm">
+      <div className="space-y-4 rounded-2xl border border-red-100 bg-surface p-5 text-center shadow-sm">
         <p className="text-base text-neutral-800">We have your details, thank you! 💌</p>
         <p className="text-sm text-neutral-600">Need to change something? You can update them below.</p>
         <button type="button" onClick={edit} className={publicButton}>
@@ -67,9 +67,9 @@ export function DetailsForm({
         setEditing(false);
         action(data);
       }}
-      className="space-y-5 rounded-2xl border border-red-100 bg-white p-5 shadow-sm"
+      className="space-y-5 rounded-2xl border border-red-100 bg-surface p-5 shadow-sm"
     >
-      {state.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p>}
+      {state.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-accent-strong">{state.error}</p>}
       <Row label="Names on the invite *" hint="As they should appear, for example “Priya & Rahul”.">
         <input name="couple_names" required defaultValue={values.couple_names} maxLength={200} className={publicInput} />
       </Row>
@@ -139,7 +139,7 @@ export function DetailsForm({
 
 function Thanks({ due, onEdit }: { due?: string; onEdit: () => void }) {
   return (
-    <div className="space-y-4 rounded-2xl border border-red-100 bg-white p-5 text-center shadow-sm">
+    <div className="space-y-4 rounded-2xl border border-red-100 bg-surface p-5 text-center shadow-sm">
       <p className="text-2xl">💌</p>
       <p className="text-base font-medium text-neutral-900">Thank you! We have everything we need.</p>
       {due && (
@@ -148,7 +148,7 @@ function Thanks({ due, onEdit }: { due?: string; onEdit: () => void }) {
           chat where you ordered.
         </p>
       )}
-      <button type="button" onClick={onEdit} className="text-sm text-red-800 underline">
+      <button type="button" onClick={onEdit} className="text-sm text-accent-strong underline">
         Change something
       </button>
     </div>

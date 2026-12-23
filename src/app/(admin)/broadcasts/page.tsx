@@ -31,7 +31,7 @@ function Tabs({ tab }: { tab: string }) {
           key={t}
           href={`/broadcasts?tab=${t}`}
           className={`rounded-md border px-3 py-1.5 ${
-            t === tab ? "border-red-700 bg-red-50 text-red-800" : "border-neutral-300 bg-white hover:bg-neutral-100"
+            t === tab ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
           }`}
         >
           {label}
@@ -227,7 +227,7 @@ async function TemplatesTab({ sp }: { sp: Record<string, string | undefined> }) 
         </form>
         {sp.synced && <span className="text-sm text-green-700">Synced {sp.synced} templates.</span>}
         {sp.submitted && <span className="text-sm text-green-700">Sent to Meta for review. Status updates arrive by webhook.</span>}
-        {sp.failed && <span className="text-sm text-red-700">Sync failed: check the server log.</span>}
+        {sp.failed && <span className="text-sm text-accent">Sync failed: check the server log.</span>}
       </div>
       <Card className="divide-y divide-neutral-100 p-0">
         {templates.length === 0 && <p className="px-4 py-6 text-sm text-neutral-500">No templates yet.</p>}
@@ -245,7 +245,7 @@ async function TemplatesTab({ sp }: { sp: Record<string, string | undefined> }) 
               </span>
             </div>
             <p className="whitespace-pre-wrap text-neutral-700">{bodyText(t.components)}</p>
-            {t.reason && <p className="text-xs text-red-700">Reason: {t.reason}</p>}
+            {t.reason && <p className="text-xs text-accent">Reason: {t.reason}</p>}
           </div>
         ))}
       </Card>

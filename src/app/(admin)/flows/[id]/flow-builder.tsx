@@ -20,6 +20,7 @@ import {
 } from "@xyflow/react";
 import { saveFlow } from "@/app/actions";
 import { buttonClass, inputClass, secondaryButtonClass } from "@/components/ui";
+import { useIsDark } from "@/components/use-dark";
 import {
   BUTTON_TITLE_LIMIT,
   handlesFor,
@@ -40,15 +41,15 @@ const newId = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(
 
 const tone: Record<NodeType, string> = {
   start: "border-neutral-400 bg-neutral-100",
-  message: "border-red-300 bg-white",
-  question: "border-sky-300 bg-white",
-  packages: "border-amber-300 bg-white",
-  followGate: "border-fuchsia-300 bg-white",
-  link: "border-green-300 bg-white",
-  tag: "border-neutral-300 bg-white",
-  condition: "border-indigo-300 bg-white",
+  message: "border-red-300 bg-surface",
+  question: "border-sky-300 bg-surface",
+  packages: "border-amber-300 bg-surface",
+  followGate: "border-fuchsia-300 bg-surface",
+  link: "border-green-300 bg-surface",
+  tag: "border-neutral-300 bg-surface",
+  condition: "border-indigo-300 bg-surface",
   handoff: "border-orange-400 bg-orange-50",
-  designs: "border-pink-300 bg-white",
+  designs: "border-pink-300 bg-surface",
   optIn: "border-lime-400 bg-lime-50",
   payment: "border-emerald-400 bg-emerald-50",
 };
@@ -531,7 +532,7 @@ function Editor({
       <div className="flex items-center justify-between">
         <h3 className="font-medium">{nodeLabels[node.type]}</h3>
         {node.type !== "start" && (
-          <button type="button" className={`${secondaryButtonClass} text-red-700`} onClick={remove}>
+          <button type="button" className={`${secondaryButtonClass} text-accent`} onClick={remove}>
             Delete step
           </button>
         )}
@@ -554,6 +555,7 @@ export function FlowBuilder({
   packages: { name: string; priceInr: number }[];
   tags: string[];
 }) {
+  const dark = useIsDark();
   const [name, setName] = useState(initialName);
   const [nodes, setNodes, onNodesChange] = useNodesState<BuilderNode>(
     initialGraph.nodes.map((n) => ({ ...n, deletable: n.type !== "start" })) as BuilderNode[],
@@ -643,7 +645,7 @@ export function FlowBuilder({
       )}
 
       <div className="grid gap-3 lg:grid-cols-[1fr_20rem]">
-        <div className="h-[70vh] overflow-hidden rounded-lg border border-neutral-200 bg-white">
+        <div className="h-[70vh] overflow-hidden rounded-lg border border-neutral-200 bg-surface">
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -654,6 +656,7 @@ export function FlowBuilder({
             onNodeClick={(_, n) => setSelectedId(n.id)}
             onPaneClick={() => setSelectedId(null)}
             onNodesDelete={(deleted) => deleted.some((n) => n.id === selectedId) && setSelectedId(null)}
+            colorMode={dark ? "dark" : "light"}
             fitView
             fitViewOptions={{ maxZoom: 1 }}
           >
@@ -668,7 +671,7 @@ export function FlowBuilder({
             </Panel>
           </ReactFlow>
         </div>
-        <aside className="rounded-lg border border-neutral-200 bg-white p-4">
+        <aside className="rounded-lg border border-neutral-200 bg-surface p-4">
           {selected ? (
             <Editor
               key={selected.id}

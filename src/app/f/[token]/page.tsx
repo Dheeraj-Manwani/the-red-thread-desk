@@ -27,7 +27,7 @@ async function Form({ params }: { params: Params }) {
 
   if (order.stage === "DELIVERED") {
     return (
-      <p className="rounded-2xl border border-red-100 bg-white p-5 text-center text-sm text-neutral-700 shadow-sm">
+      <p className="rounded-2xl border border-red-100 bg-surface p-5 text-center text-sm text-neutral-700 shadow-sm">
         Your invite for order {orderLabel(order)} has been delivered. For any change, message us in the chat. 💌
       </p>
     );

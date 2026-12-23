@@ -148,7 +148,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
                       ? item.source === "BOT"
                         ? "bg-neutral-100 text-neutral-800"
                         : "bg-red-700 text-white"
-                      : "border border-neutral-200 bg-white"
+                      : "border border-neutral-200 bg-surface"
                   }`}
                 >
                   <p className="whitespace-pre-wrap break-words">{item.text}</p>
@@ -251,7 +251,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
                 Follow-up “{e.sequence.name}”: step {e.nextStep + 1} of {e.sequence.steps.length}
                 {e.nextAt ? ` on ${formatDateTime(e.nextAt)}` : ""}
               </p>
-              <button className="text-xs text-neutral-500 hover:text-red-700 hover:underline">Stop follow-ups</button>
+              <button className="text-xs text-neutral-500 hover:text-accent hover:underline">Stop follow-ups</button>
             </form>
           ))}
           {tasks.map((t) => (
@@ -267,7 +267,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
               <form action={unsnoozeContact}>
                 <input type="hidden" name="contactId" value={contact.id} />
                 <span className="text-xs text-neutral-500">Snoozed until {formatDateTime(snoozed)} </span>
-                <button className="text-xs text-red-800 hover:underline">Unsnooze</button>
+                <button className="text-xs text-accent-strong hover:underline">Unsnooze</button>
               </form>
             ) : (
               <form action={snoozeContact} className="flex gap-1">
@@ -314,7 +314,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
               {t.post && (
                 <Link
                   href={t.post.creativeId ? `/content/${t.post.creativeId}` : "/content"}
-                  className="text-red-800 hover:underline"
+                  className="text-accent-strong hover:underline"
                 >
                   {t.kind === "COMMENT" && t.post.code ? `${t.post.code.code} · ` : ""}
                   {postTitle(t.post)}
@@ -332,7 +332,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
                   <Link href={`/inbox/${l.id}`} className="hover:underline">
                     {channelLabel[l.channel]}: {displayName(l)}
                   </Link>
-                  <button className="ml-auto text-xs text-neutral-500 hover:text-red-700 hover:underline">
+                  <button className="ml-auto text-xs text-neutral-500 hover:text-accent hover:underline">
                     Not the same person
                   </button>
                 </form>
@@ -397,7 +397,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
           {!canCharge && <p className="text-xs text-neutral-500">Add Razorpay keys in .env to send payment links.</p>}
           {contact.channel !== "YOUTUBE" && (
             <details className="border-t border-neutral-100 pt-2">
-              <summary className="cursor-pointer text-sm text-red-800">Custom quote…</summary>
+              <summary className="cursor-pointer text-sm text-accent-strong">Custom quote…</summary>
               <form action={createQuoteAction} className="mt-2 space-y-2">
                 <input type="hidden" name="contactId" value={contact.id} />
                 <input name="title" required maxLength={80} placeholder="For (e.g. Custom video invite)" className={inputClass} />

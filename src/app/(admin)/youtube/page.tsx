@@ -30,7 +30,7 @@ const connectErrors: Record<string, string> = {
 function Notice({ tone, children }: { tone: "green" | "red" | "amber"; children: React.ReactNode }) {
   const tones = {
     green: "border-green-200 bg-green-50 text-green-800",
-    red: "border-red-200 bg-red-50 text-red-800",
+    red: "border-red-200 bg-red-50 text-accent-strong",
     amber: "border-amber-200 bg-amber-50 text-amber-900",
   };
   return <div className={`rounded-md border px-3 py-2 text-sm ${tones[tone]}`}>{children}</div>;
@@ -219,7 +219,7 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
                         href={video.url ?? "#"}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs text-red-800 hover:underline"
+                        className="text-xs text-accent-strong hover:underline"
                       >
                         {video.code?.code} · {postTitle(video)}
                       </a>
@@ -234,10 +234,10 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
                     maxLength={1000}
                     className={inputClass}
                   />
-                  {c.error && <p className="text-xs text-red-700">Last try failed: {c.error}</p>}
+                  {c.error && <p className="text-xs text-accent">Last try failed: {c.error}</p>}
                   <button
                     formAction={skipYouTubeReply.bind(null, c.id)}
-                    className="text-xs text-neutral-500 hover:text-red-700 hover:underline"
+                    className="text-xs text-neutral-500 hover:text-accent hover:underline"
                   >
                     Skip (no reply)
                   </button>
@@ -287,7 +287,7 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
                 {c.publicReplyId && c.replyDraft && <p className="text-xs text-neutral-500">You: {c.replyDraft}</p>}
                 {!c.publicReplyId && (
                   <details>
-                    <summary className="cursor-pointer text-xs text-red-800">Reply ({UNITS.reply} units)</summary>
+                    <summary className="cursor-pointer text-xs text-accent-strong">Reply ({UNITS.reply} units)</summary>
                     <form action={replyYouTubeComment} className="mt-1 flex gap-2">
                       <input type="hidden" name="id" value={c.id} />
                       <input
@@ -330,7 +330,7 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
             Group them with your Reels on Content
           </Link>
           <form action={disconnectYouTube} className="border-t border-neutral-100 pt-2">
-            <button className="text-xs text-neutral-500 hover:text-red-700 hover:underline">Disconnect YouTube</button>
+            <button className="text-xs text-neutral-500 hover:text-accent hover:underline">Disconnect YouTube</button>
           </form>
         </Card>
       </div>

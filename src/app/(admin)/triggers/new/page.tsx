@@ -19,7 +19,7 @@ async function NewTrigger({ searchParams }: { searchParams: Promise<{ type?: str
             key={k}
             href={`/triggers/new?type=${k}`}
             className={`rounded-md border px-3 py-1.5 ${
-              k === key ? "border-red-700 bg-red-50 text-red-800" : "border-neutral-300 bg-white hover:bg-neutral-100"
+              k === key ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
             }`}
           >
             {triggerTypes[k].label}

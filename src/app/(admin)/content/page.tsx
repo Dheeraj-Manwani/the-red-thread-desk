@@ -89,7 +89,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
             key={w}
             href={`/content?days=${w}`}
             className={`rounded-md border px-3 py-1.5 ${
-              w === days ? "border-red-700 bg-red-50 text-red-800" : "border-neutral-300 bg-white hover:bg-neutral-100"
+              w === days ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
             }`}
           >
             {w} days
@@ -126,7 +126,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
             {rows.map(({ creative, posts: own, total, perChannel }) => (
               <tr key={creative.id} className="border-b border-neutral-100 align-top last:border-0">
                 <td className="px-3 py-2">
-                  <Link href={`/content/${creative.id}`} className="font-medium text-red-800 hover:underline">
+                  <Link href={`/content/${creative.id}`} className="font-medium text-accent-strong hover:underline">
                     {creative.name}
                   </Link>
                   <div className="mt-1 flex flex-wrap gap-1">

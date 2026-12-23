@@ -50,7 +50,7 @@ async function FlowList() {
             </div>
             <form action={deleteFlow}>
               <input type="hidden" name="id" value={f.id} />
-              <button className={`${secondaryButtonClass} text-red-700`}>Delete</button>
+              <button className={`${secondaryButtonClass} text-accent`}>Delete</button>
             </form>
           </Card>
         );

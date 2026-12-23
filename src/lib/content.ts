@@ -24,9 +24,10 @@ export async function contentFunnels(since: Date) {
       SELECT "postId" AS "id", COUNT(DISTINCT "personId")::int AS n FROM "Touch"
       WHERE "postId" IS NOT NULL AND "createdAt" >= ${since} GROUP BY "postId"`,
     db.$queryRaw<Row[]>`
-      SELECT sc."postId" AS "id", COUNT(*)::int AS n FROM "CodeClick" cc
+      SELECT COALESCE(sc."postId", kp."postId") AS "id", COUNT(*)::int AS n FROM "CodeClick" cc
       JOIN "SourceCode" sc ON sc."id" = cc."codeId"
-      WHERE sc."postId" IS NOT NULL AND cc."createdAt" >= ${since} GROUP BY sc."postId"`,
+      LEFT JOIN "KitPost" kp ON kp."codeId" = sc."id"
+      WHERE COALESCE(sc."postId", kp."postId") IS NOT NULL AND cc."createdAt" >= ${since} GROUP BY 1`,
     db.$queryRaw<{ id: string; orders: number; paid: number; revenue: number }[]>`
       SELECT "postId" AS "id", COUNT(*)::int AS orders,
              COUNT(*) FILTER (WHERE "paymentStatus" = 'PAID')::int AS paid,

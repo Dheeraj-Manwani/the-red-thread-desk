@@ -159,7 +159,7 @@ async function Dashboard() {
             {ai ? `$${ai.costUsd.toFixed(2)} over ${ai.calls} messages` : "off (set ANTHROPIC_API_KEY to turn it on)"}
           </p>
           {failed > 0 && (
-            <p className="text-red-700">
+            <p className="text-accent">
               {failed} webhook events failed this week. See the{" "}
               <Link className="underline" href="/comments">
                 comment log

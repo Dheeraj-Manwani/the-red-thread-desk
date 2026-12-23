@@ -3,6 +3,8 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
+import { fitDraft, PLATFORM_ORDER, type DraftInput, type DraftText } from "@/lib/post-platforms";
+import type { PostPlatform } from "@/generated/prisma/client";
 
 /** Intents the inbox can act on. Automations pick which ones they answer. */
 export const INTENTS = ["price", "designs", "order_status", "human", "greeting", "other"] as const;
@@ -55,6 +57,43 @@ export async function aiSpendThisMonth() {
 
 let client: Anthropic | undefined;
 
+function anthropic() {
+  client ??= new Anthropic({ apiKey: env().ANTHROPIC_API_KEY, maxRetries: 1, timeout: 20_000 });
+  return client;
+}
+
+type Usage = {
+  input_tokens: number;
+  output_tokens: number;
+  cache_creation_input_tokens?: number | null;
+  cache_read_input_tokens?: number | null;
+  iterations?: object[] | null;
+};
+
+/** Adds one call to the month's spend, at the dearest price among the models that worked on it. */
+async function recordUsage(purpose: string, model: string, usage: Usage) {
+  const models = [env().AI_MODEL, ...(usage.iterations ?? []).flatMap((i) => ("model" in i && i.model ? [String(i.model)] : []))];
+  const [inPrice, outPrice] = models.map((m) => PRICES[m] ?? UNKNOWN_PRICE).reduce((max, p) => (p[0] > max[0] ? p : max), [0, 0]);
+  const inputTokens = usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
+  const outputTokens = usage.output_tokens;
+  await db.aiUsage.create({
+    data: {
+      month: monthKey(),
+      purpose,
+      model,
+      inputTokens,
+      outputTokens,
+      costUsd: (inputTokens * inPrice + outputTokens * outPrice) / 1_000_000,
+    },
+  });
+}
+
+function logFailure(what: string, error: unknown) {
+  if (error instanceof Anthropic.RateLimitError) console.warn("[ai] rate limited");
+  else if (error instanceof Anthropic.APIError) console.warn("[ai] API error", error.status, error.message);
+  else console.warn(`[ai] ${what} failed`, error);
+}
+
 /**
  * Classifies one DM. Returns null when AI is off, the month's cap is reached, the text is too short,
  * or the model declined. Never throws for API errors: the message then just goes to the inbox.
@@ -66,9 +105,8 @@ export async function classifyIntent(text: string): Promise<{ intent: Intent; la
   const { costUsd } = await aiSpendThisMonth();
   if (costUsd >= e.AI_MONTHLY_CAP_USD) return null;
 
-  client ??= new Anthropic({ apiKey: e.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 20_000 });
   try {
-    const response = await client.beta.messages.parse({
+    const response = await anthropic().beta.messages.parse({
       model: e.AI_MODEL,
       max_tokens: 1024,
       system: SYSTEM,
@@ -80,30 +118,82 @@ export async function classifyIntent(text: string): Promise<{ intent: Intent; la
       fallbacks: "default",
     });
 
-    const models = [e.AI_MODEL, ...(response.usage.iterations ?? []).flatMap((i) => ("model" in i && i.model ? [i.model] : []))];
-    const [inPrice, outPrice] = models
-      .map((m) => PRICES[m] ?? UNKNOWN_PRICE)
-      .reduce((max, p) => (p[0] > max[0] ? p : max), [0, 0]);
-    const inputTokens =
-      response.usage.input_tokens + (response.usage.cache_creation_input_tokens ?? 0) + (response.usage.cache_read_input_tokens ?? 0);
-    const outputTokens = response.usage.output_tokens;
-    await db.aiUsage.create({
-      data: {
-        month: monthKey(),
-        purpose: "intent",
-        model: response.model,
-        inputTokens,
-        outputTokens,
-        costUsd: (inputTokens * inPrice + outputTokens * outPrice) / 1_000_000,
-      },
-    });
+    await recordUsage("intent", response.model, response.usage);
 
     if (response.stop_reason === "refusal" || !response.parsed_output) return null;
     return response.parsed_output;
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError) console.warn("[ai] rate limited");
-    else if (error instanceof Anthropic.APIError) console.warn("[ai] API error", error.status, error.message);
-    else console.warn("[ai] intent failed", error);
+    logFailure("intent", error);
+    return null;
+  }
+}
+
+// Post Kit captions ------------------------------------------------------------------------------
+
+const Captions = z.object({
+  posts: z.array(z.object({ platform: z.enum(PLATFORM_ORDER), title: z.string(), caption: z.string() })),
+});
+
+const CAPTION_SYSTEM = `You write social media text for Red Thread, an Indian business selling digital wedding and event invitations.
+You get the owner's notes about one video and a list of platforms. Write the text for each platform listed, and only those.
+
+Rules for all platforms:
+- Use only facts from the notes. Never invent a price, discount, delivery time, customer name, review or number of orders. If no offer is given, don't mention price amounts.
+- Warm, plain and short, the way a small Indian business talks to families. English unless the notes ask for Hindi or Hinglish. At most two emoji.
+- Include the platform's code exactly as given, in the line that says how to order.
+- No links except one given to you for that platform.
+
+Per platform:
+- INSTAGRAM: strong first line of under 60 characters (it's all people see before "more"). Ask them to comment the keyword to get details by DM, or to WhatsApp the code (link in bio). 3 to 5 relevant hashtags at the end. Empty title.
+- YOUTUBE: title under 70 characters with words people search for (occasion, community or style, "invitation video"). Two or three line description. To order: tap the link on the channel page and send the code on WhatsApp. End with 2 or 3 hashtags including #shorts.
+- FACEBOOK: friendly, for parents and relatives too. No hashtags. If a link is given, put it on its own line. Empty title.
+- PINTEREST: title under 90 characters and a description under 400 characters, both full of natural search words (occasion, colours, style). No hashtags.
+- WHATSAPP_STATUS: one or two short lines to people who already know the business, ending with asking them to reply with the code. Empty title.`;
+
+/** Rough price of writing one kit's captions, shown next to the button (US$). */
+export function captionCostUsd() {
+  const [inPrice, outPrice] = PRICES[env().AI_MODEL] ?? UNKNOWN_PRICE;
+  return (1_500 * inPrice + 2_000 * outPrice) / 1_000_000;
+}
+
+/**
+ * Captions for the given platforms, or null when AI is off, over the month's cap, or fails; the caller then uses
+ * its templates. A platform the model skipped is missing from the result.
+ */
+export async function writeCaptions(inputs: { platform: PostPlatform; draft: DraftInput }[]): Promise<Map<PostPlatform, DraftText> | null> {
+  const e = env();
+  if (!e.ANTHROPIC_API_KEY || inputs.length === 0) return null;
+  const { costUsd } = await aiSpendThisMonth();
+  if (costUsd >= e.AI_MONTHLY_CAP_USD) return null;
+  const { name, about, offer } = inputs[0].draft;
+  const platforms = inputs
+    .map(({ platform, draft }) => `- ${platform}: code ${draft.code}, keyword ${draft.keyword}${draft.link && platform === "FACEBOOK" ? `, link ${draft.link}` : ""}`)
+    .join("\n");
+  try {
+    const response = await anthropic().beta.messages.parse(
+      {
+        model: e.AI_MODEL,
+        max_tokens: 6000,
+        system: CAPTION_SYSTEM,
+        messages: [
+          { role: "user", content: `Video name: ${name}\nNotes: ${about}\nOffer to mention: ${offer || "none"}\n\nPlatforms:\n${platforms}` },
+        ],
+        output_config: { effort: "low", format: betaZodOutputFormat(Captions) },
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+      },
+      { timeout: 60_000 },
+    );
+    await recordUsage("captions", response.model, response.usage);
+    if (response.stop_reason === "refusal" || !response.parsed_output) return null;
+    const result = new Map<PostPlatform, DraftText>();
+    for (const { platform, draft } of inputs) {
+      const written = response.parsed_output.posts.find((p) => p.platform === platform);
+      if (written?.caption.trim()) result.set(platform, fitDraft(platform, written, draft.code));
+    }
+    return result;
+  } catch (error) {
+    logFailure("captions", error);
     return null;
   }
 }

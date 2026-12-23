@@ -54,7 +54,7 @@ async function PackageList() {
             </form>
             <form action={deletePackage} className="mt-2">
               <input type="hidden" name="id" value={p.id} />
-              <button className={`${secondaryButtonClass} text-red-700`}>Delete</button>
+              <button className={`${secondaryButtonClass} text-accent`}>Delete</button>
             </form>
           </details>
         </Card>

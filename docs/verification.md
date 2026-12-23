@@ -12,6 +12,17 @@ Known problems and risks, including code races to fix: [known-issues.md](known-i
 - [ ] Add your second Instagram / Facebook account as a **tester** on the Meta app. In Development mode Meta only sends webhooks for people with a role on the app. [Certain, Meta docs]
 - [ ] `cloudflared tunnel --url http://localhost:3000`, put the URL in `APP_URL`, restart `pnpm dev`.
 
+## Post Kit
+
+- [ ] Run `pnpm db:deploy` (migration `post_kit`).
+- [ ] In Edge, signed in everywhere: "Open all upload pages" opens five tabs after pop-ups are allowed once. Do Facebook's and Pinterest's pages land on the upload form? [Likely]
+- [ ] Post a real Reel with its text, paste the link, press "I've posted it": the card says Connected and the Reel shows in its creative on Content. [Likely]
+- [ ] Same for a Facebook Page reel (a "share" link has no post number, so it's recognised by the code in the text). [Likely]
+- [ ] Same for a Short: Connected at once, no YouTube quota used; after Refresh there's no second copy of it on Content.
+- [ ] Send the Pinterest code on WhatsApp from another phone: the Pinterest card says 1 person.
+- [ ] With `ANTHROPIC_API_KEY` set: AI texts keep to the facts you gave, include the code, and the cost shows on Dashboard.
+- [ ] In production: a video over 20 MB uploads straight to Blob, plays on the kit page and downloads.
+
 ## Phase 1: Instagram comment → DM → follow → link
 
 - [ ] Webhook verification (GET) succeeds in the Meta dashboard.
@@ -102,13 +113,27 @@ Known problems and risks, including code races to fix: [known-issues.md](known-i
 - [ ] Reply to a story with only an emoji: logged in the inbox, no automation, no notification.
 - [ ] Cron: `/api/cron/webhooks` runs every 5 minutes on the hosting plan (see known issue #32).
 
+## Phase 12: Custom orders (quote → details → proofs → delivery)
+
+- [ ] Run `pnpm db:deploy`. Create a Vercel Blob store, connect it, set `BLOB_READ_WRITE_TOKEN`, redeploy. Settings → Custom orders says "Vercel Blob"; set the delivery time.
+- [ ] From a tester's chat: Custom quote… with an event date about a week away. The order opens on Quote with a Rush warning, and Today shows it under "Rush quotes".
+- [ ] Send payment link, pay with Razorpay test mode: the thank-you with the details form link arrives in the chat.
+- [ ] Open the form on a phone, add 2–3 phone photos (they shrink before upload), send. The order shows the photos, due date = today + delivery time (Sundays skipped), and Today has "Details are in".
+- [ ] Upload a proof video (over 4.5 MB, to check direct upload) and send it. The tester opens `/p/…`, the video plays, Ask for changes with a note: push + task on Today; the order shows the note.
+- [ ] Send v2, the tester approves it. Delivery tab: upload the final file, Send and mark delivered. On WhatsApp the video arrives as a video (under 16 MB) or a document (bigger).
+- [ ] On Instagram: the same final step sends the link. A Messenger / Instagram photo sent in a flow after payment shows under Photos as a stored copy.
+- [ ] A flow whose Payment step's paid text has `{form_link}`: one message with the link, no second one.
+- [ ] Turn on "Paid, details form not filled", pay without filling the form: a reminder with the link 24 h later; filling the form stops it.
+- [ ] Calendar: the event and due date appear; overdue in red, delivered struck through; weekly "Due" counts.
+- [ ] Broadcasts: Event in (a month) + "haven't ordered yet" shows the expected count before sending.
+
 ## Phase 11: Follow-ups and Today
 
 - [ ] Run `pnpm db:deploy`. Open Follow-ups: two sequences appear, both off. Read and edit the wording, then Turn on.
 - [ ] Comment on a reel from a tester account (or start a flow) and don't order: 2 h later the first follow-up arrives (sooner: lower step 1's wait to 1 h while testing).
 - [ ] Reply to it: the next steps don't come (stopped: replied).
 - [ ] Send a payment link and don't pay: the payment follow-up arrives with the order number, amount and link; pay: no more reminders.
-- [ ] Let a window close (24 h without writing) before a step: the step appears on Today under "Follow-ups for you"; Done removes it.
+- [ ] Let a window close (24 h without writing) before a step: the step appears on Today under "Tasks for you"; Done removes it.
 - [ ] WhatsApp with an approved utility template on a step: it's used when the window is closed.
 - [ ] Today: someone who asked for you, an unanswered chat, a window closing, a hot lead and an unpaid link each appear once; Snooze hides them; a new message brings them back.
 - [ ] Mark someone lost with a reason: their follow-ups stop; Stats shows the reason; a new message from them clears it.

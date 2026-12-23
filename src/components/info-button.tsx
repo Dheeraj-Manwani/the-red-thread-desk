@@ -1,40 +1,9 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
 import type { ScreenHelp } from "@/content/help/types";
-
-// "Opened once" flag per screen, in localStorage. Storage can be missing or blocked
-// (private windows, previews), so every access is guarded and failure means "seen": no pulse.
-const SEEN_EVENT = "help-seen";
-const seenKey = (id: string) => `help-seen:${id}`;
-
-function readSeen(id: string): boolean {
-  try {
-    return window.localStorage.getItem(seenKey(id)) === "1";
-  } catch {
-    return true;
-  }
-}
-
-function markSeen(id: string) {
-  try {
-    window.localStorage.setItem(seenKey(id), "1");
-  } catch {
-    // Nothing to remember it in; the pulse just comes back next time.
-  }
-  window.dispatchEvent(new Event(SEEN_EVENT));
-}
-
-function subscribe(onChange: () => void) {
-  window.addEventListener(SEEN_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(SEEN_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -45,40 +14,23 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-/** Round "i" button that opens the screen's help. Pulses until opened once on this browser. */
+/** Round "i" button that opens the screen's help. Quiet by design: no pulsing, no badge. */
 export function InfoButton({ help }: { help: ScreenHelp }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
-  const seen = useSyncExternalStore(
-    subscribe,
-    () => readSeen(help.id),
-    () => true,
-  );
 
   return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (next) markSeen(help.id);
-      }}
-    >
+    <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger
         aria-label={`About this screen: ${help.title}`}
         title="About this screen"
-        className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-white font-serif text-sm font-semibold text-neutral-600 italic hover:border-red-700 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-surface font-serif text-sm font-semibold text-neutral-500 italic transition-colors hover:border-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
       >
         i
-        {!seen && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5" aria-hidden>
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-75" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-600" />
-          </span>
-        )}
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-40 min-h-dvh bg-black/30 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute" />
-        <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-lg border border-neutral-200 bg-white text-neutral-900 shadow-xl transition-[scale,opacity] duration-150 ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0">
+        <Dialog.Backdrop className="fixed inset-0 z-40 min-h-dvh bg-black/60 backdrop-blur-[2px] transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute" />
+        <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl border border-neutral-200 bg-surface text-neutral-900 shadow-2xl transition-[scale,opacity] duration-150 ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0">
           <div className="flex items-start gap-3 border-b border-neutral-200 px-5 py-4">
             <div className="min-w-0 flex-1">
               <Dialog.Title className="text-base font-semibold">{help.title}</Dialog.Title>
@@ -152,7 +104,7 @@ export function InfoButton({ help }: { help: ScreenHelp }) {
 
           <div className="border-t border-neutral-200 px-5 py-3 text-xs text-neutral-500">
             New here? The{" "}
-            <Link href="/start" onClick={close} className="text-red-700 hover:underline">
+            <Link href="/start" onClick={close} className="text-accent hover:underline">
               Start here
             </Link> page has the daily routine and every term in one place.
           </div>

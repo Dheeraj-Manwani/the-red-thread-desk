@@ -12,5 +12,5 @@ export async function UnreadBadge() {
   await connection();
   const n = await unreadCount();
   if (!n) return null;
-  return <span className="ml-1 rounded-full bg-red-700 px-1.5 py-0.5 text-[10px] font-semibold text-white">{n}</span>;
+  return <span className="min-w-5 rounded-full bg-red-700 px-1.5 py-0.5 text-center text-[10px] leading-4 font-semibold text-white">{n}</span>;
 }

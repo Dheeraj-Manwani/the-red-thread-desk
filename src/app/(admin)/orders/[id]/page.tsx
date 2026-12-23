@@ -125,7 +125,7 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
             {sp.delivered === "sent" ? "Final file sent and the order marked delivered." : "Marked delivered."}
           </p>
         )}
-        {sp.error && errors[sp.error] && <p className="text-sm text-red-700">{errors[sp.error]}</p>}
+        {sp.error && errors[sp.error] && <p className="text-sm text-accent">{errors[sp.error]}</p>}
 
         <nav className="flex gap-1 overflow-x-auto border-b border-neutral-200 text-sm" aria-label="Order sections">
           {TABS.map(([t, label]) => (
@@ -134,12 +134,12 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
               href={`/orders/${order.id}?tab=${t}`}
               aria-current={t === tab ? "page" : undefined}
               className={`-mb-px border-b-2 px-3 py-2 whitespace-nowrap ${
-                t === tab ? "border-red-700 font-medium text-red-800" : "border-transparent text-neutral-600 hover:text-neutral-900"
+                t === tab ? "border-red-700 font-medium text-accent-strong" : "border-transparent text-neutral-600 hover:text-neutral-900"
               }`}
             >
               {label}
               {t === "proofs" && order.proofs.length > 0 && <span className="text-neutral-400"> {order.proofs.length}</span>}
-              {t === "proofs" && latestProof?.status === "CHANGES" && <span className="text-red-700"> •</span>}
+              {t === "proofs" && latestProof?.status === "CHANGES" && <span className="text-accent"> •</span>}
             </Link>
           ))}
         </nav>
@@ -194,7 +194,7 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
             {order.title} · ₹{order.amountInr.toLocaleString("en-IN")}
           </p>
           {order.design?.previewUrl && (
-            <a href={order.design.previewUrl} target="_blank" rel="noreferrer" className="text-red-700 hover:underline">
+            <a href={order.design.previewUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline">
               Design preview
             </a>
           )}
@@ -209,7 +209,7 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
             {order.post ? (
               <Link
                 href={order.post.creative ? `/content/${order.post.creative.id}` : "/content"}
-                className="text-red-800 hover:underline"
+                className="text-accent-strong hover:underline"
               >
                 {order.post.code?.code} · {order.post.creative?.name ?? postTitle(order.post)}
               </Link>

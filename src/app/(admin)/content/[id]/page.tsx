@@ -75,7 +75,7 @@ async function Creative({ params, searchParams }: { params: Params; searchParams
             key={w}
             href={`/content/${creative.id}?days=${w}`}
             className={`rounded-md border px-3 py-1.5 ${
-              w === days ? "border-red-700 bg-red-50 text-red-800" : "border-neutral-300 bg-white hover:bg-neutral-100"
+              w === days ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
             }`}
           >
             {w} days
@@ -199,7 +199,7 @@ async function Creative({ params, searchParams }: { params: Params; searchParams
           </form>
           <form action={deleteCreative} className="border-t border-neutral-100 pt-3">
             <input type="hidden" name="id" value={creative.id} />
-            <button className="text-sm text-red-700 hover:underline">Delete creative (its posts and numbers stay)</button>
+            <button className="text-sm text-accent hover:underline">Delete creative (its posts and numbers stay)</button>
           </form>
         </Card>
       </div>

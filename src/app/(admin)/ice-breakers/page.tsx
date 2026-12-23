@@ -73,7 +73,7 @@ async function ChannelSection({ channel, flows }: { channel: Channel; flows: Flo
           </form>
           <form action={deleteIceBreaker} className="mt-2">
             <input type="hidden" name="id" value={item.id} />
-            <button className={`${secondaryButtonClass} text-red-700`}>Delete</button>
+            <button className={`${secondaryButtonClass} text-accent`}>Delete</button>
           </form>
         </details>
       ))}
@@ -98,7 +98,7 @@ async function IceBreakers({ searchParams }: { searchParams: SearchParams }) {
     <div className="space-y-4">
       {published && <p className="text-sm text-green-700">Published to {channelLabel[published]}.</p>}
       {failed && (
-        <p className="text-sm text-red-700">
+        <p className="text-sm text-accent">
           Saved, but publishing to {channelLabel[failed]} failed. Check the server log, then use “Publish again”.
         </p>
       )}

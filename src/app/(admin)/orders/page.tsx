@@ -56,7 +56,7 @@ async function Orders({ searchParams }: { searchParams: SearchParams }) {
             key={v}
             href={`/orders?view=${v}`}
             className={`rounded-md border px-3 py-1.5 ${
-              (v === "list") === list ? "border-red-700 bg-red-50 text-red-800" : "border-neutral-300 bg-white hover:bg-neutral-100"
+              (v === "list") === list ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
             }`}
           >
             {label}
@@ -124,7 +124,7 @@ async function Orders({ searchParams }: { searchParams: SearchParams }) {
 
 export default function OrdersPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="relative left-1/2 w-[calc(100vw-2rem)] max-w-[1600px] -translate-x-1/2">
+    <div className="w-full">
       <PageTitle title="Orders" help={help.orders} />
       <Suspense fallback={<Loading />}>
         <Orders searchParams={searchParams} />

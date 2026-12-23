@@ -8,6 +8,7 @@ export const today: ScreenHelp = {
   whyItMatters:
     "Most lost sales aren't a “no”, they're a lead nobody got back to. Working down this list every morning makes sure the people closest to paying hear from you first, while Meta still lets you message them for free.",
   whatToDo: [
+    "“Your socials”: paste the link to each profile you have (Instagram, YouTube, WhatsApp and so on). The app works out which platform it is. Open the profile from there, or press “What you can do” to see the screens in this app that work with it.",
     "Start at the top. “Waiting for a reply” are people who asked for you or wrote and got no answer: open each chat and reply.",
     "“24-hour windows closing”: reply now if there's anything to say. After the window closes, Instagram and Messenger won't let you write, and WhatsApp needs a paid template.",
     "“Follow-ups for you”: steps from your follow-up sequences that the bot couldn't send (the window was closed). Message the person yourself, then press Done.",
@@ -19,6 +20,11 @@ export const today: ScreenHelp = {
   ],
   whenToCome: "First thing every morning (a push at 9 am tells you what's waiting), and again in the evening before windows close overnight.",
   terms: [
+    {
+      term: "Connected / Link only",
+      meaning:
+        "Connected: this app has the keys for that account, so it can read and send for you. Link only: the card just opens the profile. Adding a link never connects an account; that's done in Settings.",
+    },
     {
       term: "Hot lead",
       meaning:
@@ -37,6 +43,7 @@ export const today: ScreenHelp = {
     "Ignoring the closing windows. Messaging after they close costs money on WhatsApp and isn't possible on Instagram.",
   ],
   related: [
+    { href: "/settings", label: "Settings" },
     { href: "/sequences", label: "Follow-ups" },
     { href: "/inbox", label: "Inbox" },
     { href: "/dashboard", label: "Dashboard" },

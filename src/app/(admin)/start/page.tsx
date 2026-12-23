@@ -8,6 +8,7 @@ const screens: { href: string; help: ScreenHelp }[] = [
   { href: "/inbox", help: help.inbox },
   { href: "/contacts", help: help.contacts },
   { href: "/orders", help: help.orders },
+  { href: "/post-kit", help: help.postKits },
   { href: "/content", help: help.content },
   { href: "/content/codes", help: help.codes },
   { href: "/youtube", help: help.youtube },
@@ -26,7 +27,7 @@ const daily = [
   { what: "Today: work down the list from the top: replies waiting, windows closing, follow-ups for you, hot leads, unpaid links.", href: "/" },
   { what: "Inbox: reply to everyone marked “wants you”, oldest first.", href: "/inbox" },
   { what: "Orders: nudge people in “Payment sent”, start work on “Paid”, check event dates.", href: "/orders" },
-  { what: "Post your reel or post, and make sure an automation covers its keyword.", href: "/triggers" },
+  { what: "Post Kit: post your video on every platform, then reply to comments for 10 to 15 minutes.", href: "/post-kit" },
   { what: "YouTube: press Refresh after posting a Short, review the suggested replies and send them.", href: "/youtube" },
   { what: "Evening: one more pass through the Inbox before windows close overnight.", href: "/inbox" },
 ];
@@ -57,7 +58,7 @@ function Steps({ items }: { items: { what: string; href: string }[] }) {
     <ol className="list-decimal space-y-1.5 pl-5 text-sm">
       {items.map((i) => (
         <li key={i.what}>
-          <Link href={i.href} className="hover:text-red-700 hover:underline">
+          <Link href={i.href} className="hover:text-accent hover:underline">
             {i.what}
           </Link>
         </li>
@@ -107,7 +108,7 @@ export default function StartPage() {
             {screens.map((s) => (
               <div key={s.href} className="grid gap-1 py-2.5 sm:grid-cols-[10rem_1fr] sm:gap-4">
                 <dt>
-                  <Link href={s.href} className="font-medium text-red-700 hover:underline">
+                  <Link href={s.href} className="font-medium text-accent hover:underline">
                     {s.help.title}
                   </Link>
                 </dt>

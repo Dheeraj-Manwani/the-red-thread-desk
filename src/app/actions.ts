@@ -10,6 +10,7 @@ import { facebook } from "@/lib/facebook";
 import { MAX_ICE_BREAKERS, publishIceBreakers } from "@/lib/engine/icebreakers";
 import { retryEvent } from "@/lib/engine/process";
 import { cleanCode, ensurePost } from "@/lib/attribution";
+import { matchKitPosts } from "@/lib/kit-link";
 import { postTitle } from "@/lib/content";
 import { loadRecentMedia } from "@/lib/media";
 import { joinContacts, separateContact } from "@/lib/people";
@@ -657,6 +658,7 @@ export async function importRecentPosts() {
       return { channel, count: items.length, error };
     }),
   );
+  await matchKitPosts();
   const imported = results.reduce((n, r) => n + r.count, 0);
   const failed = results.filter((r) => r.error).map((r) => r.channel.toLowerCase());
   redirect(`/content?imported=${imported}${failed.length ? `&failed=${failed.join(",")}` : ""}`);
@@ -768,6 +770,7 @@ export async function refreshYouTubeAction() {
   let failure: string | null = null;
   try {
     await refreshYouTube();
+    await matchKitPosts();
   } catch (error) {
     console.error("[youtube] refresh failed", error);
     failure = errorText(error);

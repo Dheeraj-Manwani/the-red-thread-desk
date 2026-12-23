@@ -9,7 +9,7 @@ type Props = {
   /** Upload route: /api/upload (you) or /api/f/<token>/upload (customer). */
   endpoint: string;
   mode: "blob" | "local";
-  kind: "photo" | "proof" | "final";
+  kind: "photo" | "proof" | "final" | "post";
   /** Hidden input carrying the uploaded files as JSON, read by the form's server action. */
   name: string;
   accept: string;
@@ -97,7 +97,7 @@ export function FileUpload({ endpoint, mode, kind, name, accept, label, multiple
   return (
     <div className={`space-y-2 ${className ?? ""}`}>
       <input type="hidden" name={name} value={JSON.stringify(files)} />
-      <label className="inline-flex cursor-pointer items-center justify-center rounded-md border border-dashed border-neutral-400 bg-white px-3 py-2 text-sm hover:bg-neutral-50">
+      <label className="inline-flex cursor-pointer items-center justify-center rounded-md border border-dashed border-neutral-400 bg-surface px-3 py-2 text-sm hover:bg-neutral-50">
         {label}
         <input
           type="file"
@@ -115,7 +115,7 @@ export function FileUpload({ endpoint, mode, kind, name, accept, label, multiple
       {/* Not readOnly: read-only inputs skip validation, and this one must fail it while busy. */}
       <input ref={guard} aria-hidden tabIndex={-1} className="sr-only" value={busy ?? "ok"} onChange={() => {}} />
       {busy && <p className="text-xs text-neutral-600">{busy}</p>}
-      {error && <p className="text-xs text-red-700">{error}</p>}
+      {error && <p className="text-xs text-accent">{error}</p>}
       {files.length > 0 && (
         <ul className="space-y-1 text-xs">
           {files.map((f) => (
@@ -125,7 +125,7 @@ export function FileUpload({ endpoint, mode, kind, name, accept, label, multiple
               <button
                 type="button"
                 onClick={() => setFiles((prev) => prev.filter((x) => x.url !== f.url))}
-                className="text-neutral-500 underline hover:text-red-700"
+                className="text-neutral-500 underline hover:text-accent"
               >
                 Remove
               </button>

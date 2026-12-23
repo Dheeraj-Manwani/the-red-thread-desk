@@ -5,7 +5,7 @@ import { put } from "@vercel/blob";
 import { env } from "@/lib/env";
 
 /**
- * Files: customer photos, proofs and final invites.
+ * Files: customer photos, proofs, final invites and videos to post.
  *
  * Production uses Vercel Blob (BLOB_READ_WRITE_TOKEN). Files are public but their URLs end in a long random part,
  * so only people given the link can open them. Development without a token keeps files in .uploads/ and serves
@@ -31,6 +31,7 @@ export const MB = 1024 * 1024;
 export const uploadRules = {
   photo: { folder: "photos", types: ["image/*"], maxBytes: 15 * MB },
   proof: { folder: "proofs", types: ["image/*", "video/*", "application/pdf"], maxBytes: 200 * MB },
+  post: { folder: "posts", types: ["image/*", "video/*"], maxBytes: 500 * MB },
   final: { folder: "final", types: ["image/*", "video/*", "application/pdf", "application/zip"], maxBytes: 500 * MB },
 } as const;
 export type UploadKind = keyof typeof uploadRules;

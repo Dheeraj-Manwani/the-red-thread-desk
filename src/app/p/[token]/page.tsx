@@ -71,20 +71,20 @@ async function Preview({ params, searchParams }: { params: Params; searchParams:
       )}
       <PreviewFile proof={proof} />
       {proof.note && (
-        <p className="rounded-xl border border-red-100 bg-white px-4 py-3 text-sm text-neutral-700">
+        <p className="rounded-xl border border-red-100 bg-surface px-4 py-3 text-sm text-neutral-700">
           <span className="font-medium">What&apos;s new: </span>
           {proof.note}
         </p>
       )}
 
       {open ? (
-        <div className="space-y-3 rounded-2xl border border-red-100 bg-white p-5 shadow-sm">
+        <div className="space-y-3 rounded-2xl border border-red-100 bg-surface p-5 shadow-sm">
           <p className="text-center text-sm text-neutral-700">Happy with it?</p>
           <form action={answerProof.bind(null, token, "approve")}>
             <button className={publicButton}>Approve this version</button>
           </form>
           <details className="group">
-            <summary className="cursor-pointer list-none text-center text-sm font-medium text-red-800 underline">
+            <summary className="cursor-pointer list-none text-center text-sm font-medium text-accent-strong underline">
               Ask for changes
             </summary>
             <form action={answerProof.bind(null, token, "changes")} className="mt-3 space-y-3">
@@ -107,7 +107,7 @@ async function Preview({ params, searchParams }: { params: Params; searchParams:
           chat soon. 💌
         </p>
       ) : proof.status === "CHANGES" ? (
-        <div className="space-y-2 rounded-2xl border border-red-100 bg-white p-5 text-center text-sm text-neutral-700">
+        <div className="space-y-2 rounded-2xl border border-red-100 bg-surface p-5 text-center text-sm text-neutral-700">
           <p>{answered === "changes" ? "Got it, thank you! " : ""}You asked for these changes:</p>
           <p className="whitespace-pre-wrap rounded-lg bg-neutral-50 p-3 text-left">{proof.comment}</p>
           {!superseded && <p>We&apos;ll send a new version in the chat.</p>}
@@ -119,8 +119,8 @@ async function Preview({ params, searchParams }: { params: Params; searchParams:
           <h2 className="text-center text-xs font-medium tracking-wide text-neutral-500 uppercase">Earlier versions</h2>
           <ul className="space-y-1 text-sm">
             {earlier.map((p) => (
-              <li key={p.id} className="flex items-center justify-between rounded-lg border border-neutral-200 bg-white px-3 py-2">
-                <Link href={`/p/${p.token}`} className="text-red-800 hover:underline">
+              <li key={p.id} className="flex items-center justify-between rounded-lg border border-neutral-200 bg-surface px-3 py-2">
+                <Link href={`/p/${p.token}`} className="text-accent-strong hover:underline">
                   Version {p.version}
                 </Link>
                 <span className="text-xs text-neutral-500">{statusText[p.status]}</span>

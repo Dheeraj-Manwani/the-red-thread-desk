@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import { Socials } from "@/app/(admin)/socials";
 import { completeTask, markLost, snoozeContact } from "@/app/actions";
 import { Badge, Card, inputClass, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
@@ -138,7 +139,7 @@ async function Today() {
         count={t.closing.length}
       >
         {t.closing.map((c) => (
-          <Row key={c.id} contact={c} detail={<span className="text-red-700">{hoursLeft(c.lastInboundAt, now)}</span>} />
+          <Row key={c.id} contact={c} detail={<span className="text-accent">{hoursLeft(c.lastInboundAt, now)}</span>} />
         ))}
       </Section>
 
@@ -193,7 +194,7 @@ async function Today() {
                 </Link>{" "}
                 · {o.title} ·{" "}
                 {o.dueAt ? (
-                  <span className={track?.tone === "red" ? "text-red-700" : "text-amber-800"}>{track?.label}</span>
+                  <span className={track?.tone === "red" ? "text-accent" : "text-amber-800"}>{track?.label}</span>
                 ) : (
                   <span className="text-amber-800">
                     paid {formatDateTime(o.paidAt)}, details not in{o.formSentAt ? "" : " (form link not sent)"}
@@ -219,7 +220,7 @@ async function Today() {
                 <Link href={`/orders/${o.id}?tab=quote`} className="hover:underline">
                   {orderLabel(o)}
                 </Link>{" "}
-                · <span className={rush.tooLate ? "text-red-700" : "text-amber-800"}>{rush.message}</span>
+                · <span className={rush.tooLate ? "text-accent" : "text-amber-800"}>{rush.message}</span>
               </>
             }
           />
@@ -251,7 +252,7 @@ async function Today() {
                   {orderLabel(o)}
                 </Link>{" "}
                 · {o.title} · {rupees(o.amountInr)} · sent {formatDateTime(o.createdAt)}
-                {o.paymentStatus === "EXPIRED" && <span className="text-red-700"> · link expired</span>}
+                {o.paymentStatus === "EXPIRED" && <span className="text-accent"> · link expired</span>}
               </>
             }
           />
@@ -287,6 +288,9 @@ export default function TodayPage() {
   return (
     <>
       <PageTitle title="Today" help={help.today} />
+      <Suspense fallback={null}>
+        <Socials />
+      </Suspense>
       <Suspense fallback={<Loading />}>
         <Today />
       </Suspense>

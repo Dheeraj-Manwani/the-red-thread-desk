@@ -19,6 +19,6 @@ export function PublicShell({ title, subtitle, children }: { title: string; subt
 }
 
 export const publicInput =
-  "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100";
+  "w-full rounded-lg border border-neutral-300 bg-surface px-3 py-2.5 text-base outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100";
 export const publicButton =
   "flex w-full items-center justify-center rounded-full bg-red-700 px-5 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-red-800 disabled:opacity-60";

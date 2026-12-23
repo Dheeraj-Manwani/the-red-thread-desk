@@ -1,0 +1,77 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { requireAdmin } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { createPostKit, deletePostKit, markKitPosted, redraftKitPost, undoKitPosted } from "@/lib/post-kit";
+import { hasCode, isPlatform, PLATFORMS, validPostLink } from "@/lib/post-platforms";
+import { parseUploads } from "@/lib/storage";
+
+export type KitFormState = { error?: string; note?: string };
+
+const kitSchema = z.object({
+  name: z.string().trim().min(1, "Give the video a name.").max(80),
+  about: z.string().trim().min(1, "Say what's in the video: the captions are written from it.").max(1500),
+  offer: z.string().trim().max(200),
+});
+
+export async function createKitAction(_prev: KitFormState, form: FormData): Promise<KitFormState> {
+  await requireAdmin();
+  const parsed = kitSchema.safeParse({ name: form.get("name"), about: form.get("about"), offer: form.get("offer") ?? "" });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const platforms = form.getAll("platforms").filter(isPlatform);
+  if (platforms.length === 0) return { error: "Pick at least one platform." };
+  const [video] = parseUploads(form.get("video"));
+  const { id, byAi } = await createPostKit({ ...parsed.data, platforms, videoUrl: video?.url, videoName: video?.name });
+  redirect(`/post-kit/${id}?${byAi ? "ai" : "new"}=1`);
+}
+
+/** One form per platform; the button pressed says what to do. Edits to the text are saved whichever it is. */
+export async function kitPostAction(_prev: KitFormState, form: FormData): Promise<KitFormState> {
+  await requireAdmin();
+  const id = String(form.get("id"));
+  const intent = String(form.get("intent"));
+  const row = await db.kitPost.findUnique({ where: { id }, include: { code: true } });
+  if (!row) return { error: "This kit was deleted." };
+  const info = PLATFORMS[row.platform];
+  const done = (state: KitFormState): KitFormState => {
+    revalidatePath(`/post-kit/${row.kitId}`);
+    return state;
+  };
+
+  if (intent === "undo") {
+    await undoKitPosted(id);
+    return done({});
+  }
+  if (intent === "redraft") {
+    const byAi = await redraftKitPost(id);
+    return done({ note: byAi ? "Written again by AI. Read it before you post." : "Reset to the standard text." });
+  }
+
+  const title = String(form.get("title") ?? "").trim();
+  const caption = String(form.get("caption") ?? "").replace(/\r\n/g, "\n").trim();
+  if (!caption) return { error: `The ${info.captionLabel.toLowerCase()} is empty.` };
+  if (caption.length > info.captionMax) return { error: `${info.captionLabel}: ${info.captionMax} characters at most.` };
+  if (title.length > info.titleMax) return { error: `Title: ${info.titleMax} characters at most.` };
+  const url = String(form.get("url") ?? "").trim();
+  if (intent === "posted" && url && !validPostLink(row.platform, url)) {
+    return { error: `That doesn't look like your ${info.label} link. It should start like ${info.linkExample}` };
+  }
+
+  await db.kitPost.update({ where: { id }, data: { title: info.titleMax ? title : "", caption } });
+  if (intent === "posted") {
+    await markKitPosted(id, url || null);
+    return done({});
+  }
+  return done({
+    note: hasCode(caption, row.code.code) ? "Saved." : `Saved, but the code ${row.code.code} isn't in the text, so you won't see who came from this post.`,
+  });
+}
+
+export async function deleteKitAction(form: FormData) {
+  await requireAdmin();
+  await deletePostKit(String(form.get("id")));
+  redirect("/post-kit");
+}

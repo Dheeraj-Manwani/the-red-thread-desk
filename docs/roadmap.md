@@ -19,7 +19,8 @@ unknown until tested.
 | **One person, many channels.** Contacts on different channels with the same phone become one person, with one timeline. | YouTube → WhatsApp handoffs would otherwise count the same lead twice. |
 | **Costs are shown before you spend.** YouTube quota, WhatsApp template charges and AI spend appear next to the button that uses them. | Same idea as the broadcast cost preview. |
 | **AI drafts, you send** whenever money or a promise is involved (price, discount, delivery date). | Avoids the bot committing you to things. |
-| **Not planned:** post scheduling or cross-posting (YouTube Studio and Meta Business Suite do this), multi-tenant SaaS, email marketing. A designer login may come later if you hire. | Keeps the scope on leads and orders. |
+| **Posting stays in your hands** (changed Dec 2026: cross-posting was "not planned"). The Post Kit writes the text for each platform; you upload and press Post. No browser robots: platforms can restrict accounts for them. Posting through the official APIs may come later. | Reaches more families without risking the accounts that bring the leads. |
+| **Not planned:** post scheduling (YouTube Studio and Meta Business Suite do this), multi-tenant SaaS, email marketing. A designer login may come later if you hire. | Keeps the scope on leads and orders. |
 
 ## Order and dependencies
 
@@ -244,6 +245,23 @@ the moment they pay, and shows on Today in between.
 
 ## Phase 12: Wedding dates and fulfilment
 
+**Built (Nov 2026).** As planned, with these choices:
+- **Storage: Vercel Blob** (open question 4), with public files behind long random links. Uploads go from the
+  browser straight to Blob; development without a token uses `.uploads/`.
+- **Quotes:** start from "Custom quote…" in a conversation. The amount is locked while an unpaid link is out.
+- **Due date and rush:** due = the day the details are complete + N business days (Settings, default 5; per-order
+  override), Sundays off, public holidays not skipped. Rush means the invite would be ready less than 7 days before
+  the event (guests need notice), or after it.
+- **The details form is sent by itself after a Razorpay payment.** Inside a flow it goes in the "paid" text when that
+  has `{form_link}`, otherwise as its own message after it. After "Mark paid" by hand you send it from the Details tab.
+- **Details reminders** are a third default sequence ("Paid, details form not filled"), switched off like the
+  others. It stops when the form is in, not when they reply.
+- **Proof answers and form submissions create tasks on Today** and a push.
+- **Chat photos from Instagram and Messenger are copied to storage** when a flow saves them (#23).
+- **Delivery sends the file itself on WhatsApp** (size rules in known issue #49), and the link elsewhere.
+- **Contacts get an `eventDate`**, shared across one person's chats, for the Calendar and the broadcast "Event in"
+  filter.
+
 **Goal:** the event date drives priority, and the work after payment (details, proofs, delivery) happens here instead
 of in scattered chats.
 
@@ -322,6 +340,17 @@ the anniversary message is scheduled.
 Public customer-facing pages (`/go`, `/f/…`, `/p/…`) don't get an "i" button; their help lives in the admin screen
 that sends them.
 
+## Post Kit (added Dec 2026, outside the numbered phases)
+
+**Built:** `/post-kit`. Upload a video, describe it, and get a text per platform (Instagram, YouTube, Facebook, Pinterest,
+WhatsApp Status), each with a code reserved before posting (`KitPost.codeId`). AI writes the texts when
+`ANTHROPIC_API_KEY` is set (same monthly cap); otherwise templates. "I've posted it" stores the link and connects the
+kit to the platform's post by link or by the code in its caption (`src/lib/kit-link.ts`), so comments, leads and orders
+land on one creative. Pinterest and WhatsApp Status have no post the app can read: their results are counted by code.
+
+**Next, if wanted:** post through the official APIs after you press a button. YouTube `videos.insert`, Instagram content
+publishing (`instagram_content_publish`), Facebook Page reels. Pinterest needs its own API approval.
+
 ## Open questions
 
 | # | Question | Tag | Answered by |
@@ -329,7 +358,7 @@ that sends them.
 | 1 | Are links in Shorts comment replies clickable now? | Likely not | Phase 10 test |
 | 2 | Does `allThreadsRelatedToChannelId` still return the channel's latest comments? | Guessing | Phase 10 test |
 | 3 | Does YouTube hold or hide repeated replies with a code? | Guessing | Phase 10 test |
-| 4 | Which object storage: Vercel Blob or Cloudflare R2? | Open | Decide in phase 12 (cost vs simplicity) |
+| 4 | ~~Which object storage: Vercel Blob or Cloudflare R2?~~ Vercel Blob: the app is on Vercel already, and uploads go straight from the browser. Check Blob pricing once videos add up. | Answered | Phase 12 |
 | 5 | ~~Lead time and revisions?~~ Ready-made: instant, on the site. Custom: 3–5 business days, priced per requirement, revisions not tracked. | Answered | You, Nov 2026 |
 | 7 | Can the Red Thread site pass a code (`?ref=YT42`) into its Razorpay order notes, and can the app receive those payments (shared Razorpay account webhook)? Without it, ready-made sales can't be attributed to a video. | Open | Check the site's checkout before phase 9 |
 | 6 | Referral reward: discount or cash, and how much? | Open | Your business call, before phase 13 |

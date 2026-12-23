@@ -36,9 +36,9 @@ function gridFor(month: string) {
 }
 
 const tones = {
-  event: "bg-red-50 text-red-900 border-red-200",
+  event: "bg-red-50 text-accent-strong border-red-200",
   due: "bg-amber-50 text-amber-900 border-amber-200",
-  overdue: "bg-red-100 text-red-900 border-red-300 font-medium",
+  overdue: "bg-red-100 text-accent-strong border-red-300 font-medium",
   delivered: "bg-green-50 text-green-800 border-green-200 line-through decoration-green-700/40",
 };
 
@@ -100,15 +100,15 @@ async function Calendar({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Link href={`/calendar?m=${shiftMonth(month, -1)}`} className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm hover:bg-neutral-100">
+        <Link href={`/calendar?m=${shiftMonth(month, -1)}`} className="rounded-md border border-neutral-300 bg-surface px-3 py-1.5 text-sm hover:bg-neutral-100">
           ←
         </Link>
         <h2 className="min-w-40 text-center font-medium">{monthLabel(month)}</h2>
-        <Link href={`/calendar?m=${shiftMonth(month, 1)}`} className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm hover:bg-neutral-100">
+        <Link href={`/calendar?m=${shiftMonth(month, 1)}`} className="rounded-md border border-neutral-300 bg-surface px-3 py-1.5 text-sm hover:bg-neutral-100">
           →
         </Link>
         {month !== thisMonth && (
-          <Link href="/calendar" className="text-sm text-red-800 hover:underline">
+          <Link href="/calendar" className="text-sm text-accent-strong hover:underline">
             This month
           </Link>
         )}
@@ -128,7 +128,7 @@ async function Calendar({ searchParams }: { searchParams: SearchParams }) {
           .filter((d) => byDay.has(key(d)) || leadsBy.has(key(d)))
           .map((d) => (
             <div key={key(d)} className="space-y-1">
-              <p className={`text-xs font-medium ${key(d) === key(today) ? "text-red-700" : "text-neutral-500"}`}>
+              <p className={`text-xs font-medium ${key(d) === key(today) ? "text-accent" : "text-neutral-500"}`}>
                 {WEEKDAYS[(d.getUTCDay() + 6) % 7]} {d.getUTCDate()}
               </p>
               {(byDay.get(key(d)) ?? []).map((e) => (
@@ -142,7 +142,7 @@ async function Calendar({ searchParams }: { searchParams: SearchParams }) {
       </Card>
 
       {/* Wider screens: the month grid, with the deliveries due each week on the right. */}
-      <div className="hidden overflow-hidden rounded-lg border border-neutral-200 bg-white md:block">
+      <div className="hidden overflow-hidden rounded-lg border border-neutral-200 bg-surface md:block">
         <div className="grid grid-cols-[repeat(7,minmax(0,1fr))_4.5rem] border-b border-neutral-200 bg-neutral-50 text-xs text-neutral-500">
           {WEEKDAYS.map((w) => (
             <div key={w} className={`px-2 py-1.5 ${w === "Sun" ? "text-neutral-400" : ""}`}>
@@ -192,7 +192,7 @@ async function Calendar({ searchParams }: { searchParams: SearchParams }) {
                   </div>
                 );
               })}
-              <div className={`p-2 text-right text-sm ${due >= 4 ? "font-semibold text-red-800" : due ? "text-neutral-800" : "text-neutral-300"}`}>
+              <div className={`p-2 text-right text-sm ${due >= 4 ? "font-semibold text-accent-strong" : due ? "text-neutral-800" : "text-neutral-300"}`}>
                 {due || "–"}
               </div>
             </div>
@@ -205,7 +205,7 @@ async function Calendar({ searchParams }: { searchParams: SearchParams }) {
 
 export default function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="relative left-1/2 w-[calc(100vw-2rem)] max-w-[1200px] -translate-x-1/2">
+    <div className="w-full">
       <PageTitle title="Calendar" help={help.calendar} />
       <Suspense fallback={<Loading />}>
         <Calendar searchParams={searchParams} />

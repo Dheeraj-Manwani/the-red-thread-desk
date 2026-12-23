@@ -57,7 +57,7 @@ async function Codes({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="space-y-6">
       {sp.error && (
-        <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{errors[sp.error] ?? "Couldn't save."}</p>
+        <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-accent-strong">{errors[sp.error] ?? "Couldn't save."}</p>
       )}
       {(sp.added || sp.saved) && (
         <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">Saved.</p>
@@ -138,7 +138,7 @@ async function Codes({ searchParams }: { searchParams: SearchParams }) {
                       <>
                         {channelLabel[c.post.channel]} · {postTitle(c.post)}
                         {c.post.creativeId && (
-                          <Link href={`/content/${c.post.creativeId}`} className="block text-xs text-red-800 hover:underline">
+                          <Link href={`/content/${c.post.creativeId}`} className="block text-xs text-accent-strong hover:underline">
                             Open creative
                           </Link>
                         )}
@@ -170,7 +170,7 @@ async function Codes({ searchParams }: { searchParams: SearchParams }) {
                     {c.kind === "CUSTOM" && (
                       <form action={deleteCustomCode}>
                         <input type="hidden" name="id" value={c.id} />
-                        <button className="text-xs text-red-700 hover:underline">Delete code</button>
+                        <button className="text-xs text-accent hover:underline">Delete code</button>
                       </form>
                     )}
                   </td>

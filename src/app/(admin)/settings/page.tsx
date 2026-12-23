@@ -74,11 +74,11 @@ async function AccountCard({ channel, appUrl }: { channel: keyof typeof webhookS
           </div>
         </>
       ) : (
-        <p className="text-sm text-red-700">{error}</p>
+        <p className="text-sm text-accent">{error}</p>
       )}
       <div className="space-y-1 border-t border-neutral-100 pt-3 text-sm text-neutral-700">
         <p>
-          Callback URL: <code className="rounded bg-neutral-100 px-1">{appUrl + setup.path}</code>
+          Callback URL: <code className="rounded bg-neutral-100 px-1 break-all">{appUrl + setup.path}</code>
         </p>
         <p>Where: {setup.where}</p>
         <p>Verify token: {setup.token} from your .env</p>
@@ -122,7 +122,7 @@ async function AiCard() {
           <p>
             Model {e.AI_MODEL} · this month ${spend.costUsd.toFixed(2)} of ${e.AI_MONTHLY_CAP_USD} cap over {spend.calls}{" "}
             messages
-            {spend.costUsd >= e.AI_MONTHLY_CAP_USD && <span className="text-red-700"> · cap reached, AI paused</span>}
+            {spend.costUsd >= e.AI_MONTHLY_CAP_USD && <span className="text-accent"> · cap reached, AI paused</span>}
           </p>
           <p className="text-neutral-600">
             Runs only on DMs no keyword or waiting flow handled. Change the model with AI_MODEL and the cap with
@@ -149,7 +149,7 @@ function SalesCard({ appUrl }: { appUrl: string }) {
       </p>
       <p>Webhook secret: {webhook ? "set" : <span className="text-amber-700">not set (payments won&apos;t be confirmed)</span>}</p>
       <p>
-        Webhook URL: <code className="rounded bg-neutral-100 px-1">{appUrl}/api/webhooks/razorpay</code>, events
+        Webhook URL: <code className="rounded bg-neutral-100 px-1 break-all">{appUrl}/api/webhooks/razorpay</code>, events
         payment_link.paid, payment_link.expired, payment_link.cancelled
       </p>
       <p>Catalogue feed: {catalogue ? "set" : <span className="text-amber-700">CATALOGUE_URL not set</span>}</p>
