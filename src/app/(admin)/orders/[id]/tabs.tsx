@@ -14,7 +14,7 @@ import { Badge, buttonClass, Card, Field, inputClass, secondaryButtonClass } fro
 import type { Contact, Order, OrderFile, Proof } from "@/generated/prisma/client";
 import { formatDateTime, formatDay } from "@/lib/format";
 import { proofUrl, type Rush, type Track } from "@/lib/fulfilment";
-import { formUrl, STAGES, stageLabels } from "@/lib/orders";
+import { formUrl, paymentPhone, STAGES, stageLabels } from "@/lib/orders";
 import { fileKind, type StorageMode } from "@/lib/storage";
 
 export type FullOrder = Order & { contact: Contact; proofs: Proof[]; files: OrderFile[] };
@@ -59,8 +59,8 @@ export function QuoteTab({
   canCharge: boolean;
 }) {
   const paid = order.paymentStatus === "PAID";
-  const linkOut = Boolean(order.razorpayLinkId) && order.paymentStatus === "UNPAID";
-  const needsLink = !paid && (!order.razorpayLinkId || order.paymentStatus !== "UNPAID");
+  const linkOut = Boolean(order.paymentLinkId) && order.paymentStatus === "UNPAID";
+  const needsLink = !paid && (!order.paymentLinkId || order.paymentStatus !== "UNPAID");
   return (
     <div className="space-y-4">
       <RushCard rush={rush} />
@@ -122,10 +122,10 @@ export function QuoteTab({
 
       <Card className="space-y-3 text-sm">
         <h2 className="font-medium">Payment</h2>
-        {order.razorpayLinkUrl && (
+        {order.paymentLinkUrl && (
           <p className="break-all">
-            <a href={order.razorpayLinkUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline">
-              {order.razorpayLinkUrl}
+            <a href={order.paymentLinkUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+              {order.paymentLinkUrl}
             </a>{" "}
             <Badge tone={paid ? "green" : order.paymentStatus === "UNPAID" ? "grey" : "red"}>
               {order.paymentStatus.toLowerCase()}
@@ -135,21 +135,24 @@ export function QuoteTab({
         {!paid && (
           <div className="flex flex-wrap gap-2">
             {needsLink && canCharge && (
-              <form action={order.razorpayLinkId ? renewPaymentLink : sendQuoteLink}>
+              <form action={order.paymentLinkId ? renewPaymentLink : sendQuoteLink}>
                 <input type="hidden" name="id" value={order.id} />
-                <button className={buttonClass} disabled={!order.razorpayLinkId && !canMessage}>
-                  {order.razorpayLinkId ? "Make a new link" : `Send payment link (₹${order.amountInr.toLocaleString("en-IN")})`}
+                {!paymentPhone(order.contact) && (
+                  <input name="phone" type="tel" required placeholder="Their mobile number" aria-label="Mobile number" className={`${inputClass} mb-2`} />
+                )}
+                <button className={buttonClass} disabled={!order.paymentLinkId && !canMessage}>
+                  {order.paymentLinkId ? "Make a new link" : `Send payment link (₹${order.amountInr.toLocaleString("en-IN")})`}
                 </button>
               </form>
             )}
             <form action={markOrderPaid}>
               <input type="hidden" name="id" value={order.id} />
-              <button className={secondaryButtonClass}>Mark paid (outside Razorpay)</button>
+              <button className={secondaryButtonClass}>Mark paid (outside Cashfree)</button>
             </form>
           </div>
         )}
-        {!paid && !order.razorpayLinkId && <WindowNote canMessage={canMessage} />}
-        {!canCharge && !paid && <p className="text-xs text-neutral-500">Add Razorpay keys in .env to send payment links.</p>}
+        {!paid && !order.paymentLinkId && <WindowNote canMessage={canMessage} />}
+        {!canCharge && !paid && <p className="text-xs text-neutral-500">Add Cashfree keys in .env to send payment links.</p>}
       </Card>
     </div>
   );

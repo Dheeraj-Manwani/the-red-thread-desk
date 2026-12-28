@@ -3,7 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
-import { fitDraft, PLATFORM_ORDER, type DraftInput, type DraftText } from "@/lib/post-platforms";
+import { fitDraft, PLATFORM_ORDER, PLATFORMS, type DraftInput, type DraftText } from "@/lib/post-platforms";
 import type { PostPlatform } from "@/generated/prisma/client";
 
 /** Intents the inbox can act on. Automations pick which ones they answer. */
@@ -142,18 +142,12 @@ Rules for all platforms:
 - Warm, plain and short, the way a small Indian business talks to families. English unless the notes ask for Hindi or Hinglish. At most two emoji.
 - Include the platform's code exactly as given, in the line that says how to order.
 - No links except one given to you for that platform.
+`;
 
-Per platform:
-- INSTAGRAM: strong first line of under 60 characters (it's all people see before "more"). Ask them to comment the keyword to get details by DM, or to WhatsApp the code (link in bio). 3 to 5 relevant hashtags at the end. Empty title.
-- YOUTUBE: title under 70 characters with words people search for (occasion, community or style, "invitation video"). Two or three line description. To order: tap the link on the channel page and send the code on WhatsApp. End with 2 or 3 hashtags including #shorts.
-- FACEBOOK: friendly, for parents and relatives too. No hashtags. If a link is given, put it on its own line. Empty title.
-- PINTEREST: title under 90 characters and a description under 400 characters, both full of natural search words (occasion, colours, style). No hashtags.
-- WHATSAPP_STATUS: one or two short lines to people who already know the business, ending with asking them to reply with the code. Empty title.`;
-
-/** Rough price of writing one kit's captions, shown next to the button (US$). */
-export function captionCostUsd() {
+/** Rough price of writing captions for this many platforms, shown next to the button (US$). */
+export function captionCostUsd(platforms: number) {
   const [inPrice, outPrice] = PRICES[env().AI_MODEL] ?? UNKNOWN_PRICE;
-  return (1_500 * inPrice + 2_000 * outPrice) / 1_000_000;
+  return ((1_200 + 60 * platforms) * inPrice + (500 + 250 * platforms) * outPrice) / 1_000_000;
 }
 
 /**
@@ -167,14 +161,15 @@ export async function writeCaptions(inputs: { platform: PostPlatform; draft: Dra
   if (costUsd >= e.AI_MONTHLY_CAP_USD) return null;
   const { name, about, offer } = inputs[0].draft;
   const platforms = inputs
-    .map(({ platform, draft }) => `- ${platform}: code ${draft.code}, keyword ${draft.keyword}${draft.link && platform === "FACEBOOK" ? `, link ${draft.link}` : ""}`)
+    .map(({ platform, draft }) => `- ${platform}: code ${draft.code}, keyword ${draft.keyword}${draft.link && PLATFORMS[platform].linkInText ? `, link ${draft.link}` : ""}`)
     .join("\n");
+  const rules = inputs.map(({ platform }) => `- ${platform} (at most ${PLATFORMS[platform].captionMax} characters): ${PLATFORMS[platform].ai}`).join("\n");
   try {
     const response = await anthropic().beta.messages.parse(
       {
         model: e.AI_MODEL,
-        max_tokens: 6000,
-        system: CAPTION_SYSTEM,
+        max_tokens: Math.min(16_000, 3_000 + 500 * inputs.length),
+        system: `${CAPTION_SYSTEM}\n\nPer platform:\n${rules}`,
         messages: [
           { role: "user", content: `Video name: ${name}\nNotes: ${about}\nOffer to mention: ${offer || "none"}\n\nPlatforms:\n${platforms}` },
         ],
@@ -182,7 +177,7 @@ export async function writeCaptions(inputs: { platform: PostPlatform; draft: Dra
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
       },
-      { timeout: 60_000 },
+      { timeout: 120_000 },
     );
     await recordUsage("captions", response.model, response.usage);
     if (response.stop_reason === "refusal" || !response.parsed_output) return null;

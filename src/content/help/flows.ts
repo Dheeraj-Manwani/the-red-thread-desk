@@ -54,7 +54,7 @@ export const flowBuilder: ScreenHelp = {
     { term: "Design carousel", meaning: "Shows designs from the Catalogue as swipeable cards (up to 10), optionally for one occasion." },
     { term: "Follow gate", meaning: "Instagram only: asks the person to follow you before continuing." },
     { term: "Send link", meaning: "Sends a tracked link, or the link of the package they picked." },
-    { term: "Payment link", meaning: "Creates an order and sends a Razorpay link for the package price, the design price, or a fixed amount. Continues when they pay." },
+    { term: "Payment link", meaning: "Creates an order and sends a Cashfree link for the package price, the design price, or a fixed amount. Asks for their mobile number first if it isn’t known. Continues when they pay." },
     { term: "Tags", meaning: "Adds or removes tags on the person, to filter and target them later." },
     { term: "Condition", meaning: "Splits the flow by a tag, a saved answer, or whether they follow you." },
     { term: "Hand off to me", meaning: "Stops the bot and puts the person in your Inbox as “wants you”." },

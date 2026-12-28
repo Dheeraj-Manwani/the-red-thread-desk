@@ -28,7 +28,7 @@ export async function withLock<T>(key: string, fn: () => Promise<T>, { maxWaitMs
           if (!row?.locked) throw new LockBusy();
           return fn();
         },
-        // Long enough for a few Graph API and Razorpay calls; the lock is released when it ends.
+        // Long enough for a few Graph API and Cashfree calls; the lock is released when it ends.
         { maxWait: 10_000, timeout: 120_000 },
       );
     } catch (error) {

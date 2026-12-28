@@ -3,7 +3,7 @@ import { processFollowUps } from "@/lib/followups";
 
 export const maxDuration = 60;
 
-/** Every-minute Vercel Cron (vercel.json): sends due follow-up steps (or makes tasks for you). */
+/** Not scheduled while follow-ups are parked (lib/coming-later.ts). Every-minute job: sends due follow-up steps (or makes tasks for you). */
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {

@@ -21,7 +21,7 @@ import { safely } from "@/lib/attribution";
 import { linkByPhone } from "@/lib/people";
 import { enroll } from "@/lib/followups";
 import { setPersonEventDate } from "@/lib/fulfilment";
-import { createOrderWithLink, formUrl, orderLabel, parseEventDate, saveOrderDetail } from "@/lib/orders";
+import { createOrderWithLink, formUrl, orderLabel, parseEventDate, paymentPhone, saveOrderDetail } from "@/lib/orders";
 import { createShortLink } from "@/lib/shortlink";
 import { normalizePhone } from "@/lib/whatsapp";
 
@@ -336,10 +336,14 @@ async function execNode(ctx: Ctx, node: FlowNode): Promise<Outcome> {
                 ? { title: d.description.trim(), amountInr: Math.round(d.fixedInr) }
                 : null;
         if (!choice) throw new Error(`Payment step: no ${d.amount} chosen before it, so there is no amount.`);
+        if (!paymentPhone(ctx.contact)) {
+          await send(ctx, "What's your mobile number? It's needed to make your payment link.");
+          return { wait: "WAITING_ANSWER" };
+        }
         order = await createOrderWithLink({ contact: ctx.contact, flowRunId: runId, ...choice });
         ctx.vars.orderId = order.id;
       }
-      await send(ctx, `${interpolate(ctx, node.data.text)}\n\n${order.razorpayLinkUrl}\n\nOrder ${orderLabel(order)}`);
+      await send(ctx, `${interpolate(ctx, node.data.text)}\n\n${order.paymentLinkUrl}\n\nOrder ${orderLabel(order)}`);
       return { wait: "WAITING_PAYMENT" };
     }
 
@@ -562,6 +566,22 @@ async function resumeFlowNow(runId: string, inbound: Inbound) {
       }
 
       case "WAITING_ANSWER": {
+        if (node.type === "payment") {
+          // The mobile number the payment step asked for.
+          const number = validAnswer("phone", inbound.text);
+          if (number && normalizePhone(number)) {
+            await setField(ctx, "phone", normalizePhone(number)!);
+            return runFrom(ctx, node.id);
+          }
+          const tries = (ctx.vars.retries?.[node.id] ?? 0) + 1;
+          ctx.vars.retries = { ...ctx.vars.retries, [node.id]: tries };
+          if (tries <= MAX_ANSWER_RETRIES) return runFrom(ctx, node.id);
+          ctx.contact = await startHandoff(ctx.contact.id, { asked: true });
+          await notifyAbout(ctx.contact, `${displayName(ctx.contact)} is waiting for you`, "No mobile number for the payment link.", {
+            urgent: true,
+          });
+          return runFrom(ctx, null);
+        }
         if (node.type !== "question") return runFrom(ctx, node.id);
         const value =
           node.data.answer === "photo"
@@ -582,10 +602,10 @@ async function resumeFlowNow(runId: string, inbound: Inbound) {
       }
 
       case "WAITING_PAYMENT": {
-        // They wrote while we wait for Razorpay: remind them of the link.
+        // They wrote while we wait for Cashfree: remind them of the link.
         const order = await paymentLink(ctx);
         if (!order) return "ignored";
-        await send(ctx, `Here's your payment link again:\n\n${order.razorpayLinkUrl}\n\nOrder ${orderLabel(order)}`);
+        await send(ctx, `Here's your payment link again:\n\n${order.paymentLinkUrl}\n\nOrder ${orderLabel(order)}`);
         await save(ctx, { status: "WAITING_PAYMENT", nodeId: node.id });
         return "payment_reminded";
       }
@@ -597,7 +617,7 @@ async function resumeFlowNow(runId: string, inbound: Inbound) {
 }
 
 /**
- * Razorpay said the order's link was paid (or expired / was cancelled): continue the run.
+ * Cashfree said the order's link was paid (or expired / was cancelled): continue the run.
  * Messages go out only if the 24 h window is still open; otherwise the next step waits for a reply.
  */
 export function continueAfterPayment(runId: string, outcome: "paid" | "expired") {

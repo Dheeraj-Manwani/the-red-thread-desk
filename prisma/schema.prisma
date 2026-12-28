@@ -303,7 +303,7 @@ enum FlowRunStatus {
   WAITING_FOLLOW
   /// Sent the private reply; can't message again until the person replies.
   WAITING_REPLY
-  /// Sent a payment link; continues on the Razorpay paid / expired webhook.
+  /// Sent a payment link; continues on the Cashfree paid / expired webhook.
   WAITING_PAYMENT
   DONE
   FAILED
@@ -472,9 +472,9 @@ model Order {
   flowRun           FlowRun?       @relation(fields: [flowRunId], references: [id], onDelete: SetNull)
   stage             OrderStage     @default(PAYMENT_SENT)
   paymentStatus     PaymentStatus  @default(UNPAID)
-  razorpayLinkId    String?        @unique
-  razorpayLinkUrl   String?
-  razorpayPaymentId String?
+  paymentLinkId    String?        @unique
+  paymentLinkUrl   String?
+  paymentId String?
   paidAt            DateTime?
   /// Intake answers: couple_names, venue, maps_link, photos...
   details           Json           @default("{}")
@@ -676,13 +676,30 @@ model SourceCode {
   kitPost   KitPost?
 }
 
-/// Where a Post Kit helps you post. Wider than Channel: Pinterest and WhatsApp Status have no comments we read.
+/// Where a Post Kit helps you post. Wider than Channel: only Instagram, Facebook and YouTube have comments we read.
 enum PostPlatform {
   INSTAGRAM
   YOUTUBE
   FACEBOOK
   PINTEREST
   WHATSAPP_STATUS
+  TIKTOK
+  THREADS
+  X
+  SNAPCHAT
+  LINKEDIN
+  REDDIT
+  SHARECHAT
+  MOJ
+  WHATSAPP_CHANNEL
+  TELEGRAM
+  ARATTAI
+  GOOGLE_BUSINESS
+  BLUESKY
+  TUMBLR
+  QUORA
+  DAILYMOTION
+  VIMEO
 }
 
 /// One video getting ready to be posted by hand on several platforms, each with its own text and code.
@@ -710,7 +727,7 @@ model KitPost {
   kitId     String
   kit       PostKit      @relation(fields: [kitId], references: [id], onDelete: Cascade)
   platform  PostPlatform
-  /// YouTube and Pinterest only.
+  /// Only for platforms that have titles.
   title     String       @default("")
   caption   String
   codeId    String       @unique

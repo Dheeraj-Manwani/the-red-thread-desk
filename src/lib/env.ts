@@ -42,11 +42,14 @@ const schema = z.object({
   VAPID_PRIVATE_KEY: optional,
   /** https: URL or mailto: address push services can contact. Defaults to APP_URL when it's https. */
   VAPID_SUBJECT: optional,
-  /** Razorpay (phase 5). Test keys start rzp_test_. */
-  RAZORPAY_KEY_ID: optional,
-  RAZORPAY_KEY_SECRET: optional,
-  /** Set when you add the webhook in the Razorpay dashboard. */
-  RAZORPAY_WEBHOOK_SECRET: optional,
+  /** Cashfree (phase 5): Dashboard > Developers > API Keys. The secret key also signs its webhooks. */
+  CASHFREE_APP_ID: optional,
+  CASHFREE_SECRET_KEY: optional,
+  /** "production" takes real money; anything else is Cashfree's sandbox. */
+  CASHFREE_ENV: z
+    .string()
+    .optional()
+    .transform((v) => (v === "production" ? ("production" as const) : ("sandbox" as const))),
   /** JSON feed of designs on the Red Thread site (see src/lib/catalogue.ts for the shapes accepted). */
   CATALOGUE_URL: optional,
   /** Sent as "Authorization: Bearer <token>" if the feed needs it. */

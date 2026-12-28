@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card, PageTitle } from "@/components/ui";
 import { glossary, help, type ScreenHelp } from "@/content/help";
+import { comingLater } from "@/lib/coming-later";
 
 const screens: { href: string; help: ScreenHelp }[] = [
   { href: "/", help: help.today },
@@ -36,7 +37,9 @@ const weekly = [
   { what: "Content: which videos brought paid orders? Group new posts into creatives, then plan next week's videos around the winners.", href: "/content" },
   { what: "Comment log: find words people use that your keywords miss.", href: "/comments" },
   { what: "Catalogue and packages: anything new to show, anything to hide?", href: "/catalogue" },
-  { what: "Broadcasts: is there a season or festival worth messaging opted-in people about?", href: "/broadcasts" },
+  ...(comingLater.broadcasts
+    ? []
+    : [{ what: "Broadcasts: is there a season or festival worth messaging opted-in people about?", href: "/broadcasts" }]),
   { what: "Dashboard: check this month's WhatsApp and AI spend.", href: "/dashboard" },
 ];
 

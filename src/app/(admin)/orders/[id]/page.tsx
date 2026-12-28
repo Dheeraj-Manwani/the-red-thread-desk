@@ -14,7 +14,7 @@ import { formatDateTime, formatDay } from "@/lib/format";
 import { deliveryDaysFor, rushFor, trackOf } from "@/lib/fulfilment";
 import { displayName, replyWindowOpen } from "@/lib/inbox";
 import { formUrl, orderLabel, stageLabels, statusMessages } from "@/lib/orders";
-import { razorpayConfigured } from "@/lib/razorpay";
+import { cashfreeConfigured } from "@/lib/cashfree";
 import { getSetting } from "@/lib/settings";
 import { storageMode } from "@/lib/storage";
 
@@ -145,7 +145,7 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
         </nav>
 
         {tab === "quote" && (
-          <QuoteTab order={order} rush={rush} defaultDays={defaultDays} canMessage={canMessage} canCharge={razorpayConfigured()} />
+          <QuoteTab order={order} rush={rush} defaultDays={defaultDays} canMessage={canMessage} canCharge={cashfreeConfigured()} />
         )}
         {tab === "details" && (
           <DetailsTab order={order} track={track} defaultDays={defaultDays} canMessage={canMessage} chatPhotos={chatPhotos} />
@@ -172,7 +172,7 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
                   rows={3}
                   required
                   maxLength={1000}
-                  defaultValue={sp.renewed ? `Here's a new payment link: ${order.razorpayLinkUrl}` : preset}
+                  defaultValue={sp.renewed ? `Here's a new payment link: ${order.paymentLinkUrl}` : preset}
                   className={inputClass}
                 />
                 <button className={buttonClass}>Send on {channelLabel[order.channel]}</button>
@@ -202,7 +202,7 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
           {order.paidAt && <p className="text-neutral-600">Paid {formatDateTime(order.paidAt)}</p>}
           {order.eventDate && <p className="text-neutral-600">Event {formatDay(order.eventDate)}</p>}
           {order.dueAt && <p className="text-neutral-600">Due {formatDay(order.dueAt)}</p>}
-          {order.razorpayPaymentId && <p className="text-xs text-neutral-500">Payment {order.razorpayPaymentId}</p>}
+          {order.paymentId && <p className="text-xs text-neutral-500">Payment {order.paymentId}</p>}
           {order.flowRun && <p className="text-xs text-neutral-500">From flow “{order.flowRun.flow.name}”</p>}
           <p className="text-xs text-neutral-500">
             Came from:{" "}

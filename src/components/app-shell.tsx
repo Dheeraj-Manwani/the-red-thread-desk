@@ -4,10 +4,11 @@ import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
+import { setupScreens } from "@/components/setup-screens";
 import { useIsDark } from "@/components/use-dark";
+import { comingLater } from "@/lib/coming-later";
 import {
   BellRing,
-  BookOpen,
   CalendarDays,
   ChartColumn,
   Clapperboard,
@@ -19,12 +20,10 @@ import {
   Megaphone,
   MessageSquareText,
   Moon,
-  Package,
   Search,
   Send,
   Settings,
   ShoppingBag,
-  Snowflake,
   Sun,
   SquarePlay,
   Users,
@@ -34,12 +33,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-type Item = { href: string; label: string; icon: LucideIcon; keywords?: string };
+/** `hidden` keeps a screen out of the menu; the "Jump to…" search still finds it. */
+type Item = { href: string; label: string; icon: LucideIcon; keywords?: string; hidden?: boolean };
 type Group = { title: string | null; items: Item[] };
 
 /**
  * The whole app, grouped by what you're doing. Daily work comes first and has no heading; the rest is
- * tucked under short headings so the sidebar reads as five small lists instead of nineteen links.
+ * tucked under short headings so the sidebar reads as a few small lists. Setup screens live on Settings
+ * (setup-screens.ts) and parked features are hidden until they're switched on.
  */
 const groups: Group[] = [
   {
@@ -55,11 +56,11 @@ const groups: Group[] = [
   {
     title: "Marketing",
     items: [
-      { href: "/post-kit", label: "Post Kit", icon: Send, keywords: "upload video caption instagram pinterest post everywhere" },
+      { href: "/post-kit", label: "Post Kit", icon: Send, keywords: "upload video caption instagram pinterest tiktok post everywhere" },
       { href: "/content", label: "Content", icon: Clapperboard, keywords: "posts reels what to post" },
       { href: "/youtube", label: "YouTube", icon: SquarePlay, keywords: "shorts comments" },
-      { href: "/broadcasts", label: "Broadcasts", icon: Megaphone, keywords: "send to everyone bulk" },
-      { href: "/sequences", label: "Follow-ups", icon: BellRing, keywords: "sequences nudge reminders" },
+      { href: "/broadcasts", label: "Broadcasts", icon: Megaphone, keywords: "send to everyone bulk", hidden: comingLater.broadcasts },
+      { href: "/sequences", label: "Follow-ups", icon: BellRing, keywords: "sequences nudge reminders", hidden: comingLater.followUps },
     ],
   },
   {
@@ -67,15 +68,7 @@ const groups: Group[] = [
     items: [
       { href: "/triggers", label: "Automations", icon: Zap, keywords: "triggers keywords comment to dm" },
       { href: "/flows", label: "Flows", icon: Workflow, keywords: "builder journey" },
-      { href: "/ice-breakers", label: "Ice breakers", icon: Snowflake, keywords: "starter questions" },
       { href: "/comments", label: "Comment log", icon: MessageSquareText, keywords: "comments history" },
-    ],
-  },
-  {
-    title: "Shop",
-    items: [
-      { href: "/packages", label: "Packages", icon: Package, keywords: "prices products" },
-      { href: "/catalogue", label: "Catalogue", icon: BookOpen, keywords: "designs feed" },
     ],
   },
   {
@@ -92,10 +85,10 @@ const footerItems: Item[] = [
   { href: "/settings", label: "Settings", icon: Settings, keywords: "accounts webhooks tokens notifications" },
 ];
 
-const allItems = [...groups.flatMap((g) => g.items), ...footerItems];
+const allItems: Item[] = [...groups.flatMap((g) => g.items), ...setupScreens, ...footerItems];
 
-/** The four screens you use all day, pinned to the bottom of a phone. Everything else lives under "More". */
-const tabHrefs = ["/", "/inbox", "/contacts", "/orders"];
+/** The screens you use all day, pinned to the bottom of a phone. Everything else lives under "More". */
+const tabHrefs = ["/", "/inbox", "/post-kit", "/contacts", "/orders"];
 
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
@@ -151,7 +144,9 @@ function ThemeToggle({ className = "" }: { className?: string }) {
 /* ---------- nav list (sidebar + mobile sheet) ---------- */
 
 function NavLink({ item, pathname, badge, onNavigate }: { item: Item; pathname: string; badge?: ReactNode; onNavigate?: () => void }) {
-  const active = isActive(pathname, item.href);
+  // On a setup screen, Settings stays lit: that's where you came from.
+  const active =
+    isActive(pathname, item.href) || (item.href === "/settings" && setupScreens.some((s) => isActive(pathname, s.href)));
   const Icon = item.icon;
   return (
     <Link
@@ -175,7 +170,7 @@ function NavList({ pathname, inboxBadge, onNavigate }: { pathname: string; inbox
       {groups.map((g, i) => (
         <div key={g.title ?? i} className="space-y-0.5">
           {g.title && <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-neutral-400 uppercase">{g.title}</p>}
-          {g.items.map((item) => (
+          {g.items.filter((item) => !item.hidden).map((item) => (
             <NavLink key={item.href} item={item} pathname={pathname} badge={inboxBadge} onNavigate={onNavigate} />
           ))}
         </div>
@@ -312,7 +307,7 @@ function SearchButton({ onClick, compact = false }: { onClick: () => void; compa
 /* ---------- shell ---------- */
 
 /**
- * Admin chrome. Desktop: a fixed sidebar with grouped links. Phone: a slim top bar, four pinned tabs and a
+ * Admin chrome. Desktop: a fixed sidebar with grouped links. Phone: a slim top bar, five pinned tabs and a
  * "More" sheet with the full list. `inboxBadge` is the server-rendered unread count, passed in as a slot.
  */
 export function AppShell({ inboxBadge, children }: { inboxBadge: ReactNode; children: ReactNode }) {
@@ -379,7 +374,7 @@ export function AppShell({ inboxBadge, children }: { inboxBadge: ReactNode; chil
       {/* Phone bottom tabs */}
       <nav
         aria-label="Quick navigation"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-neutral-200 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-neutral-200 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         <WithPathname>
           {(pathname) =>

@@ -43,8 +43,8 @@ async function CommentTable({ searchParams }: { searchParams: SearchParams }) {
           <div>
             <h2 className="font-medium text-accent-strong">Failed webhook events</h2>
             <p className="text-xs text-neutral-500">
-              The app tries again by itself after 2 minutes, 10 minutes and 1 hour. After that, use Retry, or Dismiss
-              once you&apos;ve handled it by hand.
+              The app tries again by itself once a day, up to three times. To try sooner, press Retry. Dismiss once
+              you&apos;ve handled it by hand.
             </p>
           </div>
           {failedEvents.map((e) => (

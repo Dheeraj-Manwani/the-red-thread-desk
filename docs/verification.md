@@ -14,12 +14,13 @@ Known problems and risks, including code races to fix: [known-issues.md](known-i
 
 ## Post Kit
 
-- [ ] Run `pnpm db:deploy` (migration `post_kit`).
-- [ ] In Edge, signed in everywhere: "Open all upload pages" opens five tabs after pop-ups are allowed once. Do Facebook's and Pinterest's pages land on the upload form? [Likely]
+- [ ] Run `pnpm db:deploy` (migrations `post_kit`, `post_kit_tiktok` and `post_kit_more_platforms`).
+- [ ] In Edge, signed in everywhere: each "Open …" group button opens all its tabs after pop-ups are allowed once. Do Facebook's and Pinterest's pages land on the upload form? [Likely]
 - [ ] Post a real Reel with its text, paste the link, press "I've posted it": the card says Connected and the Reel shows in its creative on Content. [Likely]
 - [ ] Same for a Facebook Page reel (a "share" link has no post number, so it's recognised by the code in the text). [Likely]
 - [ ] Same for a Short: Connected at once, no YouTube quota used; after Refresh there's no second copy of it on Content.
 - [ ] Send the Pinterest code on WhatsApp from another phone: the Pinterest card says 1 person.
+- [ ] Upload pages and steps for the newer platforms are from memory or third-party guides: try each once and fix what's wrong (Snapchat web, Moj, ShareChat and Arattai especially). [Guessing]
 - [ ] With `ANTHROPIC_API_KEY` set: AI texts keep to the facts you gave, include the code, and the cost shows on Dashboard.
 - [ ] In production: a video over 20 MB uploads straight to Blob, plays on the kit page and downloads.
 
@@ -60,7 +61,7 @@ Known problems and risks, including code races to fix: [known-issues.md](known-i
 
 - [ ] Every DM in and out shows in `/inbox/[id]`: the person, Bot, You (inbox), You (app).
 - [ ] Our own API sends come back as echoes and are **not** shown twice (deduped by `mid`, 3 s head start). [Likely]
-- [ ] Messenger echoes arrive once `message_echoes` is subscribed (Facebook card in Settings). Instagram sends echoes on `messages`. [Likely]
+- [ ] Messenger echoes arrive once `message_echoes` is subscribed (Settings > Facebook > Details). Instagram sends echoes on `messages`. [Likely]
 - [ ] Replying by hand in the Instagram / Messenger app pauses the bot for 24 h (echo with an unknown `mid`). [Likely]
 - [ ] "human" / "agent" / "baat karni hai" etc. → ack message, bot paused, "wants you" badge, urgent push.
 - [ ] While paused: comments are logged with skip reason `handoff` (no DM), and DMs only notify.
@@ -77,8 +78,8 @@ Known problems and risks, including code races to fix: [known-issues.md](known-i
 - [ ] **Catalogue feed format is a guess.** Point `CATALOGUE_URL` at the Red Thread site's designs JSON; `src/lib/catalogue.ts` lists the field names it accepts. [Guessing] Sync from `/catalogue`, then the daily cron.
 - [ ] Design carousel (generic template) renders on Instagram and Messenger with Preview and Buy; Buy arrives as a postback. [Likely]
 - [ ] Carousel images load (Meta fetches `image_url`; it must be public https).
-- [ ] Razorpay test keys (`rzp_test_`): a flow's Payment link step creates an order and a link; the link opens and pays in test mode.
-- [ ] Webhook at `/api/webhooks/razorpay` with `payment_link.paid / expired / cancelled`; signature check passes; a retry with the same `x-razorpay-event-id` is ignored.
+- [ ] Cashfree test keys (`CASHFREE_ENV="sandbox"`): a flow's Payment link step creates an order and a link; the link opens and pays in test mode.
+- [ ] Webhook at `/api/webhooks/cashfree`: the signature check passes on a real delivery, the body is JSON, and a repeat delivery is ignored.
 - [ ] Paid → order Paid, urgent push, the flow continues on "paid" (detail questions fill the order); outside 24 h the thank-you is skipped.
 - [ ] Inbox "Send payment link" (package or custom amount) and order page "New link" / "Mark paid".
 - [ ] Orders board: drag between stages sticks after refresh; list view; days-to-event.
@@ -97,7 +98,7 @@ Known problems and risks, including code races to fix: [known-issues.md](known-i
 - [ ] DM keyword automations on IG, Messenger and WhatsApp; catch-all (no keyword, no intent) is refused on save.
 - [ ] Opt-in flow step sets consent; STOP clears it; broadcasts go only to opted-in WhatsApp contacts.
 - [ ] Template submit → PENDING → APPROVED by webhook; "Sync from WhatsApp" matches Meta.
-- [ ] Broadcast review shows count × rate × 1.18; send-now runs right away, the every-minute cron continues; delivered/read/failed update from statuses. Rates in `.env` are estimates [Likely]: check Meta's India rate card.
+- [ ] Broadcast review shows count × rate × 1.18; send-now runs right away, the every-minute cron continues (parked: no cron until broadcasts are brought back); delivered/read/failed update from statuses. Rates in `.env` are estimates [Likely]: check Meta's India rate card.
 - [ ] AI intent: set `ANTHROPIC_API_KEY`; Hinglish samples ("kitne ka hai", "designs dikhao", "mera invite kab milega", "kisi se baat karni hai") land on the right intent; cost logs in Settings; the cap stops calls.
 - [ ] Dashboard today/7-day numbers, handoffs, closing windows, top posts, spend; Stats funnel and revenue by channel.
 
@@ -111,13 +112,13 @@ Known problems and risks, including code races to fix: [known-issues.md](known-i
 - [ ] Stop the database for a moment, send a webhook, start it again: the event shows on `/comments` as failed, then goes through on its own (2 min) or with Retry. Dismiss hides it.
 - [ ] "Travel agent" in a message doesn't hand off; "agent please" and "kisi se baat karni hai" do.
 - [ ] Reply to a story with only an emoji: logged in the inbox, no automation, no notification.
-- [ ] Cron: `/api/cron/webhooks` runs every 5 minutes on the hosting plan (see known issue #32).
+- [ ] Cron: `/api/cron/webhooks` runs once a day on the free plan (see known issue #32).
 
 ## Phase 12: Custom orders (quote → details → proofs → delivery)
 
 - [ ] Run `pnpm db:deploy`. Create a Vercel Blob store, connect it, set `BLOB_READ_WRITE_TOKEN`, redeploy. Settings → Custom orders says "Vercel Blob"; set the delivery time.
 - [ ] From a tester's chat: Custom quote… with an event date about a week away. The order opens on Quote with a Rush warning, and Today shows it under "Rush quotes".
-- [ ] Send payment link, pay with Razorpay test mode: the thank-you with the details form link arrives in the chat.
+- [ ] Send payment link, pay with Cashfree test mode: the thank-you with the details form link arrives in the chat.
 - [ ] Open the form on a phone, add 2–3 phone photos (they shrink before upload), send. The order shows the photos, due date = today + delivery time (Sundays skipped), and Today has "Details are in".
 - [ ] Upload a proof video (over 4.5 MB, to check direct upload) and send it. The tester opens `/p/…`, the video plays, Ask for changes with a note: push + task on Today; the order shows the note.
 - [ ] Send v2, the tester approves it. Delivery tab: upload the final file, Send and mark delivered. On WhatsApp the video arrives as a video (under 16 MB) or a document (bigger).

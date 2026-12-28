@@ -35,8 +35,9 @@ import {
   type VariableSource,
 } from "@/lib/broadcasts";
 import { syncCatalogue } from "@/lib/catalogue";
+import { comingLater } from "@/lib/coming-later";
 import { afterPaid, setPersonEventDate } from "@/lib/fulfilment";
-import { attachPaymentLink, createOrderWithLink, orderLabel } from "@/lib/orders";
+import { attachPaymentLink, createOrderWithLink, orderLabel, withTypedPhone } from "@/lib/orders";
 import { emptyGraph, validateGraph, type FlowGraph } from "@/lib/flows/graph";
 import { lines, list } from "@/lib/matching";
 
@@ -461,7 +462,7 @@ export async function sendOrderMessage(form: FormData) {
   redirect(`/orders/${id}?sent=1`);
 }
 
-/** For payments taken outside Razorpay (UPI to your number, cash). */
+/** For payments taken outside Cashfree (UPI to your number, cash). */
 export async function markOrderPaid(form: FormData) {
   await requireAdmin();
   const id = String(form.get("id"));
@@ -497,11 +498,11 @@ export async function sendPaymentLink(form: FormData) {
       amountInr: z.coerce.number().int().min(1, "Amount must be at least ₹1").parse(form.get("amountInr")),
     };
   }
-  const order = await createOrderWithLink({ contact, ...choice });
+  const order = await createOrderWithLink({ contact: await withTypedPhone(contact, form.get("phone")), ...choice });
   const client = await getClient(contact.channel);
   await client.sendMessage(
     contact.dmId ?? contact.externalId,
-    `Here's your secure payment link for ${order.title} (₹${order.amountInr.toLocaleString("en-IN")}):\n\n${order.razorpayLinkUrl}\n\nOrder ${orderLabel(order)}`,
+    `Here's your secure payment link for ${order.title} (₹${order.amountInr.toLocaleString("en-IN")}):\n\n${order.paymentLinkUrl}\n\nOrder ${orderLabel(order)}`,
     undefined,
     "ADMIN",
   );
@@ -514,7 +515,7 @@ export async function renewPaymentLink(form: FormData) {
   const id = String(form.get("id"));
   const order = await db.order.findUniqueOrThrow({ where: { id }, include: { contact: true } });
   if (order.paymentStatus === "PAID") throw new Error("This order is already paid.");
-  await attachPaymentLink(order, order.contact);
+  await attachPaymentLink(order, await withTypedPhone(order.contact, form.get("phone")));
   redirect(`/orders/${id}?tab=quote&renewed=1`);
 }
 
@@ -591,6 +592,7 @@ export async function createBroadcast(form: FormData) {
 /** Confirms a reviewed draft: schedules it, or sends now when no time was set. */
 export async function confirmBroadcast(form: FormData) {
   await requireAdmin();
+  if (comingLater.broadcasts) redirect("/broadcasts");
   const id = String(form.get("id"));
   const b = await db.broadcast.findUniqueOrThrow({ where: { id } });
   if (b.status !== "DRAFT") redirect("/broadcasts");
@@ -882,6 +884,7 @@ export async function completeTask(form: FormData) {
 export async function toggleSequence(id: string) {
   await requireAdmin();
   const seq = await db.sequence.findUniqueOrThrow({ where: { id } });
+  if (comingLater.followUps && !seq.active) redirect("/sequences");
   await db.sequence.update({ where: { id }, data: { active: !seq.active } });
   redirect("/sequences");
 }

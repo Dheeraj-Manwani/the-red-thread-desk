@@ -4,18 +4,18 @@ export const conversation: ScreenHelp = {
   id: "conversation",
   title: "Conversation",
   whatThisIs:
-    "One person's full chat, with everything the app knows about them on the side: channel, tags, answers they gave in flows, their orders, and whether they agreed to WhatsApp offers.",
+    "One person's full chat. The reply box and your selling actions sit under the chat; what the app knows about them is on the side (below on a phone). Tap a heading such as Tags or Journey to open it.",
   whyItMatters:
     "This is where you close sales: answer questions, send a payment link with the right amount, and note what they want, all in one place without switching apps.",
   whatToDo: [
     "Read the chat and the “Answers” panel (names, dates and choices they already gave) so you don't ask twice.",
-    "Type your reply and press Send. Sending pauses the bot for this person for 24 hours so it doesn't talk over you. To pause it before you reply (say, while you check something), press “Take over (24 h)”.",
-    "When they're ready to buy, pick a package or enter a custom amount and press “Send payment link”. An order is created and moves to Paid by itself when Razorpay confirms the payment.",
-    "Add tags (for example “wedding-feb” or “custom”) so you can find and message similar people later.",
-    "If they said in chat that they want offers on WhatsApp, press “They agreed in chat: opt in”. Only opted-in people get broadcasts.",
-    "When you're done, press “Hand back to bot” so automations work for them again.",
-    "Check the Lead card: Hot, Warm, Cold, Customer or Lost, and why. Snooze them if you'll get back later, mark them lost (with a reason) if it's a no, or stop their follow-ups.",
-    "Check “Journey” to see which post, code or ad brought them. If the same person also wrote to you on another channel and the app didn't join them (different or no phone number), pick their other chat under “Same person as…”.",
+    "Type your reply and press Send. Sending pauses the bot for this person for 24 hours so it doesn't talk over you. To pause it before you reply (say, while you check something), press “Take over (24 h)” at the top.",
+    "When they're ready to buy, open “Send a payment link” under the reply box, pick a package or enter a custom amount and press the button. An order is created and moves to Paid by itself when Cashfree confirms the payment. Cashfree needs their mobile number: if the app doesn’t know it, type it next to the button. For work you need to price first, open “Make a custom quote”.",
+    "Open “Tags” to add some (for example “wedding-feb” or “custom”) so you can find and message similar people later.",
+    "If they said in chat that they want offers on WhatsApp, open “About them” and press “They agreed in chat: opt in”. Only opted-in people get broadcasts.",
+    "When you're done, press “Hand back to bot” at the top so automations work for them again.",
+    "Check the Lead card: Hot, Warm, Cold, Customer or Lost, and why. Under the reply box, snooze them if you'll get back later, or mark them lost (with a reason) if it's a no. Follow-ups are stopped from the Lead card.",
+    "Open “Journey” to see which post, code or ad brought them. If the same person also wrote to you on another channel and the app didn't join them (different or no phone number), pick their other chat under “Same person as…”.",
   ],
   whenToCome: "Whenever someone in the Inbox needs you.",
   terms: [
@@ -31,7 +31,7 @@ export const conversation: ScreenHelp = {
     {
       term: "Payment link",
       meaning:
-        "A Razorpay link for a set amount. The customer pays by UPI, card or netbanking; the app hears about it and marks the order paid.",
+        "A Cashfree link for a set amount. The customer pays by UPI, card or netbanking; the app hears about it and marks the order paid.",
     },
     {
       term: "Tag",

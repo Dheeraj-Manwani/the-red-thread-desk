@@ -6,7 +6,7 @@ import { help } from "@/content/help";
 import { aiConfigured, captionCostUsd } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
-import { PLATFORMS } from "@/lib/post-platforms";
+import { DEFAULT_PLATFORMS, PLATFORMS } from "@/lib/post-platforms";
 import { storageMode } from "@/lib/storage";
 import { NewKitForm } from "./new-kit-form";
 
@@ -21,7 +21,7 @@ async function Kits() {
     <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
       <Card className="space-y-4">
         <h2 className="font-medium">New video to post</h2>
-        <NewKitForm storage={storageMode()} aiCost={aiConfigured() ? `US$${captionCostUsd().toFixed(2)}` : null} />
+        <NewKitForm storage={storageMode()} aiCost={aiConfigured() ? `US$${captionCostUsd(DEFAULT_PLATFORMS.length).toFixed(2)}` : null} />
       </Card>
       <Card className="space-y-3">
         <h2 className="font-medium">Your kits</h2>
@@ -42,7 +42,13 @@ async function Kits() {
                 <p className="text-xs text-neutral-500">
                   {formatDateTime(k.createdAt)}
                   {posted > 0 && posted < k.posts.length && (
-                    <> · Left: {k.posts.filter((p) => !p.postedAt).map((p) => PLATFORMS[p.platform].label).join(", ")}</>
+                    <>
+                      {" "}
+                      · Left:{" "}
+                      {k.posts.length - posted > 4
+                        ? `${k.posts.length - posted} platforms`
+                        : k.posts.filter((p) => !p.postedAt).map((p) => PLATFORMS[p.platform].label).join(", ")}
+                    </>
                   )}
                 </p>
               </li>

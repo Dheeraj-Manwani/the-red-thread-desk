@@ -4,9 +4,7 @@
   "regions": ["sin1"],
   "crons": [
     { "path": "/api/cron/catalogue", "schedule": "0 22 * * *" },
-    { "path": "/api/cron/broadcasts", "schedule": "* * * * *" },
-    { "path": "/api/cron/webhooks", "schedule": "*/5 * * * *" },
-    { "path": "/api/cron/followups", "schedule": "* * * * *" },
+    { "path": "/api/cron/webhooks", "schedule": "0 4 * * *" },
     { "path": "/api/cron/digest", "schedule": "30 3 * * *" }
   ]
 }

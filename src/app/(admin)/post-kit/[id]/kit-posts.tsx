@@ -3,9 +3,10 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { kitPostAction, type KitFormState } from "@/app/post-kit-actions";
+import { PlatformIcon, platformGridClass, platformShortName, platformTileClass } from "@/components/platform-icon";
 import { Badge, buttonClass, Card, inputClass, secondaryButtonClass } from "@/components/ui";
 import type { PostPlatform } from "@/generated/prisma/client";
-import { hasCode, PLATFORMS } from "@/lib/post-platforms";
+import { hasCode, PLATFORM_GROUPS, PLATFORMS } from "@/lib/post-platforms";
 
 export type KitPostView = {
   id: string;
@@ -19,7 +20,7 @@ export type KitPostView = {
   url: string | null;
   /** Connected to the platform's own post, so its comments count too. */
   linked: boolean;
-  /** For Pinterest's link box. */
+  /** For platforms with a link box. */
   link: string | null;
   people: number;
   paid: number;
@@ -50,29 +51,39 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-/** Opens every upload page still to do. Browsers allow one tab per click until you allow pop-ups for the app. */
+/**
+ * Opens the upload pages still to do, one group at a time so it isn't twenty tabs at once. Browsers allow one tab per
+ * click until you allow pop-ups for the app.
+ */
 export function OpenAll({ platforms }: { platforms: PostPlatform[] }) {
   const [blocked, setBlocked] = useState(0);
-  if (platforms.length === 0) return null;
+  const open = (urls: string[]) => {
+    let failed = 0;
+    for (const url of urls) {
+      // Not "noopener": that always returns null, and we couldn't tell a blocked tab from an open one.
+      const tab = window.open(url, "_blank");
+      if (tab) tab.opener = null;
+      else failed++;
+    }
+    setBlocked(failed);
+  };
+  const groups = Object.entries(PLATFORM_GROUPS).flatMap(([group, title]) => {
+    // WhatsApp Status and Channel share a page: open it once.
+    const urls = [...new Set(platforms.filter((p) => PLATFORMS[p].group === group).flatMap((p) => PLATFORMS[p].uploadUrl ?? []))];
+    return urls.length ? [{ group, title, urls }] : [];
+  });
+  const phoneOnly = platforms.filter((p) => !PLATFORMS[p].uploadUrl).map((p) => PLATFORMS[p].label);
   return (
     <div className="space-y-2">
-      <button
-        type="button"
-        className={`${buttonClass} gap-2`}
-        onClick={() => {
-          let failed = 0;
-          for (const p of platforms) {
-            // Not "noopener": that always returns null, and we couldn't tell a blocked tab from an open one.
-            const tab = window.open(PLATFORMS[p].uploadUrl, "_blank");
-            if (tab) tab.opener = null;
-            else failed++;
-          }
-          setBlocked(failed);
-        }}
-      >
-        <ExternalLink className="h-4 w-4" />
-        {platforms.length === 1 ? "Open the upload page" : `Open all ${platforms.length} upload pages`}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        {groups.map(({ group, title, urls }, i) => (
+          <button key={group} type="button" className={`${i === 0 ? buttonClass : secondaryButtonClass} gap-2`} onClick={() => open(urls)}>
+            <ExternalLink className="h-4 w-4" />
+            Open {title.toLowerCase()} ({urls.length})
+          </button>
+        ))}
+      </div>
+      {phoneOnly.length > 0 && <p className="text-xs text-neutral-500">Post from your phone: {phoneOnly.join(", ")}.</p>}
       {blocked > 0 && (
         <p role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           Your browser blocked {blocked} {blocked === 1 ? "tab" : "tabs"}. Click the pop-up icon at the end of the address
@@ -89,7 +100,8 @@ function PostedCard({ post }: { post: KitPostView }) {
   return (
     <Card className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="font-medium">{info.label}</h2>
+        <PlatformIcon platform={post.platform} />
+        <h3 className="font-medium">{info.label}</h3>
         <Badge tone="amber">{post.code}</Badge>
         <Badge tone="green">Posted {post.postedAt}</Badge>
       </div>
@@ -139,18 +151,30 @@ function DraftCard({ post, ai, note }: { post: KitPostView; ai: boolean; note?: 
       <form action={action} className="space-y-4">
         <input type="hidden" name="id" value={post.id} />
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-medium">{info.label}</h2>
+          <PlatformIcon platform={post.platform} />
+          <h3 className="font-medium">{info.label}</h3>
           <Badge tone="amber">{post.code}</Badge>
-          <a href={info.uploadUrl} target="_blank" rel="noreferrer" className={`${secondaryButtonClass} ml-auto gap-1.5 py-1 text-xs`}>
-            <ExternalLink className="h-3.5 w-3.5" /> Open upload page
-          </a>
+          {info.uploadUrl ? (
+            <a href={info.uploadUrl} target="_blank" rel="noreferrer" className={`${secondaryButtonClass} ml-auto gap-1.5 py-1 text-xs`}>
+              <ExternalLink className="h-3.5 w-3.5" /> Open upload page
+            </a>
+          ) : (
+            <span className="ml-auto text-xs text-neutral-500">Phone app</span>
+          )}
         </div>
         <ol className="list-decimal space-y-1 pl-5 text-xs text-neutral-600">
           {info.steps.map((s) => (
             <li key={s}>{s}</li>
           ))}
         </ol>
-        {note && <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{note}</p>}
+        {[info.warning, note].map(
+          (text) =>
+            text && (
+              <p key={text} className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                {text}
+              </p>
+            ),
+        )}
 
         {info.titleMax > 0 && (
           <div className="space-y-1">
@@ -181,7 +205,7 @@ function DraftCard({ post, ai, note }: { post: KitPostView; ai: boolean; note?: 
             id={`caption-${post.id}`}
             name="caption"
             value={caption}
-            rows={post.platform === "WHATSAPP_STATUS" ? 4 : 8}
+            rows={info.captionMax <= 700 ? 5 : 8}
             maxLength={info.captionMax}
             onChange={(e) => setFields({ ...fields, caption: e.target.value })}
             className={inputClass}
@@ -195,9 +219,9 @@ function DraftCard({ post, ai, note }: { post: KitPostView; ai: boolean; note?: 
             </span>
           </p>
         </div>
-        {post.platform === "PINTEREST" && post.link && (
+        {info.linkBox && post.link && (
           <div className="flex items-center gap-2">
-            <input readOnly value={post.link} aria-label="Link for the Pin" className={`${inputClass} py-1 font-mono text-xs`} />
+            <input readOnly value={post.link} aria-label="Link to add to the post" className={`${inputClass} py-1 font-mono text-xs`} />
             <CopyButton text={post.link} label="Copy link" />
           </div>
         )}
@@ -257,11 +281,114 @@ function DraftCard({ post, ai, note }: { post: KitPostView; ai: boolean; note?: 
   );
 }
 
+/** The platform to do after this one: the next one not posted, going round to the start. */
+function nextLeft(posts: KitPostView[], id: string) {
+  const at = posts.findIndex((p) => p.id === id);
+  return [...posts.slice(at + 1), ...posts.slice(0, at)].find((p) => !p.postedAt);
+}
+
+/**
+ * Every platform in the kit as an icon, and one panel for the one you're on. All the panels stay mounted, so text you
+ * haven't saved is still there when you come back to a platform.
+ */
 export function KitPosts({ posts, ai, notes }: { posts: KitPostView[]; ai: boolean; notes: Partial<Record<PostPlatform, string>> }) {
+  const first = posts.find((p) => !p.postedAt) ?? posts[0];
+  const [selection, setSelection] = useState({ id: first?.id, posted: Boolean(first?.postedAt), justPosted: "" });
+  const panel = useRef<HTMLDivElement>(null);
+  const current = posts.find((p) => p.id === selection.id) ?? first;
+
+  // Once the open platform is marked posted, move on to the next one.
+  if (current && Boolean(current.postedAt) !== selection.posted) {
+    const next = current.postedAt ? nextLeft(posts, current.id) : undefined;
+    setSelection({
+      id: (next ?? current).id,
+      posted: next ? false : Boolean(current.postedAt),
+      justPosted: current.postedAt ? PLATFORMS[current.platform].label : "",
+    });
+  }
+
+  useEffect(() => {
+    if (selection.justPosted) panel.current?.scrollIntoView({ block: "nearest" });
+  }, [selection.justPosted, selection.id]);
+
+  if (!current) return null;
+  const done = posts.filter((p) => p.postedAt);
+
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
-      {posts.map((p) =>
-        p.postedAt ? <PostedCard key={p.id} post={p} /> : <DraftCard key={p.id} post={p} ai={ai} note={notes[p.platform]} />,
+    <div className="space-y-4">
+      <Card className="space-y-4">
+        <div className="space-y-2">
+          <p className="flex justify-between gap-2 text-sm">
+            <span className="font-medium">Pick where to post</span>
+            <span className="text-neutral-500 tabular-nums">
+              {done.length} of {posts.length} posted
+            </span>
+          </p>
+          <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100" aria-hidden>
+            <div className="h-full bg-green-600 transition-[width]" style={{ width: `${(done.length / posts.length) * 100}%` }} />
+          </div>
+        </div>
+        {Object.entries(PLATFORM_GROUPS).map(([group, title]) => {
+          const inGroup = posts.filter((p) => PLATFORMS[p.platform].group === group);
+          if (inGroup.length === 0) return null;
+          return (
+            <section key={group} className="space-y-1">
+              <h2 className="text-xs text-neutral-500">{title}</h2>
+              <div className={platformGridClass}>
+                {inGroup.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={p.id === current.id}
+                    aria-label={`${PLATFORMS[p.platform].label}, ${p.postedAt ? "posted" : "not posted"}`}
+                    className={`${platformTileClass} ${p.id === current.id ? "border-red-600 bg-neutral-100" : "border-transparent"}`}
+                    onClick={() => {
+                      setSelection({ id: p.id, posted: Boolean(p.postedAt), justPosted: "" });
+                      // On a phone the panel is below the icons.
+                      panel.current?.scrollIntoView({ block: "nearest" });
+                    }}
+                  >
+                    <PlatformIcon platform={p.platform} />
+                    {p.postedAt && (
+                      <span className="absolute top-1 left-1/2 ml-2 rounded-full border border-green-200 bg-green-50 p-0.5 text-green-800" aria-hidden>
+                        <Check className="h-3 w-3" />
+                      </span>
+                    )}
+                    <span>{platformShortName(p.platform)}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </Card>
+
+      <div ref={panel} className="scroll-mt-20 space-y-2">
+        <p role="status" className="text-sm text-green-700 empty:hidden">
+          {selection.justPosted && `${selection.justPosted} is marked as posted.`}
+        </p>
+        {posts.map((p) => (
+          <div key={p.id} hidden={p.id !== current.id}>
+            {p.postedAt ? <PostedCard post={p} /> : <DraftCard post={p} ai={ai} note={notes[p.platform]} />}
+          </div>
+        ))}
+      </div>
+
+      {done.length > 0 && (
+        <Card className="space-y-2">
+          <h2 className="text-sm font-medium">Results so far</h2>
+          <ul className="divide-y divide-neutral-100 text-sm">
+            {done.map((p) => (
+              <li key={p.id} className="flex items-center gap-2 py-2">
+                <PlatformIcon platform={p.platform} className="scale-75" />
+                <span className="min-w-0 flex-1">{PLATFORMS[p.platform].label}</span>
+                <span className="text-right text-neutral-600 tabular-nums">
+                  {p.people} {p.people === 1 ? "person" : "people"} · {p.paid} paid
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
     </div>
   );

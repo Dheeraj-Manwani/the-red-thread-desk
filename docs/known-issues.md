@@ -1,6 +1,6 @@
 # Known issues
 
-Problems and risks found while building phases 1–6. None of this has been verified against Meta, Razorpay or a real
+Problems and risks found while building phases 1–6. None of this has been verified against Meta, Cashfree or a real
 device yet; [verification.md](verification.md) is the test checklist.
 
 Tags: **[Certain]** confirmed (docs or code), **[Likely]** probably true, **[Guessing]** unknown until tested.
@@ -23,7 +23,7 @@ Tags: **[Certain]** confirmed (docs or code), **[Likely]** probably true, **[Gue
 | 7 | ~~**Once-per-person races**~~ **Fixed.** Comments from one person on one post are handled one at a time (lock per channel + post + person), so the second sees the first DM. Story and DM keyword automations lock per automation + person, and an open session from the last 10 minutes counts as started. Tested on Postgres: 6 parallel workers made 6 rows without the lock, 1 with it. | Certain | `src/lib/engine/comments.ts`, `src/lib/engine/story.ts` |
 | 8 | **AI cap can overshoot a little:** the month's spend is checked before each call, so concurrent calls can go slightly past the cap. | Certain | `src/lib/ai.ts` |
 | 9 | **Manual-reply detection is timing-based.** An echo whose message ID we haven't logged counts as you typing in the app and pauses the bot for 24 h. The bot's own sends get a 3-second head start. If a log write is slower, the bot pauses itself for that person. | Likely | `src/lib/engine/messages.ts` (`handleEcho`) |
-| 10 | ~~**Failed webhook events are never retried**~~ **Fixed.** A failed event retries by itself after 2 min, 10 min and 1 h (cron every 5 minutes, `/api/cron/webhooks`), then waits for **Retry** or **Dismiss** on `/comments`. Events whose function died mid-way (still RECEIVED after 10 minutes) are picked up as failed. A comment row left without any outcome by a crashed try is reused on retry. If a retry finds the comment or message already saved ("duplicate"), it stays failed with a note to check the conversation, because the person may already have got part of the reply. | Certain | `src/lib/engine/process.ts`, `src/app/comments/page.tsx` |
+| 10 | ~~**Failed webhook events are never retried**~~ **Fixed.** A failed event retries by itself up to three times (due after 2 min, 10 min and 1 h, but run by `/api/cron/webhooks`, which is once a day on the free plan), then waits for **Retry** or **Dismiss** on `/comments`. Events whose function died mid-way (still RECEIVED after 10 minutes) are picked up as failed. A comment row left without any outcome by a crashed try is reused on retry. If a retry finds the comment or message already saved ("duplicate"), it stays failed with a note to check the conversation, because the person may already have got part of the reply. | Certain | `src/lib/engine/process.ts`, `src/app/comments/page.tsx` |
 | 11 | ~~**Handoff words match anywhere**~~ **Fixed.** Phrases ("talk to a human", "real person", "baat karni hai", "call me") count anywhere; a lone word ("human", "agent", "insaan") only when the whole message is a short request ("agent please", "I want to talk to an agent"). "My travel agent will pay" no longer hands off. 21 test sentences pass. | Certain | `wantsPerson` in `src/lib/matching.ts` |
 | 12 | ~~**Catch-all story automations**~~ **Fixed.** Emoji-only story replies (reactions) no longer run story automations; they stay in the inbox without a notification. The story automation form warns that an automation without keywords answers every text reply. | Certain | `src/lib/engine/story.ts`, `src/app/triggers/trigger-form.tsx` |
 
@@ -39,7 +39,7 @@ Tags: **[Certain]** confirmed (docs or code), **[Likely]** probably true, **[Gue
 | 18 | **Generic templates (carousels)** work on Instagram (graph.facebook.com, system-user token). | Likely | Design step skips when no designs; no other fallback. |
 | 19 | WhatsApp **Coexistence echoes** arrive on `smb_message_echoes`; **ice breakers** (conversational prompts) arrive as the prompt's text. | Likely | n/a |
 | 20 | **Catalogue feed format** of the Red Thread site. | Guessing | The sync accepts many common field names (top of `src/lib/catalogue.ts`). Needs the real URL. |
-| 21 | Razorpay `payment_link.*` webhook payload shape matches what the handler reads. | Likely | Order found by link ID, then by `reference_id`. |
+| 21 | Cashfree payment link webhook matches the docs: JSON body (one docs page says form data), signature over timestamp + body with no dot between (another says with one). | Likely | Order found by link ID. A wrong signature format shows as 401 in Cashfree's webhook logs. |
 
 ## Limits of the design (by choice, for now)
 
@@ -51,11 +51,11 @@ Tags: **[Certain]** confirmed (docs or code), **[Likely]** probably true, **[Gue
 | 25 | **WhatsApp rates** in `.env` (₹0.86 marketing, ₹0.115 utility, before 18% GST) are the plan's estimates, not Meta's rate card. The broadcast preview is an upper bound: utility messages inside an open window are free. Spend this month is estimated from broadcasts only. | Likely |
 | 26 | **AI model** defaults to `claude-opus-5-5` at low effort (about ₹0.15 per message). `AI_MODEL=claude-haiku-5-5` is much cheaper; untested which classifies Hinglish better. | Likely |
 | 27 | **Push notifications** need HTTPS and a VAPID subject (an https `APP_URL` or `VAPID_SUBJECT`). On iPhone they only work from the installed app (iOS 16.4+). | Certain |
-| 28 | **Cloudflared tunnel URL changes** on every restart: update `APP_URL` and every webhook callback in Meta and Razorpay each time. | Certain |
+| 28 | **Cloudflared tunnel URL changes** on every restart: update `APP_URL` and every webhook callback in Meta and Cashfree each time. | Certain |
 | 29 | **Prisma CLI's `latest` npm tag is a pre-release** (8.0.0-rc). The CLI is pinned to 7.10.1 to match the client; don't run `pnpm up prisma --latest`. | Certain |
 | 30 | **Neon free tier scales to zero**, so the first webhook after an idle spell is slower. Meta tolerates it, but watch for timeouts. | Likely |
 | 31 | Instagram **link-preview crawlers** are filtered from click counts by user agent; a crawler with an unknown UA would still count. | Likely |
-| 32 | **Vercel Hobby runs cron jobs at most once a day.** The broadcast and follow-up crons (every minute) and the webhook retry cron (every 5 minutes) need the Pro plan, or an outside scheduler calling the routes with `Authorization: Bearer $CRON_SECRET`. The 9 am digest is daily and fits Hobby. Retry and Dismiss on `/comments` work either way. | Likely |
+| 32 | **Vercel Hobby runs cron jobs at most once a day**, so `vercel.json` only has daily jobs. Automatic webhook retries are up to a day apart (Retry on `/comments` is immediate). Follow-ups and broadcasts are parked (`src/lib/coming-later.ts`) and unscheduled: bringing them back needs their every-minute jobs again, so Pro or an outside scheduler calling the routes with `Authorization: Bearer $CRON_SECRET`. | Certain |
 | 33 | **Attribution is "latest touch in 60 days".** An order is credited to the most recent comment, code or ad from that person in the 60 days before it (else their first touch). People who message directly, without a comment, code or ad, aren't credited to any post. Ready-made template sales on the Red Thread site aren't counted (roadmap open question 7). | Certain |
 | 34 | **Click-to-WhatsApp ad fields** (`referral.source_type`, `source_id`, `headline`) and Messenger / Instagram `referral` (`ad_id`, `ref`, `source`) are read as Meta documents them, but not seen live yet. | Likely |
 | 35 | **Codes match whole words**: "IG7" in a message counts, "IG70" doesn't count as IG7. Everyday words are refused as custom codes, but a code that's also a real word someone types (e.g. a name) would be recorded as a touch. | Certain |

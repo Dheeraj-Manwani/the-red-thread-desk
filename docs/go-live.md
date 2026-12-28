@@ -7,15 +7,15 @@ you in a session. Values go in Vercel, never in the code.
 
 - [ ] **You:** make the GitHub repository private (it's public now): repository > Settings > General > Danger Zone >
       Change visibility.
-- [ ] **You:** Vercel > upgrade the team to **Pro** ($20 a month when this was written). On the free Hobby plan the
-      deploy is refused, because `vercel.json` has jobs that run every minute (broadcasts, follow-ups) and every 5
-      minutes (webhook retries). Hobby allows once a day.
+- Vercel's free **Hobby** plan is enough to set up and test: every scheduled job in `vercel.json` runs once a day,
+  which is all it allows. Vercel means Hobby for non-commercial use, so plan to move to **Pro** when real customers
+  use the app. Follow-ups and broadcasts are parked (`src/lib/coming-later.ts`) and have no scheduled job.
 - [ ] **You:** Vercel > Add New > Project: connect GitHub and give Vercel access to `the-red-thread-desk`. Stop before
       pressing Deploy.
 
 ## 2. Code and project
 
-- [ ] **Claude:** commit and push everything.
+- [ ] **Claude:** commit and push whatever is new.
 - [ ] **Claude:** create the Vercel project from the repository, without deploying yet.
 
 ## 3. Database
@@ -36,7 +36,7 @@ The tables are created by the first release (`scripts/vercel-build.mjs`), and up
 - [ ] `CRON_SECRET`: any long random text (letters and numbers). Vercel sends it with each scheduled job.
 
 Later, when you set up each service (the steps are in the [README](../README.md)): `FACEBOOK_*`, `WHATSAPP_*`,
-`GOOGLE_*`, `RAZORPAY_*`, `ANTHROPIC_API_KEY`, `BLOB_READ_WRITE_TOKEN`. Changing a key needs a redeploy to take effect.
+`GOOGLE_*`, `CASHFREE_*`, `ANTHROPIC_API_KEY`, `BLOB_READ_WRITE_TOKEN`. Changing a key needs a redeploy to take effect.
 
 ## 5. Deploy and check
 
@@ -49,7 +49,7 @@ Later, when you set up each service (the steps are in the [README](../README.md)
 - [ ] **You:** Meta app > Use cases > Instagram API > API setup with Unified login > Configure webhooks. Callback
       `https://<live address>/api/webhooks/instagram`, verify token = your `INSTAGRAM_VERIFY_TOKEN`, fields `comments`,
       `messages`, `messaging_postbacks`.
-- [ ] **You:** in the live app, Settings > Instagram > Subscribe to webhooks.
+- [ ] **You:** in the live app, Settings > Instagram > Details > Subscribe to webhooks.
 - [ ] **You:** comment from an account that's a **tester** on the Meta app; it should show in Comment log. Then work
       through [verification.md](verification.md).
 

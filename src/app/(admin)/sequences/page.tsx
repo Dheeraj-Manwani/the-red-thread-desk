@@ -2,8 +2,10 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { toggleSequence } from "@/app/actions";
+import { ComingLater } from "@/components/coming-later";
 import { Badge, buttonClass, Card, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
+import { comingLater } from "@/lib/coming-later";
 import { db } from "@/lib/db";
 import { daysAgo } from "@/lib/format";
 import { ensureDefaultSequences, startLabels, stopLabels } from "@/lib/followups";
@@ -35,6 +37,12 @@ async function Sequences() {
 
   return (
     <div className="space-y-4">
+      {comingLater.followUps && (
+        <ComingLater>
+          Follow-ups will be enabled in the future. They aren&apos;t needed for now, so nothing here is sent and nothing is
+          charged. You can still read and edit the messages.
+        </ComingLater>
+      )}
       {sequences.map((s) => {
         const reasons = byReason.filter((r) => r.sequenceId === s.id && r.stopReason);
         return (
@@ -45,9 +53,11 @@ async function Sequences() {
                 <p className="text-xs text-neutral-500">Starts when: {startLabels[s.startsOn].toLowerCase()}</p>
               </div>
               <Badge tone={s.active ? "green" : "grey"}>{s.active ? "on" : "off"}</Badge>
-              <form action={toggleSequence.bind(null, s.id)}>
-                <button className={s.active ? secondaryButtonClass : buttonClass}>{s.active ? "Turn off" : "Turn on"}</button>
-              </form>
+              {(s.active || !comingLater.followUps) && (
+                <form action={toggleSequence.bind(null, s.id)}>
+                  <button className={s.active ? secondaryButtonClass : buttonClass}>{s.active ? "Turn off" : "Turn on"}</button>
+                </form>
+              )}
               <Link href={`/sequences/${s.id}`} className={secondaryButtonClass}>
                 Edit steps
               </Link>

@@ -2,10 +2,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { cancelBroadcast, confirmBroadcast, createBroadcast, createTemplate, syncTemplatesNow } from "@/app/actions";
+import { ComingLater } from "@/components/coming-later";
 import { Badge, buttonClass, Card, Field, inputClass, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
 import type { BroadcastStatus } from "@/generated/prisma/client";
 import { audienceWhere, bodyText, estimateCost, GST, rateFor, variableCount } from "@/lib/broadcasts";
+import { comingLater } from "@/lib/coming-later";
 import { db } from "@/lib/db";
 import { formatDateTime, monthLabel, nextMonths } from "@/lib/format";
 import { whatsappConfigured } from "@/lib/whatsapp";
@@ -300,6 +302,14 @@ async function TemplatesTab({ sp }: { sp: Record<string, string | undefined> }) 
 
 async function Broadcasts({ searchParams }: { searchParams: SearchParams }) {
   await connection();
+  if (comingLater.broadcasts) {
+    return (
+      <ComingLater>
+        Broadcasts will be enabled in the future. They aren&apos;t needed for now: WhatsApp charges for every broadcast
+        message, so nothing is sent and nothing is charged.
+      </ComingLater>
+    );
+  }
   const sp = await searchParams;
   const tab = sp.tab === "templates" ? "templates" : "broadcasts";
   if (!whatsappConfigured()) {

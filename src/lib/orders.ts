@@ -4,7 +4,9 @@ import { enroll } from "@/lib/followups";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { copyChatPhotos, setPersonEventDate } from "@/lib/fulfilment";
-import { createPaymentLink } from "@/lib/razorpay";
+import { createPaymentLink } from "@/lib/cashfree";
+import { linkByPhone } from "@/lib/people";
+import { normalizePhone } from "@/lib/whatsapp";
 
 export const stageLabels: Record<OrderStage, string> = {
   LEAD: "Lead",
@@ -36,11 +38,25 @@ export const formUrl = (o: Pick<Order, "formToken">) =>
 
 const fieldsOf = (c: Contact) => (c.fields ?? {}) as Record<string, string>;
 
-function phone(raw: string | undefined) {
-  const digits = raw?.replace(/[^\d]/g, "") ?? "";
-  if (digits.length === 10) return `+91${digits}`;
-  if (digits.length >= 8 && digits.length <= 14) return `+${digits}`;
-  return undefined;
+/** The number to give Cashfree, which won't make a link without one. Indian numbers go without the 91. */
+export function paymentPhone(contact: Pick<Contact, "fields" | "phone">) {
+  const digits = normalizePhone((contact.fields as Record<string, string> | null)?.phone) ?? contact.phone;
+  if (!digits) return undefined;
+  return digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : `+${digits}`;
+}
+
+/** Saves a number typed next to a "send link" button (nothing typed: the contact as it was). */
+export async function withTypedPhone(contact: Contact, raw: FormDataEntryValue | null) {
+  const typed = String(raw ?? "").trim();
+  if (!typed) return contact;
+  const digits = normalizePhone(typed);
+  if (!digits) throw new Error("Enter their 10-digit mobile number.");
+  const updated = await db.contact.update({
+    where: { id: contact.id },
+    data: { phone: digits, fields: { ...fieldsOf(contact), phone: digits } },
+  });
+  await safely("link by phone", () => linkByPhone(contact.id));
+  return updated;
 }
 
 type NewOrder = {
@@ -78,27 +94,29 @@ export async function createQuote(input: NewOrder) {
   return order;
 }
 
-/** Makes a Razorpay link for the order's amount and starts the "not paid" follow-ups. */
+/** Makes a Cashfree link for the order's amount and starts the "not paid" follow-ups. */
 export async function attachPaymentLink(order: Order, contact: Contact) {
   const f = fieldsOf(contact);
+  const phone = paymentPhone(contact);
+  if (!phone) throw new Error("Cashfree needs their mobile number before it can make a payment link.");
   const link = await createPaymentLink({
     amountInr: order.amountInr,
     description: `${order.title} · Red Thread · ${orderLabel(order)}`,
-    // A second link for the same order needs its own reference (Razorpay wants them unique).
-    referenceId: order.razorpayLinkId ? `${order.id}.${Date.now().toString(36)}` : order.id,
-    customer: { name: f.couple_names || contact.name || undefined, email: f.email, contact: phone(f.phone) },
+    // A second link for the same order needs its own ID (Cashfree wants them unique).
+    linkId: order.paymentLinkId ? `${order.id}-${Date.now().toString(36)}` : order.id,
+    customer: { phone, name: f.couple_names || contact.name || undefined, email: f.email },
     notes: { order: orderLabel(order), contact: contact.id },
   });
   const withLink = await db.order.update({
     where: { id: order.id },
-    data: { razorpayLinkId: link.id, razorpayLinkUrl: link.short_url, paymentStatus: "UNPAID", stage: "PAYMENT_SENT" },
+    data: { paymentLinkId: link.link_id, paymentLinkUrl: link.link_url, paymentStatus: "UNPAID", stage: "PAYMENT_SENT" },
   });
   // Follow up if they don't pay (stops by itself once they do).
   await safely("enroll payment", () => enroll(contact.id, "PAYMENT_PENDING", { orderId: withLink.id }));
   return withLink;
 }
 
-/** Creates the order and its Razorpay link. Nothing is kept if Razorpay refuses. */
+/** Creates the order and its Cashfree link. Nothing is kept if Cashfree refuses. */
 export async function createOrderWithLink(input: NewOrder) {
   const order = await createQuote(input);
   try {

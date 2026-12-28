@@ -18,8 +18,8 @@ export const orders: ScreenHelp = {
   whenToCome: "Every day, after the Inbox.",
   terms: [
     { term: "Lead", meaning: "Interested, no payment link sent yet." },
-    { term: "Payment sent", meaning: "A Razorpay link went out; waiting for the customer to pay." },
-    { term: "Paid", meaning: "Razorpay confirmed the payment (or you marked it paid by hand)." },
+    { term: "Payment sent", meaning: "A Cashfree link went out; waiting for the customer to pay." },
+    { term: "Paid", meaning: "Cashfree confirmed the payment (or you marked it paid by hand)." },
     { term: "Details", meaning: "Collecting names, date, venue and photos for the invite." },
     { term: "In progress", meaning: "You're making the invite." },
     { term: "Delivered", meaning: "The finished invite was sent to the customer." },

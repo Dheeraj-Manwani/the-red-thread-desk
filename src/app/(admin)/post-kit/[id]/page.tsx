@@ -94,15 +94,15 @@ async function Kit({ params, searchParams }: { params: Params; searchParams: Sea
           {left.length > 0 ? (
             <>
               <ol className="list-decimal space-y-1 pl-5 text-sm text-neutral-700">
-                <li>Open the upload pages. They open in the browser you&apos;re using now, so use Edge if that&apos;s where you&apos;re signed in.</li>
-                <li>On each one, add the video file from your computer and paste the text from the card below.</li>
-                <li>Check it, press Post there, then come back, paste the link and press “I&apos;ve posted it”.</li>
+                <li>Open the upload pages, one group at a time. They open in this browser, so use the one where you&apos;re signed in.</li>
+                <li>Pick a platform&apos;s icon below. On its upload page, add the video file from your computer and paste the text.</li>
+                <li>Check it, press Post there, then come back, paste the link and press “I&apos;ve posted it”. The next platform opens.</li>
               </ol>
               <OpenAll platforms={left.map((p) => p.platform)} />
             </>
           ) : (
             <p className="text-sm text-neutral-700">
-              Posted everywhere. Reply to comments for the next 10 to 15 minutes: early buyers are the easiest to win.
+              Posted everywhere in this kit. Reply to comments for the next 10 to 15 minutes: early buyers are the easiest to win.
             </p>
           )}
           <p className="text-sm break-words whitespace-pre-wrap text-neutral-600">{kit.about}</p>

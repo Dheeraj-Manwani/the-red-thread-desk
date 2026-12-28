@@ -14,7 +14,7 @@ import {
   setPersonEventDate,
 } from "@/lib/fulfilment";
 import { replyWindowOpen } from "@/lib/inbox";
-import { attachPaymentLink, createQuote, orderLabel } from "@/lib/orders";
+import { attachPaymentLink, createQuote, orderLabel, withTypedPhone } from "@/lib/orders";
 import { setSetting } from "@/lib/settings";
 import { parseUploads } from "@/lib/storage";
 
@@ -60,7 +60,7 @@ export async function saveQuote(form: FormData) {
   const id = String(form.get("id"));
   const order = await db.order.findUniqueOrThrow({ where: { id } });
   if (order.paymentStatus === "PAID") redirect(page(id, "quote"));
-  const linkOut = Boolean(order.razorpayLinkId) && order.paymentStatus === "UNPAID";
+  const linkOut = Boolean(order.paymentLinkId) && order.paymentStatus === "UNPAID";
   const q = quoteSchema.parse({
     title: form.get("title"),
     amountInr: linkOut ? order.amountInr : form.get("amountInr"),
@@ -82,21 +82,21 @@ export async function saveQuote(form: FormData) {
   redirect(page(id, "quote", "saved=1"));
 }
 
-/** Makes the Razorpay link for the quoted amount and sends it in the chat. */
+/** Makes the Cashfree link for the quoted amount and sends it in the chat. */
 export async function sendQuoteLink(form: FormData) {
   await requireAdmin();
   const id = String(form.get("id"));
   const order = await db.order.findUniqueOrThrow({ where: { id }, include: { contact: true } });
   if (order.paymentStatus === "PAID") redirect(page(id, "quote"));
   if (!replyWindowOpen(order.contact)) redirect(page(id, "quote", "error=window"));
-  const withLink = await attachPaymentLink(order, order.contact);
+  const withLink = await attachPaymentLink(order, await withTypedPhone(order.contact, form.get("phone")));
   const client = await getClient(order.channel);
   await client.sendMessage(
     order.contact.dmId ?? order.contact.externalId,
     [
       `Here's your secure payment link for ${withLink.title} (₹${withLink.amountInr.toLocaleString("en-IN")}):`,
       withLink.scope ? `Includes: ${withLink.scope}` : "",
-      withLink.razorpayLinkUrl ?? "",
+      withLink.paymentLinkUrl ?? "",
       `Order ${orderLabel(withLink)}`,
     ]
       .filter(Boolean)

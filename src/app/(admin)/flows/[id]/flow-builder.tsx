@@ -88,7 +88,7 @@ function summary(node: FlowNode): string {
     case "payment": {
       const d = node.data;
       const amount = d.amount === "fixed" ? `₹${d.fixedInr} for ${d.description || "…"}` : `the chosen ${d.amount}'s price`;
-      return `Razorpay link for ${amount}`;
+      return `Cashfree link for ${amount}`;
     }
   }
 }
@@ -504,7 +504,7 @@ function Editor({
           <input className={inputClass} value={d.expiredText} onChange={(e) => update({ expiredText: e.target.value })} />
         </label>
         <p className="text-xs text-neutral-500">
-          Creates an order and a Razorpay link, then waits. “paid” continues when Razorpay confirms; put the detail
+          Creates an order and a Cashfree link (asking for their mobile number if it isn’t known), then waits. “paid” continues when Cashfree confirms; put the detail
           questions (couple_names, event_date, venue, maps_link, photos) after it and they are saved on the order.
         </p>
       </>

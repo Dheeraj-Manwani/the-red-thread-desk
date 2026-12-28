@@ -20,6 +20,7 @@ import {
   unsnoozeContact,
 } from "@/app/actions";
 import { AutoRefresh } from "@/app/(admin)/inbox/auto-refresh";
+import { Section } from "@/app/(admin)/inbox/section";
 import { createQuoteAction } from "@/app/order-actions";
 import { InfoButton } from "@/components/info-button";
 import { Badge, buttonClass, Card, inputClass, Loading, secondaryButtonClass } from "@/components/ui";
@@ -32,7 +33,8 @@ import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { displayName, HANDOFF_HOURS, inHandoff, replyWindowOpen } from "@/lib/inbox";
 import { orderLabel, stageLabels } from "@/lib/orders";
-import { razorpayConfigured } from "@/lib/razorpay";
+import { cashfreeConfigured } from "@/lib/cashfree";
+import { paymentPhone } from "@/lib/orders";
 
 type Item =
   | { kind: "message"; at: Date; id: string; out: boolean; source: string; text: string; buttons: string[] }
@@ -59,7 +61,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
     where: { active: true },
     orderBy: [{ position: "asc" }, { priceInr: "asc" }],
   });
-  const canCharge = razorpayConfigured();
+  const canCharge = cashfreeConfigured();
   // The same human on other channels (joined by phone, or by you), and where they came from.
   const personId = await personFor(contact);
   const [lead, followUps, tasks] = await Promise.all([
@@ -113,10 +115,13 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
     ),
   ].sort((a, b) => a.at.getTime() - b.at.getTime());
 
+  const tagNames = contact.tags.map(({ tag }) => tag.name).join(", ");
+  const paidInr = contact.orders.filter((o) => o.paymentStatus === "PAID").reduce((sum, o) => sum + o.amountInr, 0);
+
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <AutoRefresh />
-      <div className="space-y-3">
+      <div className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/inbox" className="text-sm text-neutral-600 hover:underline">
             ← Inbox
@@ -125,57 +130,76 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
           <InfoButton help={help.conversation} />
           <Badge>{channelLabel[contact.channel]}</Badge>
           {contact.handoffAskedAt && <Badge tone="red">asked for you</Badge>}
-          {paused ? (
-            <Badge tone="amber">bot paused until {formatDateTime(contact.handoffUntil)}</Badge>
-          ) : (
-            <Badge tone="green">bot on</Badge>
-          )}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {paused ? (
+              <>
+                <Badge tone="amber">bot paused until {formatDateTime(contact.handoffUntil)}</Badge>
+                <form action={handBack}>
+                  <input type="hidden" name="contactId" value={contact.id} />
+                  <button className={secondaryButtonClass}>Hand back to bot</button>
+                </form>
+              </>
+            ) : (
+              <>
+                <Badge tone="green">bot on</Badge>
+                <form action={takeOver}>
+                  <input type="hidden" name="contactId" value={contact.id} />
+                  <button className={secondaryButtonClass} title="Automations and flows stop messaging this person">
+                    Take over ({HANDOFF_HOURS} h)
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
         </div>
 
-        <Card className="max-h-[60vh] space-y-2 overflow-y-auto">
-          {items.length === 0 && <p className="text-sm text-neutral-500">No messages yet.</p>}
-          {items.map((item) =>
-            item.kind === "comment" ? (
-              <div key={`c-${item.id}`} className="text-center text-xs text-neutral-500">
-                Commented “{item.text}” on post {item.mediaId}
-                {item.automation ? ` · automation: ${item.automation}` : ""} · {formatDateTime(item.at)}
-              </div>
-            ) : (
-              <div key={item.id} className={`flex ${item.out ? "justify-end" : "justify-start"}`}>
-                <div
-                  className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${
-                    item.out
-                      ? item.source === "BOT"
-                        ? "bg-neutral-100 text-neutral-800"
-                        : "bg-red-700 text-white"
-                      : "border border-neutral-200 bg-surface"
-                  }`}
-                >
-                  <p className="whitespace-pre-wrap break-words">{item.text}</p>
-                  {item.buttons.length > 0 && (
-                    <p className="mt-1 flex flex-wrap gap-1">
-                      {item.buttons.map((b) => (
-                        <span key={b} className="rounded-full border border-current/30 px-2 text-[11px]">
-                          {b}
-                        </span>
-                      ))}
-                    </p>
-                  )}
-                  <p className={`mt-1 text-[10px] ${item.out && item.source !== "BOT" ? "text-red-100" : "text-neutral-400"}`}>
-                    {sourceLabel[item.source]}
-                    {sourceLabel[item.source] ? " · " : ""}
-                    {formatDateTime(item.at)}
-                  </p>
+        {/* Reversed on the outside so the chat opens at the newest message. */}
+        <Card className="flex max-h-[45vh] flex-col-reverse overflow-y-auto sm:max-h-[55vh]">
+          <div className="space-y-2">
+            {items.length === 0 && <p className="text-sm text-neutral-500">No messages yet.</p>}
+            {items.map((item) =>
+              item.kind === "comment" ? (
+                <div key={`c-${item.id}`} className="text-center text-xs text-neutral-500">
+                  Commented “{item.text}” on post {item.mediaId}
+                  {item.automation ? ` · automation: ${item.automation}` : ""} · {formatDateTime(item.at)}
                 </div>
-              </div>
-            ),
-          )}
+              ) : (
+                <div key={item.id} className={`flex ${item.out ? "justify-end" : "justify-start"}`}>
+                  <div
+                    className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${
+                      item.out
+                        ? item.source === "BOT"
+                          ? "bg-neutral-100 text-neutral-800"
+                          : "bg-red-700 text-white"
+                        : "border border-neutral-200 bg-surface"
+                    }`}
+                  >
+                    <p className="whitespace-pre-wrap break-words">{item.text}</p>
+                    {item.buttons.length > 0 && (
+                      <p className="mt-1 flex flex-wrap gap-1">
+                        {item.buttons.map((b) => (
+                          <span key={b} className="rounded-full border border-current/30 px-2 text-[11px]">
+                            {b}
+                          </span>
+                        ))}
+                      </p>
+                    )}
+                    <p className={`mt-1 text-[10px] ${item.out && item.source !== "BOT" ? "text-red-100" : "text-neutral-400"}`}>
+                      {sourceLabel[item.source]}
+                      {sourceLabel[item.source] ? " · " : ""}
+                      {formatDateTime(item.at)}
+                    </p>
+                  </div>
+                </div>
+              ),
+            )}
+          </div>
         </Card>
 
         {canReply ? (
           <form action={sendReply} className="space-y-2">
             <input type="hidden" name="contactId" value={contact.id} />
-            <textarea name="text" rows={3} required maxLength={1000} className={inputClass} placeholder="Write a reply…" />
+            <textarea name="text" rows={3} required maxLength={1000} className={inputClass} placeholder="Write a reply…" aria-label="Your reply" />
             <div className="flex items-center gap-3">
               <button className={buttonClass}>Send</button>
               <span className="text-xs text-neutral-500">Replying pauses the bot for {HANDOFF_HOURS} h.</span>
@@ -196,48 +220,88 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
             {channelLabel[contact.channel]} app, or wait for them to message again.
           </p>
         )}
-      </div>
 
-      <aside className="space-y-3">
-        <Card className="space-y-2 text-sm">
-          <h2 className="font-medium">Bot</h2>
-          {paused ? (
-            <form action={handBack}>
+        <div className="flex flex-wrap items-center gap-2">
+          {snoozed ? (
+            <form action={unsnoozeContact}>
               <input type="hidden" name="contactId" value={contact.id} />
-              <button className={secondaryButtonClass}>Hand back to bot</button>
+              <span className="text-xs text-neutral-500">Snoozed until {formatDateTime(snoozed)} </span>
+              <button className="text-xs text-accent-strong hover:underline">Unsnooze</button>
             </form>
           ) : (
-            <form action={takeOver}>
+            <form action={snoozeContact} className="flex gap-1">
               <input type="hidden" name="contactId" value={contact.id} />
-              <button className={secondaryButtonClass}>Take over ({HANDOFF_HOURS} h)</button>
+              <select name="days" defaultValue="1" className={`${inputClass} w-24 py-1 text-xs`} aria-label="Snooze for">
+                <option value="1">1 day</option>
+                <option value="3">3 days</option>
+                <option value="7">1 week</option>
+              </select>
+              <button className={`${secondaryButtonClass} py-1 text-xs`}>Snooze</button>
             </form>
           )}
-          <p className="text-xs text-neutral-500">
-            While paused, automations and flows don&apos;t message this person. Replying here or in the app pauses it too.
-          </p>
-        </Card>
-
-        <Card className="space-y-1 text-sm">
-          <h2 className="font-medium">Contact</h2>
-          <p>Follower: {contact.isFollower === null ? "unknown" : contact.isFollower ? "yes" : "no"}</p>
-          <p>Automatic messages: {contact.optedOut ? "off (sent STOP)" : "on"}</p>
-          {contact.phone && <p>Phone: +{contact.phone}</p>}
-          {contact.channel === "WHATSAPP" && (
-            <form action={setMarketingOptIn} className="pt-1">
+          {contact.lostAt ? (
+            <form action={unmarkLost}>
               <input type="hidden" name="contactId" value={contact.id} />
-              <input type="hidden" name="on" value={contact.marketingOptInAt ? "0" : "1"} />
-              <p>
-                WhatsApp offers:{" "}
-                {contact.marketingOptInAt ? `opted in ${formatDateTime(contact.marketingOptInAt)}` : "not opted in"}
-              </p>
-              <button className={`${secondaryButtonClass} mt-1 text-xs`}>
-                {contact.marketingOptInAt ? "Remove opt-in" : "They agreed in chat: opt in"}
-              </button>
+              <button className={`${secondaryButtonClass} py-1 text-xs`}>Not lost</button>
+            </form>
+          ) : (
+            <form action={markLost} className="flex gap-1">
+              <input type="hidden" name="contactId" value={contact.id} />
+              <select name="reason" defaultValue="no_reply" className={`${inputClass} w-36 py-1 text-xs`} aria-label="Why lost">
+                {Object.entries(LOST_REASONS).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+              <button className={`${secondaryButtonClass} py-1 text-xs whitespace-nowrap`}>Mark lost</button>
             </form>
           )}
-          <p className="text-xs text-neutral-500">First seen {formatDateTime(contact.createdAt)}</p>
-        </Card>
+        </div>
 
+        {canReply && canCharge && (
+          <Section id={`${contact.id} Send a payment link`} title="Send a payment link">
+            <form action={sendPaymentLink} className="space-y-2">
+              <input type="hidden" name="contactId" value={contact.id} />
+              <select name="packageId" defaultValue="" className={inputClass} aria-label="Package">
+                <option value="">Custom amount ↓</option>
+                {packages.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} · ₹{p.priceInr.toLocaleString("en-IN")}
+                  </option>
+                ))}
+              </select>
+              <div className="grid grid-cols-[1fr_6rem] gap-2">
+                <input name="title" placeholder="For (custom)" maxLength={80} className={inputClass} />
+                <input name="amountInr" type="number" min={1} placeholder="₹" className={inputClass} />
+              </div>
+              {!paymentPhone(contact) && (
+                <input name="phone" type="tel" required placeholder="Their mobile number" aria-label="Mobile number" className={inputClass} />
+              )}
+              <button className={secondaryButtonClass}>Send payment link</button>
+            </form>
+          </Section>
+        )}
+        {contact.channel !== "YOUTUBE" && (
+          <Section id={`${contact.id} Make a custom quote`} title="Make a custom quote">
+            <form action={createQuoteAction} className="space-y-2">
+              <input type="hidden" name="contactId" value={contact.id} />
+              <input name="title" required maxLength={80} placeholder="For (e.g. Custom video invite)" className={inputClass} />
+              <input name="amountInr" type="number" min={1} required placeholder="Price ₹" className={inputClass} />
+              <textarea name="scope" rows={2} maxLength={1000} placeholder="What's included" className={inputClass} />
+              <label className="block text-xs text-neutral-600">
+                Event date
+                <input name="eventDate" type="date" defaultValue={contact.eventDate?.toISOString().slice(0, 10) ?? ""} className={inputClass} />
+              </label>
+              <button className={secondaryButtonClass}>Save quote</button>
+              <p className="text-xs text-neutral-500">Opens the order, where you check for rush and send the payment link.</p>
+            </form>
+          </Section>
+        )}
+        {!canCharge && <p className="text-xs text-neutral-500">Add Cashfree keys in .env to send payment links.</p>}
+      </div>
+
+      <aside className="min-w-0 space-y-3">
         <Card className="space-y-2 text-sm">
           <div className="flex items-center gap-2">
             <h2 className="font-medium">Lead</h2>
@@ -262,47 +326,60 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
               <button className={`${secondaryButtonClass} py-1 text-xs`}>Done</button>
             </form>
           ))}
-          <div className="flex flex-wrap gap-2 border-t border-neutral-100 pt-2">
-            {snoozed ? (
-              <form action={unsnoozeContact}>
-                <input type="hidden" name="contactId" value={contact.id} />
-                <span className="text-xs text-neutral-500">Snoozed until {formatDateTime(snoozed)} </span>
-                <button className="text-xs text-accent-strong hover:underline">Unsnooze</button>
-              </form>
-            ) : (
-              <form action={snoozeContact} className="flex gap-1">
-                <input type="hidden" name="contactId" value={contact.id} />
-                <select name="days" defaultValue="1" className={`${inputClass} w-24 py-1 text-xs`} aria-label="Snooze for">
-                  <option value="1">1 day</option>
-                  <option value="3">3 days</option>
-                  <option value="7">1 week</option>
-                </select>
-                <button className={`${secondaryButtonClass} py-1 text-xs`}>Snooze</button>
-              </form>
-            )}
-            {contact.lostAt ? (
-              <form action={unmarkLost}>
-                <input type="hidden" name="contactId" value={contact.id} />
-                <button className={`${secondaryButtonClass} py-1 text-xs`}>Not lost</button>
-              </form>
-            ) : (
-              <form action={markLost} className="flex gap-1">
-                <input type="hidden" name="contactId" value={contact.id} />
-                <select name="reason" defaultValue="no_reply" className={`${inputClass} w-40 py-1 text-xs`} aria-label="Why lost">
-                  {Object.entries(LOST_REASONS).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-                <button className={`${secondaryButtonClass} py-1 text-xs`}>Mark lost</button>
-              </form>
-            )}
-          </div>
         </Card>
 
-        <Card className="space-y-2 text-sm">
-          <h2 className="font-medium">Journey</h2>
+        {/* Kept in view: it stops you asking them the same thing twice. */}
+        {fields.length > 0 && (
+          <Card className="space-y-1 text-sm">
+            <h2 className="font-medium">Answers</h2>
+            {fields.map(([k, v]) => (
+              <p key={k} className="break-words">
+                <span className="text-neutral-500">{k}:</span> {String(v)}
+              </p>
+            ))}
+          </Card>
+        )}
+
+        <Section
+          id={`${contact.id} Orders`}
+          title="Orders"
+          open={contact.orders.length > 0}
+          note={contact.orders.length === 0 ? "none yet" : paidInr > 0 ? `₹${paidInr.toLocaleString("en-IN")} paid` : "not paid yet"}
+        >
+          {contact.orders.length === 0 && <p className="text-neutral-500">None yet.</p>}
+          {contact.orders.map((o) => (
+            <p key={o.id}>
+              <Link href={`/orders/${o.id}`} className="hover:underline">
+                {orderLabel(o)}
+              </Link>{" "}
+              · {o.title} · ₹{o.amountInr.toLocaleString("en-IN")} ·{" "}
+              <span className={o.paymentStatus === "PAID" ? "text-green-700" : "text-neutral-500"}>
+                {o.paymentStatus === "PAID" ? "paid" : stageLabels[o.stage].toLowerCase()}
+              </span>
+            </p>
+          ))}
+        </Section>
+
+        <Section id={`${contact.id} Tags`} title="Tags" note={tagNames || "none"}>
+          <div className="flex flex-wrap gap-1">
+            {contact.tags.map(({ tag }) => (
+              <form key={tag.id} action={removeContactTag} className="inline">
+                <input type="hidden" name="contactId" value={contact.id} />
+                <input type="hidden" name="tagId" value={tag.id} />
+                <button className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs hover:bg-neutral-100" title="Remove">
+                  {tag.name} ✕
+                </button>
+              </form>
+            ))}
+          </div>
+          <form action={addContactTag} className="flex gap-2">
+            <input type="hidden" name="contactId" value={contact.id} />
+            <input name="tag" required maxLength={40} placeholder="Add tag" className={inputClass} />
+            <button className={secondaryButtonClass}>Add</button>
+          </form>
+        </Section>
+
+        <Section id={`${contact.id} Journey`} title="Journey" note={linked.length ? `also on ${linked.map((l) => channelLabel[l.channel]).join(", ")}` : undefined}>
           {touches.length === 0 && <p className="text-neutral-500">No post, code or ad yet: they messaged directly.</p>}
           {touches.map((t) => (
             <p key={t.id}>
@@ -312,10 +389,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
               {t.kind === "CODE" && <>Sent code {t.code?.code} </>}
               {t.kind === "AD" && <>Came from an ad{t.detail ? `: ${t.detail}` : ""} </>}
               {t.post && (
-                <Link
-                  href={t.post.creativeId ? `/content/${t.post.creativeId}` : "/content"}
-                  className="text-accent-strong hover:underline"
-                >
+                <Link href={t.post.creativeId ? `/content/${t.post.creativeId}` : "/content"} className="text-accent-strong hover:underline">
                   {t.kind === "COMMENT" && t.post.code ? `${t.post.code.code} · ` : ""}
                   {postTitle(t.post)}
                 </Link>
@@ -332,9 +406,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
                   <Link href={`/inbox/${l.id}`} className="hover:underline">
                     {channelLabel[l.channel]}: {displayName(l)}
                   </Link>
-                  <button className="ml-auto text-xs text-neutral-500 hover:text-accent hover:underline">
-                    Not the same person
-                  </button>
+                  <button className="ml-auto text-xs text-neutral-500 hover:text-accent hover:underline">Not the same person</button>
                 </form>
               ))}
             </div>
@@ -360,112 +432,40 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
               </div>
             </form>
           )}
-        </Card>
+        </Section>
 
-        <Card className="space-y-2 text-sm">
-          <h2 className="font-medium">Orders</h2>
-          {contact.orders.length === 0 && <p className="text-neutral-500">None yet.</p>}
-          {contact.orders.map((o) => (
-            <p key={o.id}>
-              <Link href={`/orders/${o.id}`} className="hover:underline">
-                {orderLabel(o)}
-              </Link>{" "}
-              · {o.title} · ₹{o.amountInr.toLocaleString("en-IN")} ·{" "}
-              <span className={o.paymentStatus === "PAID" ? "text-green-700" : "text-neutral-500"}>
-                {o.paymentStatus === "PAID" ? "paid" : stageLabels[o.stage].toLowerCase()}
-              </span>
-            </p>
-          ))}
-          {canReply && canCharge && (
-            <form action={sendPaymentLink} className="space-y-2 border-t border-neutral-100 pt-2">
+        <Section id={`${contact.id} About them`} title="About them" note={contact.phone ? `+${contact.phone}` : undefined}>
+          <p>Follower: {contact.isFollower === null ? "unknown" : contact.isFollower ? "yes" : "no"}</p>
+          <p>Automatic messages: {contact.optedOut ? "off (sent STOP)" : "on"}</p>
+          {contact.phone && <p>Phone: +{contact.phone}</p>}
+          {contact.channel === "WHATSAPP" && (
+            <form action={setMarketingOptIn} className="pt-1">
               <input type="hidden" name="contactId" value={contact.id} />
-              <select name="packageId" defaultValue="" className={inputClass}>
-                <option value="">Custom amount ↓</option>
-                {packages.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} · ₹{p.priceInr.toLocaleString("en-IN")}
-                  </option>
-                ))}
-              </select>
-              <div className="grid grid-cols-[1fr_6rem] gap-2">
-                <input name="title" placeholder="For (custom)" maxLength={80} className={inputClass} />
-                <input name="amountInr" type="number" min={1} placeholder="₹" className={inputClass} />
-              </div>
-              <button className={secondaryButtonClass}>Send payment link</button>
+              <input type="hidden" name="on" value={contact.marketingOptInAt ? "0" : "1"} />
+              <p>
+                WhatsApp offers: {contact.marketingOptInAt ? `opted in ${formatDateTime(contact.marketingOptInAt)}` : "not opted in"}
+              </p>
+              <button className={`${secondaryButtonClass} mt-1 text-xs`}>
+                {contact.marketingOptInAt ? "Remove opt-in" : "They agreed in chat: opt in"}
+              </button>
             </form>
           )}
-          {!canCharge && <p className="text-xs text-neutral-500">Add Razorpay keys in .env to send payment links.</p>}
-          {contact.channel !== "YOUTUBE" && (
-            <details className="border-t border-neutral-100 pt-2">
-              <summary className="cursor-pointer text-sm text-accent-strong">Custom quote…</summary>
-              <form action={createQuoteAction} className="mt-2 space-y-2">
-                <input type="hidden" name="contactId" value={contact.id} />
-                <input name="title" required maxLength={80} placeholder="For (e.g. Custom video invite)" className={inputClass} />
-                <input name="amountInr" type="number" min={1} required placeholder="Price ₹" className={inputClass} />
-                <textarea name="scope" rows={2} maxLength={1000} placeholder="What's included" className={inputClass} />
-                <label className="block text-xs text-neutral-600">
-                  Event date
-                  <input
-                    name="eventDate"
-                    type="date"
-                    defaultValue={contact.eventDate?.toISOString().slice(0, 10) ?? ""}
-                    className={inputClass}
-                  />
-                </label>
-                <button className={secondaryButtonClass}>Save quote</button>
-                <p className="text-xs text-neutral-500">Opens the order, where you check for rush and send the payment link.</p>
-              </form>
-            </details>
+          <p className="text-xs text-neutral-500">First seen {formatDateTime(contact.createdAt)}</p>
+          {(contact.links.length > 0 || contact.flowRuns.length > 0) && (
+            <div className="space-y-1 border-t border-neutral-100 pt-2">
+              {contact.flowRuns.map((r) => (
+                <p key={r.id}>
+                  Flow “{r.flow.name}”: {r.status.toLowerCase().replaceAll("_", " ")}
+                </p>
+              ))}
+              {contact.links.map((l) => (
+                <p key={l.id} className="truncate">
+                  Link {l.clicks ? `clicked ${l.clicks}×` : "not clicked"} · {l.url}
+                </p>
+              ))}
+            </div>
           )}
-        </Card>
-
-        <Card className="space-y-2 text-sm">
-          <h2 className="font-medium">Tags</h2>
-          <div className="flex flex-wrap gap-1">
-            {contact.tags.length === 0 && <span className="text-neutral-500">None</span>}
-            {contact.tags.map(({ tag }) => (
-              <form key={tag.id} action={removeContactTag} className="inline">
-                <input type="hidden" name="contactId" value={contact.id} />
-                <input type="hidden" name="tagId" value={tag.id} />
-                <button className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs hover:bg-neutral-100" title="Remove">
-                  {tag.name} ✕
-                </button>
-              </form>
-            ))}
-          </div>
-          <form action={addContactTag} className="flex gap-2">
-            <input type="hidden" name="contactId" value={contact.id} />
-            <input name="tag" required maxLength={40} placeholder="Add tag" className={inputClass} />
-            <button className={secondaryButtonClass}>Add</button>
-          </form>
-        </Card>
-
-        {fields.length > 0 && (
-          <Card className="space-y-1 text-sm">
-            <h2 className="font-medium">Answers</h2>
-            {fields.map(([k, v]) => (
-              <p key={k}>
-                <span className="text-neutral-500">{k}:</span> {String(v)}
-              </p>
-            ))}
-          </Card>
-        )}
-
-        {(contact.links.length > 0 || contact.flowRuns.length > 0) && (
-          <Card className="space-y-1 text-sm">
-            <h2 className="font-medium">Activity</h2>
-            {contact.flowRuns.map((r) => (
-              <p key={r.id}>
-                Flow “{r.flow.name}”: {r.status.toLowerCase().replaceAll("_", " ")}
-              </p>
-            ))}
-            {contact.links.map((l) => (
-              <p key={l.id} className="truncate">
-                Link {l.clicks ? `clicked ${l.clicks}×` : "not clicked"} · {l.url}
-              </p>
-            ))}
-          </Card>
-        )}
+        </Section>
       </aside>
     </div>
   );

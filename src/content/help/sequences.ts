@@ -46,7 +46,7 @@ export const sequence: ScreenHelp = {
   whatThisIs:
     "The steps of one follow-up sequence: how long to wait, what the bot says, and which WhatsApp template to use if Meta's 24-hour window has closed by then.",
   whyItMatters:
-    "Timing matters more than clever words: the first nudge works best within a few hours, and one before the 24-hour window closes is still free on every channel.",
+    "Timing matters more than clever words: the first nudge works best within a few hours, and one before the 24-hour window closes doesn't need an approved template.",
   whatToDo: [
     "For each step, set the wait in hours (counted from the previous step) and write a short, friendly message.",
     "Use {name} for their first name. Payment follow-ups can also use {order}, {amount} and {link} (their payment link); details reminders can use {form} (their details form link).",

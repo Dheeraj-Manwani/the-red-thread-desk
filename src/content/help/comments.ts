@@ -8,7 +8,7 @@ export const comments: ScreenHelp = {
   whyItMatters:
     "When someone says “I commented but got nothing”, this is where you find out why. It also shows what words real people use, so you can improve your keywords.",
   whatToDo: [
-    "Check “Failed webhook events” at the top. The app retries these by itself (after 2 minutes, 10 minutes and 1 hour). If one is still there, read the reason, then press Retry once the problem is fixed.",
+    "Check “Failed webhook events” at the top. The app retries these by itself once a day, up to three times. To try sooner, read the reason, fix the problem and press Retry.",
     "If a failed event says it was partly handled, open that person's conversation, check what they got, and reply by hand. Then press Dismiss.",
     "Look at comments with “no match”. If many say the same thing (“price?”, “rate”), add that as a keyword.",
     "Look at the Result column for skipped comments: already got the DM (once per person), opted out, or an error.",

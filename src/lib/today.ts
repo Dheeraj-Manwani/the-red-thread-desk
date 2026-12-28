@@ -5,7 +5,7 @@ import { REPLY_WINDOW_HOURS } from "@/lib/inbox";
 import { leadsFor, recentlyInterested } from "@/lib/leads";
 import { getSetting } from "@/lib/settings";
 
-/** Windows closing within this many hours are listed (so you can still reply for free). */
+/** Windows closing within this many hours are listed (so you can still reply freely). */
 export const CLOSING_HOURS = 3;
 const UNPAID_AFTER_MS = 60 * 60_000;
 const EVENTS_AHEAD_DAYS = 14;

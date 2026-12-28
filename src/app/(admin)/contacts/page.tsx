@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import { ChannelIcon } from "@/components/channel-icon";
 import { Badge, Card, inputClass, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
 import type { Prisma } from "@/generated/prisma/client";
-import { channelLabel } from "@/lib/channels";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { displayName } from "@/lib/inbox";
@@ -89,10 +89,13 @@ async function ContactTable({ searchParams }: { searchParams: SearchParams }) {
             {contacts.map((c) => (
               <tr key={c.id} className="border-b border-neutral-100 last:border-0">
                 <td className="px-4 py-2">
-                  <Link href={`/inbox/${c.id}`} className="font-medium hover:underline">
-                    {displayName(c)}
-                  </Link>{" "}
-                  <Badge>{channelLabel[c.channel]}</Badge> {c.optedOut && <Badge tone="red">STOP</Badge>}
+                  <div className="flex items-center gap-2">
+                    <ChannelIcon channel={c.channel} className="h-8 w-8" />
+                    <Link href={`/inbox/${c.id}`} className="font-medium hover:underline">
+                      {displayName(c)}
+                    </Link>
+                    {c.optedOut && <Badge tone="red">STOP</Badge>}
+                  </div>
                 </td>
                 <td className="px-4 py-2">{c.tags.map(({ tag: t }) => t.name).join(", ") || "—"}</td>
                 <td className="px-4 py-2">{c.isFollower === null ? "?" : c.isFollower ? "yes" : "no"}</td>

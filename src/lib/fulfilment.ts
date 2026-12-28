@@ -143,7 +143,7 @@ export async function sendFormLink(orderId: string, { afterPayment = false, sour
   return "sent" as const;
 }
 
-/** Paid (Razorpay or by hand): make the form link and start the "details not filled" reminders. */
+/** Paid (Cashfree or by hand): make the form link and start the "details not filled" reminders. */
 export async function afterPaid(orderId: string, { sendForm }: { sendForm: boolean }) {
   const order = await ensureFormToken(orderId);
   await safely("enroll details", () => enroll(order.contactId, "DETAILS_PENDING", { orderId }));

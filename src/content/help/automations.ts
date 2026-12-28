@@ -16,7 +16,7 @@ export const automations: ScreenHelp = {
   whenToCome: "Every time you post a reel or post with a call to action (“comment LINK”), and when an offer starts or ends.",
   terms: [
     {
-      term: "Default (fallback)",
+      term: "All the others (default)",
       meaning:
         "Runs on any post that has no automation of its own, so no comment goes unanswered. Specific automations always win over the default.",
     },
@@ -53,12 +53,11 @@ export const automationNew: ScreenHelp = {
     "A clear, fast first reply decides whether a curious viewer becomes a lead. Spend two minutes here and every matching comment gets that reply instantly.",
   whatToDo: [
     "Pick the type at the top: Instagram comments, story replies, Facebook comments, YouTube comments, or DM keywords for Instagram, Messenger or WhatsApp.",
-    "YouTube comments are different: there are no DMs, so you only write the replies posted under the comment ({code} becomes the Short's code). They wait for your review on the YouTube screen unless you tick “Post replies on Refresh without my review”.",
-    "Basics: a name you'll recognise (“Wedding reel – Nov”), and which posts it applies to: chosen posts, all posts, or Default.",
-    "Keywords: the words that trigger it. Optionally tick AI intents so it also fires when someone asks in their own words (“kitne ka hai?”).",
-    "Public replies (comments only): a few short replies posted under the comment, like “Check your DMs {username}!”. One is picked at random.",
-    "What to send: either pick a flow (a full conversation) or write a first DM, a button and the link to send.",
-    "Decide on the follow gate (Instagram) and save.",
+    "Step 1 (comments only): chosen posts, all posts, or “All the others” for posts with no automation of their own.",
+    "Words: type each one and press Enter. DM keywords and YouTube can also use AI, so it fires when someone asks in their own words (“kitne ka hai?”).",
+    "What they get back: a short public reply under the comment, then a private message and a link. Or pick a flow (a full conversation). On Instagram you can ask them to follow you first. “What they'll see” shows it as they would.",
+    "YouTube is different: there are no private messages, so you only write the reply under the comment ({code} becomes the Short's code). Replies wait on the YouTube screen unless you let them post on Refresh.",
+    "Name it (“Wedding reel – Nov”) and save. “More options” holds the things you rarely need.",
   ],
   whenToCome: "Before or right after you post something that asks people to comment or message.",
   terms: [
@@ -93,8 +92,8 @@ export const automationEdit: ScreenHelp = {
   whatThisIs:
     "Change an existing rule: the posts it watches, its keywords, its replies, or what it sends. Changes apply to the next matching comment or message.",
   whatToDo: [
-    "Change the keywords, public replies or DM text, then press “Save automation”.",
-    "To point it at a newly posted reel, tick it under the posts list (or paste older post IDs).",
+    "Change the words, replies or message, then press “Save automation”.",
+    "To point it at a newly posted reel, tick it in step 1 (older posts can be added by ID under “More options”).",
     "Switch to a flow if you need questions or payment instead of a plain link.",
     "People who already got the DM won't get it again (once per person), so edits only affect new people.",
   ],

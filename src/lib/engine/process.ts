@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { handleComment } from "@/lib/engine/comments";
 import { handleMessage } from "@/lib/engine/messages";
-import { handleRazorpayEvent } from "@/lib/engine/payments";
+import { handleCashfreeEvent } from "@/lib/engine/payments";
 import { handleTemplateUpdate, handleWaStatus } from "@/lib/engine/whatsapp-events";
 import type { StoredEvent } from "@/lib/engine/types";
 
@@ -20,8 +20,8 @@ function run(stored: StoredEvent) {
     ? handleComment(stored.channel, stored.comment, stored.accountId)
     : stored.kind === "message"
       ? handleMessage(stored.channel, stored.value, stored.accountId)
-      : stored.kind === "razorpay"
-        ? handleRazorpayEvent(stored.event)
+      : stored.kind === "cashfree"
+        ? handleCashfreeEvent(stored.event)
         : stored.kind === "wa_status"
           ? handleWaStatus(stored.status)
           : handleTemplateUpdate(stored.update);

@@ -6,17 +6,18 @@ export const today: ScreenHelp = {
   whatThisIs:
     "Your to-do list, built fresh every time you open it: people waiting for a reply, chats whose 24-hour window is about to close, tasks (follow-ups the bot couldn't send, details that came in, proofs answered), orders due or late, rush quotes, hot leads who haven't paid, unpaid payment links, and events coming up.",
   whyItMatters:
-    "Most lost sales aren't a “no”, they're a lead nobody got back to. Working down this list every morning makes sure the people closest to paying hear from you first, while Meta still lets you message them for free.",
+    "Most lost sales aren't a “no”, they're a lead nobody got back to. Working down this list every morning makes sure the people closest to paying hear from you first, while Meta still lets you write to them freely.",
   whatToDo: [
-    "“Your socials”: paste the link to each profile you have (Instagram, YouTube, WhatsApp and so on). The app works out which platform it is. Open the profile from there, or press “What you can do” to see the screens in this app that work with it.",
-    "Start at the top. “Waiting for a reply” are people who asked for you or wrote and got no answer: open each chat and reply.",
-    "“24-hour windows closing”: reply now if there's anything to say. After the window closes, Instagram and Messenger won't let you write, and WhatsApp needs a paid template.",
-    "“Follow-ups for you”: steps from your follow-up sequences that the bot couldn't send (the window was closed). Message the person yourself, then press Done.",
-    "“Orders due”: custom orders overdue, due today or tomorrow, or paid with no details after 2 days. Open each one: send the proof, or nudge them for the form.",
-    "“Rush quotes”: unpaid quotes whose event is too close for the normal delivery time. Charge for rush or say no before they pay.",
-    "“Hot leads not paid”: they showed interest recently. A short personal message (“Shall I keep the 14 Feb date for you?”) often closes it.",
-    "“Payment links not paid”: ask if anything is stopping them; send a fresh link from the chat if it expired.",
-    "Use More → Snooze 1 day for someone you'll deal with tomorrow, or Mark lost with a reason when it's clearly a no. If they write again, they come back on their own.",
+    "Work from the top. It is one list, most urgent first, and the icon shows where each person wrote from. Press the button on the row, do the thing, come back.",
+    "“Asked for you” and “No reply yet”: they are waiting for you. “Reply” opens the chat.",
+    "“Reply now” and “Window closing”: under 3 hours left of Meta’s 24-hour window. After it closes, Instagram and Messenger won’t let you write, and WhatsApp needs a paid template.",
+    "“Task”: something the bot couldn’t do for you (a follow-up it couldn’t send, details that came in, a proof the customer answered). Do it, then press Done.",
+    "“Order due” and “Details missing”: custom orders late, due today or tomorrow, or paid 2+ days ago with no details. Open the order: send the proof, or nudge them for the form.",
+    "“Rush quote”: the event is too close for your normal delivery time. Charge for rush or say no before they pay.",
+    "“Hot lead”: they showed interest recently. A short personal message (“Shall I keep the 14 Feb date for you?”) often closes it.",
+    "“Not paid” and “Link expired”: ask if anything is stopping them, or open the order for a new link.",
+    "The ⋯ button snoozes someone for a day, or marks them lost with a reason when it’s clearly a no. If they write again, they come back on their own.",
+    "“Your socials” is under the list: paste the link to each profile you have. Open the profile from there, or press “What you can do” to see the screens in this app that work with it.",
   ],
   whenToCome: "First thing every morning (a push at 9 am tells you what's waiting), and again in the evening before windows close overnight.",
   terms: [

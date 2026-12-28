@@ -7,6 +7,7 @@ import { InfoButton } from "@/components/info-button";
 import { buttonClass, Card, Field, inputClass, Loading } from "@/components/ui";
 import { help } from "@/content/help";
 import { bodyText, variableCount } from "@/lib/broadcasts";
+import { comingLater } from "@/lib/coming-later";
 import { db } from "@/lib/db";
 import { MAX_SEQUENCE_STEPS, startLabels } from "@/lib/followups";
 
@@ -40,8 +41,8 @@ async function Editor({ params, searchParams }: { params: Params; searchParams: 
           <input name="name" defaultValue={sequence.name} required maxLength={80} className={inputClass} />
         </Field>
         <p className="text-sm text-neutral-600">
-          Starts when: {startLabels[sequence.startsOn].toLowerCase()}. It&apos;s {sequence.active ? "on" : "off"}: switch it on
-          the Follow-ups screen.
+          Starts when: {startLabels[sequence.startsOn].toLowerCase()}. It&apos;s {sequence.active ? "on" : "off"}
+          {comingLater.followUps ? ": follow-ups will be enabled in the future." : ": switch it on the Follow-ups screen."}
         </p>
         <p className="text-xs text-neutral-500">
           In messages, {"{name}"} becomes their first name; {"{order}"}, {"{amount}"} and {"{link}"} the order number,

@@ -36,7 +36,7 @@ unknown until tested.
 
 Each phase ends with: typecheck clean, help text written for every new or changed screen,
 [verification.md](verification.md) and [known-issues.md](known-issues.md) updated, and a live test of whatever
-touches Meta, Google, Razorpay or WhatsApp.
+touches Meta, Google, Cashfree or WhatsApp.
 
 ---
 
@@ -252,7 +252,7 @@ the moment they pay, and shows on Today in between.
 - **Due date and rush:** due = the day the details are complete + N business days (Settings, default 5; per-order
   override), Sundays off, public holidays not skipped. Rush means the invite would be ready less than 7 days before
   the event (guests need notice), or after it.
-- **The details form is sent by itself after a Razorpay payment.** Inside a flow it goes in the "paid" text when that
+- **The details form is sent by itself after a Cashfree payment.** Inside a flow it goes in the "paid" text when that
   has `{form_link}`, otherwise as its own message after it. After "Mark paid" by hand you send it from the Details tab.
 - **Details reminders** are a third default sequence ("Paid, details form not filled"), switched off like the
   others. It stops when the form is in, not when they reply.
@@ -272,7 +272,7 @@ of in scattered chats.
   are the orders this phase manages. Revisions are not counted.
 
 **Custom quote:** an order starts as a LEAD; you enter the quoted amount and a short scope ("names + venue + 3
-photos + music") on the order and send the Razorpay link from there. The quote is stored with the order.
+photos + music") on the order and send the Cashfree link from there. The quote is stored with the order.
 
 **Event date**
 - Ask for the date early in the default flows; store it on the person and the order (`eventDate` exists already).
@@ -342,14 +342,16 @@ that sends them.
 
 ## Post Kit (added Dec 2026, outside the numbered phases)
 
-**Built:** `/post-kit`. Upload a video, describe it, and get a text per platform (Instagram, YouTube, Facebook, Pinterest,
-WhatsApp Status), each with a code reserved before posting (`KitPost.codeId`). AI writes the texts when
+**Built:** `/post-kit`. Upload a video, describe it, and get a text per platform (Instagram, YouTube, Facebook and 19 more;
+the list is `PLATFORMS` in `src/lib/post-platforms.ts`), each with a code reserved before posting (`KitPost.codeId`). AI writes the texts when
 `ANTHROPIC_API_KEY` is set (same monthly cap); otherwise templates. "I've posted it" stores the link and connects the
 kit to the platform's post by link or by the code in its caption (`src/lib/kit-link.ts`), so comments, leads and orders
-land on one creative. Pinterest and WhatsApp Status have no post the app can read: their results are counted by code.
+land on one creative. Only Instagram, Facebook and YouTube posts can be read: everywhere else results are counted by code. TikTok (blocked in
+India) and Google Business (no online-only businesses) start unticked with a warning (`PlatformInfo.optional` / `warning`).
 
 **Next, if wanted:** post through the official APIs after you press a button. YouTube `videos.insert`, Instagram content
 publishing (`instagram_content_publish`), Facebook Page reels. Pinterest needs its own API approval.
+TikTok's posting API keeps posts private until TikTok audits the app.
 
 ## Open questions
 

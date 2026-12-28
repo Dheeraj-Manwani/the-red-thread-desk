@@ -79,7 +79,12 @@ export const platforms = {
     external: [{ label: "YouTube Studio", href: "https://studio.youtube.com/" }],
   },
   threads: { label: "Threads", hosts: ["threads.net", "threads.com"], tools: [], external: [] },
-  tiktok: { label: "TikTok", hosts: ["tiktok.com"], tools: [], external: [] },
+  tiktok: {
+    label: "TikTok",
+    hosts: ["tiktok.com"],
+    tools: [],
+    external: [{ label: "TikTok Studio", href: "https://www.tiktok.com/tiktokstudio" }],
+  },
   x: { label: "X (Twitter)", hosts: ["x.com", "twitter.com"], tools: [], external: [] },
   linkedin: { label: "LinkedIn", hosts: ["linkedin.com", "lnkd.in"], tools: [], external: [] },
   pinterest: { label: "Pinterest", hosts: ["pinterest.com", "pinterest.co.uk", "pin.it"], tools: [], external: [] },

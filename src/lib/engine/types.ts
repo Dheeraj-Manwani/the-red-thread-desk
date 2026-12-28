@@ -1,5 +1,5 @@
 import type { Channel } from "@/generated/prisma/client";
-import type { RazorpayWebhook } from "@/lib/razorpay";
+import type { CashfreeWebhook } from "@/lib/cashfree";
 
 /** Instagram `comments` webhook value (object "instagram"). */
 export type IgCommentValue = {
@@ -83,7 +83,7 @@ export type WebhookBody = {
 export type StoredEvent =
   | { kind: "comment"; channel: Channel; accountId: string; comment: InboundComment }
   | { kind: "message"; channel: Channel; accountId: string; value: MessagingEvent }
-  | { kind: "razorpay"; event: RazorpayWebhook }
+  | { kind: "cashfree"; event: CashfreeWebhook }
   | { kind: "wa_status"; status: WaStatus }
   | { kind: "wa_template"; update: WaTemplateUpdate };
 

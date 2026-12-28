@@ -1,10 +1,12 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { Check } from "lucide-react";
 import { createKitAction, type KitFormState } from "@/app/post-kit-actions";
 import { FileUpload } from "@/components/file-upload";
+import { PlatformIcon, platformGridClass, platformShortName, platformTileClass } from "@/components/platform-icon";
 import { buttonClass, Field, inputClass } from "@/components/ui";
-import { PLATFORM_ORDER, PLATFORMS } from "@/lib/post-platforms";
+import { DEFAULT_PLATFORMS, PLATFORM_GROUPS, PLATFORM_ORDER, PLATFORMS } from "@/lib/post-platforms";
 
 export function NewKitForm({ storage, aiCost }: { storage: "blob" | "local" | null; aiCost: string | null }) {
   const [state, action, pending] = useActionState<KitFormState, FormData>(createKitAction, {});
@@ -12,7 +14,7 @@ export function NewKitForm({ storage, aiCost }: { storage: "blob" | "local" | nu
   const [name, setName] = useState("");
   const [about, setAbout] = useState("");
   const [offer, setOffer] = useState("");
-  const [platforms, setPlatforms] = useState<string[]>([...PLATFORM_ORDER]);
+  const [platforms, setPlatforms] = useState<string[]>(DEFAULT_PLATFORMS);
 
   return (
     <form action={action} className="space-y-4">
@@ -44,23 +46,56 @@ export function NewKitForm({ storage, aiCost }: { storage: "blob" | "local" | nu
       <Field label="Price or offer to mention (optional)" hint="Only what's true today, e.g. “Starts at ₹299”.">
         <input name="offer" value={offer} onChange={(e) => setOffer(e.target.value)} maxLength={200} className={inputClass} />
       </Field>
-      <fieldset className="space-y-2">
+      <fieldset className="space-y-3">
         <legend className="text-sm font-medium">Where will you post it?</legend>
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
-          {PLATFORM_ORDER.map((p) => (
-            <label key={p} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                name="platforms"
-                value={p}
-                checked={platforms.includes(p)}
-                onChange={(e) => setPlatforms((now) => (e.target.checked ? [...now, p] : now.filter((x) => x !== p)))}
-                className="h-4 w-4 accent-red-700"
-              />
-              {PLATFORMS[p].label}
-            </label>
-          ))}
+        <div className="flex gap-3 text-xs">
+          <button type="button" className="text-accent-strong hover:underline" onClick={() => setPlatforms(DEFAULT_PLATFORMS)}>
+            Tick all
+          </button>
+          <button type="button" className="text-accent-strong hover:underline" onClick={() => setPlatforms([])}>
+            Untick all
+          </button>
+          <span className="text-neutral-500">{platforms.length} ticked</span>
         </div>
+        {Object.entries(PLATFORM_GROUPS).map(([group, title]) => (
+          <div key={group} className="space-y-1.5">
+            <p className="text-xs text-neutral-500">{title}</p>
+            <div className={platformGridClass}>
+              {PLATFORM_ORDER.filter((p) => PLATFORMS[p].group === group).map((p) => {
+                const on = platforms.includes(p);
+                return (
+                  <label
+                    key={p}
+                    title={PLATFORMS[p].label}
+                    className={`${platformTileClass} cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-red-500/40 ${on ? "border-red-600" : "border-transparent text-neutral-500"}`}
+                  >
+                    <input
+                      type="checkbox"
+                      name="platforms"
+                      value={p}
+                      checked={on}
+                      onChange={(e) => setPlatforms((now) => (e.target.checked ? [...now, p] : now.filter((x) => x !== p)))}
+                      aria-label={PLATFORMS[p].label}
+                      className="sr-only"
+                    />
+                    <PlatformIcon platform={p} className={on ? "" : "opacity-35 grayscale"} />
+                    {on && (
+                      <span className="absolute top-1 left-1/2 ml-2 rounded-full bg-red-700 p-0.5 text-white" aria-hidden>
+                        <Check className="h-3 w-3" />
+                      </span>
+                    )}
+                    <span aria-hidden>{platformShortName(p)}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+        {PLATFORM_ORDER.filter((p) => platforms.includes(p) && PLATFORMS[p].warning).map((p) => (
+          <p key={p} className="text-xs text-amber-900">
+            {PLATFORMS[p].warning}
+          </p>
+        ))}
       </fieldset>
       {state.error && (
         <p role="alert" className="text-sm text-accent">

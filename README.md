@@ -7,7 +7,7 @@ where each sale came from.
 - **Phase 2:** Facebook Page comments and Messenger on the same engine, per-post stats, Instagram story replies, ice breakers.
 - **Phase 3:** flow builder (React Flow) with buttons/branches, questions, a package picker, tags and conditions.
 - **Phase 4:** inbox and contacts for both channels, handoff to you (bot pauses 24 h), PWA with push notifications.
-- **Phase 5:** catalogue sync from the Red Thread site, design carousel, Razorpay payment links + webhook, order
+- **Phase 5:** catalogue sync from the Red Thread site, design carousel, Cashfree payment links + webhook, order
   intake, orders Kanban.
 - **Phase 6:** WhatsApp Cloud API (Coexistence) in the inbox and flows, DM keyword automations on every channel,
   templates and broadcasts with a cost preview, AI intent for Hinglish with a monthly cap, full dashboard and funnel.
@@ -28,8 +28,8 @@ where each sale came from.
   rush warnings, a details form for customers (`/f/…`, with photo uploads), proofs they approve or comment on
   (`/p/…`), delivery of the final file on WhatsApp, a Calendar, and "event in February" broadcasts.
 
-- **Post Kit:** one video, a ready-to-paste text and code for each platform (Instagram, YouTube, Facebook, Pinterest,
-  WhatsApp Status). You post by hand; the app connects the post and counts who came from it.
+- **Post Kit:** one video, a ready-to-paste text and code for each platform (Instagram, YouTube, Facebook, Threads,
+  Pinterest, Snapchat, ShareChat, Moj, WhatsApp, Telegram and more). You post by hand; the app connects the post and counts who came from it.
 
 Next up: phase 13 (after the sale) in [docs/roadmap.md](docs/roadmap.md).
 
@@ -76,7 +76,7 @@ New Meta apps can't use "API setup with Instagram login" any more. This app uses
 4. `META_APP_SECRET` = App settings > Basic > App secret. One secret signs Instagram, Facebook and WhatsApp webhooks.
 5. Webhooks (same Unified login page, "Configure webhooks"): callback `https://<tunnel>/api/webhooks/instagram`,
    verify token = `INSTAGRAM_VERIFY_TOKEN`, fields `comments`, `messages`, `messaging_postbacks`.
-6. In `/settings`, click "Subscribe to webhooks" on the Instagram card.
+6. In `/settings`, open the details under Instagram and click "Subscribe to webhooks".
 
 ### Facebook Page and Messenger
 
@@ -90,14 +90,16 @@ New Meta apps can't use "API setup with Instagram login" any more. This app uses
 3. Webhooks are signed with `META_APP_SECRET` (same app).
 4. Webhooks > Page: callback `https://<tunnel>/api/webhooks/facebook`, verify token = `FACEBOOK_VERIFY_TOKEN` (or the
    Instagram one), fields `feed`, `messages`, `messaging_postbacks`.
-5. In `/settings`, click "Subscribe to webhooks" on the Facebook card.
+5. In `/settings`, open the details under Facebook and click "Subscribe to webhooks".
 
-### Razorpay
+### Cashfree
 
-1. Dashboard > Account & Settings > API keys: put the **test** key ID and secret in `RAZORPAY_KEY_ID` /
-   `RAZORPAY_KEY_SECRET` until everything is verified.
-2. Dashboard > Webhooks: URL `https://<tunnel>/api/webhooks/razorpay`, a secret of your choice in
-   `RAZORPAY_WEBHOOK_SECRET`, events `payment_link.paid`, `payment_link.expired`, `payment_link.cancelled`.
+1. Merchant dashboard > Developers > API Keys, switched to **Test**: put the App ID and secret key in
+   `CASHFREE_APP_ID` / `CASHFREE_SECRET_KEY` and leave `CASHFREE_ENV="sandbox"` until everything is verified.
+2. Developers > Webhooks > Add webhook endpoint: `https://<tunnel>/api/webhooks/cashfree`, with the payment link
+   events. Webhooks are signed with the secret key, so there is no separate webhook secret.
+3. If creating a link fails with "link_creation_api is not enabled", ask Cashfree support to enable Payment Links.
+4. To go live: switch the dashboard to **Prod**, use those keys and set `CASHFREE_ENV="production"`.
 
 ### WhatsApp (Coexistence)
 
@@ -106,7 +108,7 @@ New Meta apps can't use "API setup with Instagram login" any more. This app uses
 2. Put the phone number ID, WhatsApp Business Account ID and a system-user token in `.env`.
 3. Same Meta app > WhatsApp > Configuration: callback `https://<tunnel>/api/webhooks/whatsapp`, verify token
    `WHATSAPP_VERIFY_TOKEN`, fields `messages`, `message_template_status_update`, `smb_message_echoes`.
-4. In `/settings`, click "Subscribe to webhooks" on the WhatsApp card.
+4. In `/settings`, open the details under WhatsApp and click "Subscribe to webhooks".
 
 ### AI intent
 
@@ -136,5 +138,5 @@ Webhook routes verify the signature, save each event, answer 200, then process i
 - **Flows** run step by step and wait on buttons, answers and follow rechecks. After a private reply they pause until the
   person replies, because Meta allows no further messages before that.
 
-Production: Vercel Pro + Neon, step by step in [docs/go-live.md](docs/go-live.md). `DATABASE_URL` is Neon's pooled connection
+Production: Vercel + Neon (free Hobby plan to set up and test, Pro for real customers), step by step in [docs/go-live.md](docs/go-live.md). `DATABASE_URL` is Neon's pooled connection
 string; each production release runs the migrations itself (`scripts/vercel-build.mjs`).

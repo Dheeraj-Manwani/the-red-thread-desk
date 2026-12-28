@@ -4,18 +4,16 @@ export const settings: ScreenHelp = {
   id: "settings",
   title: "Settings",
   whatThisIs:
-    "The connections that make the app work: Instagram, Facebook and WhatsApp accounts and their webhooks, the AI (with its monthly spending cap), Razorpay payments, the catalogue source, and notifications on this device.",
+    "The connections that make the app work: Instagram, Facebook and WhatsApp accounts and their webhooks, the AI (with its monthly spending cap), Cashfree payments, the catalogue source, and notifications on this device. Packages, Catalogue and Ice breakers open from the top of this page.",
   whyItMatters:
     "If a connection is broken, comments and messages arrive but nothing happens, and you lose leads silently. A quick look here rules that out.",
   whatToDo: [
-    "Check each channel card shows as connected. If not, follow the steps on the card; the README has the full setup.",
-    "Press “Subscribe to webhooks” on a channel after connecting it, so Meta starts sending its events.",
-    "Check the YouTube card: it says whether your channel is connected. Connecting and refreshing happen on the YouTube screen.",
-    "Check the AI line: how much was spent this month and the cap. When the cap is reached, AI pauses until next month; keywords keep working.",
-    "Check Razorpay and the catalogue are set. Without the Razorpay webhook secret, payments won't be confirmed automatically.",
+    "Read the top card: it says how many essentials are ready and names what is left. Essentials are what you need before real customers.",
+    "Work down the list. A green tick is ready, a red cross is missing, a yellow triangle works but needs a look, a grey dash is optional.",
+    "Press “How to set it up” (or “Details”) under a line for the technical part: the key names, addresses and, for chat apps, “Subscribe to webhooks”. Press that once after connecting a channel, so Meta starts sending its events.",
     "Set the delivery time for custom orders: business days from complete details to delivery (Sundays off). Due dates and rush warnings use it; you can change it on a single order.",
-    "Check file storage is set up (Vercel Blob). Without it, customers can't upload photos and you can't upload proofs; links still work.",
-    "Turn on notifications on your phone (from the installed app) so you hear when someone asks for you.",
+    "Turn on alerts on your phone (from the installed app) so you hear when someone asks for you.",
+    "Open Packages, Catalogue or Ice breakers from the cards at the top. You set these up once and change them now and then.",
   ],
   whenToCome: "Once at setup, and whenever something stops working.",
   terms: [
@@ -42,6 +40,9 @@ export const settings: ScreenHelp = {
   ],
   related: [
     { href: "/start", label: "Start here" },
+    { href: "/packages", label: "Packages" },
+    { href: "/catalogue", label: "Catalogue" },
+    { href: "/ice-breakers", label: "Ice breakers" },
     { href: "/comments", label: "Comment log" },
   ],
 };

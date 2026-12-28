@@ -98,7 +98,7 @@ function SocialCard({ link, accounts }: { link: SocialLink; accounts: Map<Channe
   );
 }
 
-/** Your own profiles, at the top of Today. */
+/** Your own profiles, under the to-do list on Today. */
 export async function Socials() {
   await connection();
   const [links, rows] = await Promise.all([
@@ -108,7 +108,7 @@ export async function Socials() {
   const accounts = new Map(rows.map((a) => [a.channel, a.username]));
 
   return (
-    <Card className="mb-6 space-y-3">
+    <Card className="mt-6 space-y-3">
       <div>
         <h2 className="font-medium">Your socials</h2>
         {links.length === 0 && (

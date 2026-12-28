@@ -110,7 +110,7 @@ export function fillIn(text: string, contact: Contact, order: Order | null) {
     .replaceAll("{name}", first)
     .replaceAll("{order}", order ? orderLabel(order) : "your order")
     .replaceAll("{amount}", order ? rupees(order.amountInr) : "")
-    .replaceAll("{link}", order?.razorpayLinkUrl ?? "")
+    .replaceAll("{link}", order?.paymentLinkUrl ?? "")
     .replaceAll("{form}", order ? formUrl(order) : "")
     .replace(/[ \t]+/g, " ")
     .trim();

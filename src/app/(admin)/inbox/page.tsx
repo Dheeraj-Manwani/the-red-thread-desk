@@ -2,10 +2,10 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { AutoRefresh } from "@/app/(admin)/inbox/auto-refresh";
+import { ChannelIcon } from "@/components/channel-icon";
 import { Badge, Card, inputClass, Loading, PageTitle } from "@/components/ui";
 import { help } from "@/content/help";
 import type { Prisma } from "@/generated/prisma/client";
-import { channelLabel } from "@/lib/channels";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { displayName, inHandoff, replyWindowOpen } from "@/lib/inbox";
@@ -74,11 +74,17 @@ async function Conversations({ searchParams }: { searchParams: SearchParams }) {
           const unread = isUnread(c);
           return (
             <Link key={c.id} href={`/inbox/${c.id}`} className="flex items-start gap-3 px-4 py-3 hover:bg-neutral-50">
-              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${unread ? "bg-red-600" : "bg-transparent"}`} />
+              <span className="relative">
+                <ChannelIcon channel={c.channel} />
+                {unread && (
+                  <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-red-600">
+                    <span className="sr-only">Unread</span>
+                  </span>
+                )}
+              </span>
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={unread ? "font-semibold" : "font-medium"}>{displayName(c)}</span>
-                  <Badge>{channelLabel[c.channel]}</Badge>
                   {c.handoffAskedAt && <Badge tone="red">wants you</Badge>}
                   {!c.handoffAskedAt && inHandoff(c, now) && <Badge tone="amber">bot paused</Badge>}
                   {!replyWindowOpen(c, now) && <Badge>24 h window closed</Badge>}

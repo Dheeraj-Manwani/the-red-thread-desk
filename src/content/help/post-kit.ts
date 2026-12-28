@@ -4,15 +4,15 @@ export const postKits: ScreenHelp = {
   id: "post-kits",
   title: "Post Kit",
   whatThisIs:
-    "Gets one video ready for every platform. You upload it once and say what's in it, and you get a separate text for Instagram, YouTube, Facebook, Pinterest and WhatsApp Status, each with its own code. You do the posting yourself; the app never posts for you.",
+    "Gets one video ready for every platform. You upload it once and say what's in it, and you get a separate text for each platform you tick (Instagram, YouTube, Facebook, Threads, Pinterest, Snapchat, ShareChat, Moj, WhatsApp, Telegram and more), each with its own code. You do the posting yourself; the app never posts for you.",
   whyItMatters:
-    "Every platform shows your video to different families. Posting the same video in five places takes a few extra minutes and costs nothing, and the codes tell you which place brings paying customers.",
+    "Every platform shows your video to different families. Posting the same video in several places takes a few extra minutes and costs nothing, and the codes tell you which place brings paying customers.",
   whatToDo: [
     "Upload the original video file, without another app's logo or watermark on it.",
     "Name it the way a customer would search for it, for example “Haldi Ceremony Invitation”.",
     "Say what's in the video. The better this is, the better the texts are.",
     "Add a price or offer only if it's true today.",
-    "Untick any platform you don't use, then press “Make the Post Kit”.",
+    "Tap the icon of any platform you don't use to untick it, then press “Make the Post Kit”. TikTok and Google Business start unticked: TikTok is blocked in India, and Google doesn't allow online-only businesses.",
   ],
   whenToCome: "Each time you have a new video. Three to five good videos a week is plenty to start with.",
   terms: [
@@ -39,14 +39,14 @@ export const postKit: ScreenHelp = {
   id: "post-kit",
   title: "Posting a kit",
   whatThisIs:
-    "The texts for one video, a card per platform, with buttons to open the upload pages and copy each text. After posting, each card shows how many people sent its code and how many paid.",
+    "The texts for one video. Each platform is an icon: pick one to see its text, with buttons to open the upload page and copy it. A tick on the icon means you've posted there, and “Results so far” shows how many people sent each code and how many paid.",
   whyItMatters:
     "It turns posting everywhere into copy, paste, post. And because each platform has its own code, you can see after a few weeks where your buyers come from and stop spending time on the rest.",
   whatToDo: [
-    "Press “Open all upload pages”. The first time, your browser may block the extra tabs: allow pop-ups for this app once.",
-    "On each upload page, add the video file from your computer, then copy the title and text from the matching card and paste them.",
+    "Press the “Open” button for one group at a time. The first time, your browser may block the extra tabs: allow pop-ups for this app once.",
+    "Pick a platform's icon. On its upload page, add the video file from your computer, then copy the title and text and paste them.",
     "Read it once more, then press Post on that platform.",
-    "Copy the new post's link, paste it in the card and press “I've posted it”.",
+    "Copy the new post's link, paste it under the text and press “I've posted it”. The next platform opens.",
     "Stay 10 to 15 minutes and reply to comments.",
   ],
   whenToCome: "When you're ready to post, and a week or two later to compare the platforms.",
@@ -57,13 +57,14 @@ export const postKit: ScreenHelp = {
     },
     {
       term: "Connected",
-      meaning: "The app has recognised the published post, so its comments, people and orders count together on Content. Pinterest and WhatsApp Status can't be connected; their codes still count.",
+      meaning: "The app has recognised the published post, so its comments, people and orders count together on Content. Only Instagram, Facebook and YouTube can be connected; on every other platform the codes still count.",
     },
   ],
   mistakes: [
     "Deleting the code from the text. Then nothing says which post a customer came from.",
+    "Dropping adverts into Reddit or Quora groups that don't allow them. That gets accounts banned.",
     "On Facebook, posting from your personal profile instead of your Page. Comments there can't get automatic replies.",
-    "Asking people to comment a word that no automation answers. The card warns you when that's the case.",
+    "Asking people to comment a word that no automation answers. The platform's panel warns you when that's the case.",
   ],
   related: [
     { href: "/post-kit", label: "All kits" },
