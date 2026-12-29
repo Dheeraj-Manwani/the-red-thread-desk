@@ -15,12 +15,13 @@ Known problems and risks, including code races to fix: [known-issues.md](known-i
 ## Post Kit
 
 - [ ] Run `pnpm db:deploy` (migrations `post_kit`, `post_kit_tiktok` and `post_kit_more_platforms`).
-- [ ] In Edge, signed in everywhere: each "Open …" group button opens all its tabs after pop-ups are allowed once. Do Facebook's and Pinterest's pages land on the upload form? [Likely]
+- [ ] In Edge, signed in everywhere: "Open all upload pages" opens every tab after pop-ups are allowed once. Do Facebook's and Pinterest's pages land on the upload form? [Likely]
 - [ ] Post a real Reel with its text, paste the link, press "I've posted it": the card says Connected and the Reel shows in its creative on Content. [Likely]
 - [ ] Same for a Facebook Page reel (a "share" link has no post number, so it's recognised by the code in the text). [Likely]
 - [ ] Same for a Short: Connected at once, no YouTube quota used; after Refresh there's no second copy of it on Content.
 - [ ] Send the Pinterest code on WhatsApp from another phone: the Pinterest card says 1 person.
 - [ ] Upload pages and steps for the newer platforms are from memory or third-party guides: try each once and fix what's wrong (Snapchat web, Moj, ShareChat and Arattai especially). [Guessing]
+- [ ] Paste JSON: "Copy instructions for AI", give them to an AI chat, paste its reply. The kit has only those platforms and every text has its real code.
 - [ ] With `ANTHROPIC_API_KEY` set: AI texts keep to the facts you gave, include the code, and the cost shows on Dashboard.
 - [ ] In production: a video over 20 MB uploads straight to Blob, plays on the kit page and downloads.
 

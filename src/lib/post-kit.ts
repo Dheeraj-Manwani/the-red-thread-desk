@@ -4,6 +4,7 @@ import { ensurePost, reserveCode, safely } from "@/lib/attribution";
 import { bioLink } from "@/lib/bio";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
+import { fillKitText } from "@/lib/kit-json";
 import { matchKitPosts } from "@/lib/kit-link";
 import { loadRecentMedia } from "@/lib/media";
 import { hasCode, linkKey, PLATFORM_ORDER, PLATFORMS, templateDraft, type DraftInput, type DraftText } from "@/lib/post-platforms";
@@ -62,13 +63,29 @@ async function draftTexts(kit: KitWords, codes: Map<PostPlatform, string>) {
   return { texts, byAi: Boolean(written?.size) };
 }
 
-export async function createPostKit(input: KitWords & { platforms: PostPlatform[]; videoUrl?: string; videoName?: string }) {
-  const { name, about, offer, videoUrl, videoName } = input;
+/** Text pasted in as JSON, with this kit's codes put in. Throws KitJsonError on text that can't be used. */
+async function pastedTexts(written: Map<PostPlatform, DraftText>, codes: Map<PostPlatform, string>) {
+  const [instagram, facebook] = await Promise.all([commentKeyword("INSTAGRAM"), commentKeyword("FACEBOOK")]);
+  const texts = new Map<PostPlatform, DraftText>(
+    [...codes].map(([platform, code]) => {
+      const { keyword } = platform === "FACEBOOK" ? facebook : instagram;
+      return [platform, fillKitText(platform, written.get(platform)!, { code, keyword, link: publicLink(code) })];
+    }),
+  );
+  return { texts, byAi: false };
+}
+
+/** `written` is text you already have for every one of `platforms`; without it the app writes the drafts. */
+export async function createPostKit(
+  input: KitWords & { platforms: PostPlatform[]; videoUrl?: string; videoName?: string; written?: Map<PostPlatform, DraftText> },
+) {
+  const { name, about, offer, videoUrl, videoName, written } = input;
   const platforms = PLATFORM_ORDER.filter((p) => input.platforms.includes(p));
   const codes = new Map<PostPlatform, { id: string; code: string }>();
   try {
     for (const p of platforms) codes.set(p, await reserveCode(PLATFORMS[p].prefix, `${PLATFORMS[p].label}: ${name}`));
-    const { texts, byAi } = await draftTexts(input, new Map([...codes].map(([p, c]) => [p, c.code])));
+    const reserved = new Map([...codes].map(([p, c]) => [p, c.code]));
+    const { texts, byAi } = written ? await pastedTexts(written, reserved) : await draftTexts(input, reserved);
     const kit = await db.postKit.create({
       data: {
         name,

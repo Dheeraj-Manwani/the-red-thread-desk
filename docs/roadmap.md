@@ -346,7 +346,9 @@ that sends them.
 the list is `PLATFORMS` in `src/lib/post-platforms.ts`), each with a code reserved before posting (`KitPost.codeId`). AI writes the texts when
 `ANTHROPIC_API_KEY` is set (same monthly cap); otherwise templates. "I've posted it" stores the link and connects the
 kit to the platform's post by link or by the code in its caption (`src/lib/kit-link.ts`), so comments, leads and orders
-land on one creative. Only Instagram, Facebook and YouTube posts can be read: everywhere else results are counted by code. TikTok (blocked in
+land on one creative. Text written elsewhere can be pasted as JSON with `{code}`, `{keyword}` and `{link}` placeholders
+(`src/lib/kit-json.ts`). Chat apps (WhatsApp Status and Channel, Telegram, Arattai) are no longer offered on new kits;
+older kits that have them still open. Only Instagram, Facebook and YouTube posts can be read: everywhere else results are counted by code. TikTok (blocked in
 India) and Google Business (no online-only businesses) start unticked with a warning (`PlatformInfo.optional` / `warning`).
 
 **Next, if wanted:** post through the official APIs after you press a button. YouTube `videos.insert`, Instagram content

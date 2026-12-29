@@ -51,13 +51,12 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-/**
- * Opens the upload pages still to do, one group at a time so it isn't twenty tabs at once. Browsers allow one tab per
- * click until you allow pop-ups for the app.
- */
+/** Opens every upload page still to do. Browsers allow one tab per click until you allow pop-ups for the app. */
 export function OpenAll({ platforms }: { platforms: PostPlatform[] }) {
   const [blocked, setBlocked] = useState(0);
-  const open = (urls: string[]) => {
+  // Old kits' WhatsApp Status and Channel share a page: open it once.
+  const urls = [...new Set(platforms.flatMap((p) => PLATFORMS[p].uploadUrl ?? []))];
+  const open = () => {
     let failed = 0;
     for (const url of urls) {
       // Not "noopener": that always returns null, and we couldn't tell a blocked tab from an open one.
@@ -67,22 +66,15 @@ export function OpenAll({ platforms }: { platforms: PostPlatform[] }) {
     }
     setBlocked(failed);
   };
-  const groups = Object.entries(PLATFORM_GROUPS).flatMap(([group, title]) => {
-    // WhatsApp Status and Channel share a page: open it once.
-    const urls = [...new Set(platforms.filter((p) => PLATFORMS[p].group === group).flatMap((p) => PLATFORMS[p].uploadUrl ?? []))];
-    return urls.length ? [{ group, title, urls }] : [];
-  });
   const phoneOnly = platforms.filter((p) => !PLATFORMS[p].uploadUrl).map((p) => PLATFORMS[p].label);
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        {groups.map(({ group, title, urls }, i) => (
-          <button key={group} type="button" className={`${i === 0 ? buttonClass : secondaryButtonClass} gap-2`} onClick={() => open(urls)}>
-            <ExternalLink className="h-4 w-4" />
-            Open {title.toLowerCase()} ({urls.length})
-          </button>
-        ))}
-      </div>
+      {urls.length > 0 && (
+        <button type="button" className={`${buttonClass} gap-2`} onClick={open}>
+          <ExternalLink className="h-4 w-4" />
+          Open all upload pages ({urls.length})
+        </button>
+      )}
       {phoneOnly.length > 0 && <p className="text-xs text-neutral-500">Post from your phone: {phoneOnly.join(", ")}.</p>}
       {blocked > 0 && (
         <p role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">

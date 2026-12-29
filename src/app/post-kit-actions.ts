@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { KitJsonError, parseKitJson } from "@/lib/kit-json";
 import { createPostKit, deletePostKit, markKitPosted, redraftKitPost, undoKitPosted } from "@/lib/post-kit";
 import { hasCode, isPlatform, PLATFORMS, validPostLink } from "@/lib/post-platforms";
 import { parseUploads } from "@/lib/storage";
@@ -19,6 +20,8 @@ const kitSchema = z.object({
 
 export async function createKitAction(_prev: KitFormState, form: FormData): Promise<KitFormState> {
   await requireAdmin();
+  const json = form.get("json");
+  if (json !== null) return createFromJson(String(json), form);
   const parsed = kitSchema.safeParse({ name: form.get("name"), about: form.get("about"), offer: form.get("offer") ?? "" });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const platforms = form.getAll("platforms").filter(isPlatform);
@@ -26,6 +29,20 @@ export async function createKitAction(_prev: KitFormState, form: FormData): Prom
   const [video] = parseUploads(form.get("video"));
   const { id, byAi } = await createPostKit({ ...parsed.data, platforms, videoUrl: video?.url, videoName: video?.name });
   redirect(`/post-kit/${id}?${byAi ? "ai" : "new"}=1`);
+}
+
+/** The kit gets the platforms that are in the JSON, whatever is ticked. Not exported: the caller checks the login. */
+async function createFromJson(json: string, form: FormData): Promise<KitFormState> {
+  let id: string;
+  try {
+    const { posts, ...words } = parseKitJson(json);
+    const [video] = parseUploads(form.get("video"));
+    ({ id } = await createPostKit({ ...words, platforms: [...posts.keys()], written: posts, videoUrl: video?.url, videoName: video?.name }));
+  } catch (error) {
+    if (error instanceof KitJsonError) return { error: error.message };
+    throw error;
+  }
+  redirect(`/post-kit/${id}?new=1`);
 }
 
 /** One form per platform; the button pressed says what to do. Edits to the text are saved whichever it is. */

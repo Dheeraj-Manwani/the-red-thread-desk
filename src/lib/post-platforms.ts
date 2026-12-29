@@ -411,10 +411,16 @@ export const PLATFORM_ORDER = [
   "VIMEO",
 ] as const satisfies readonly PostPlatform[];
 
-/** Ticked on a new kit. */
-export const DEFAULT_PLATFORMS: PostPlatform[] = PLATFORM_ORDER.filter((p) => !PLATFORMS[p].optional);
+/**
+ * What a new kit can have. Chats and channels aren't offered: they only reach people who already know you. Their
+ * entries above stay, so kits made earlier still open.
+ */
+export const PICKABLE_PLATFORMS: PostPlatform[] = PLATFORM_ORDER.filter((p) => PLATFORMS[p].group !== "chat");
 
-export const isPlatform = (v: unknown): v is PostPlatform => PLATFORM_ORDER.includes(v as PostPlatform);
+/** Ticked on a new kit. */
+export const DEFAULT_PLATFORMS: PostPlatform[] = PICKABLE_PLATFORMS.filter((p) => !PLATFORMS[p].optional);
+
+export const isPlatform = (v: unknown): v is PostPlatform => PICKABLE_PLATFORMS.includes(v as PostPlatform);
 
 /** Is this a link to that platform? Pinterest uses country sites (in.pinterest.com, pinterest.co.uk). */
 export function validPostLink(platform: PostPlatform, raw: string) {

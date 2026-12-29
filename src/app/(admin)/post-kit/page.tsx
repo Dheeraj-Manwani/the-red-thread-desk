@@ -6,6 +6,7 @@ import { help } from "@/content/help";
 import { aiConfigured, captionCostUsd } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
+import { publicLink } from "@/lib/post-kit";
 import { DEFAULT_PLATFORMS, PLATFORMS } from "@/lib/post-platforms";
 import { storageMode } from "@/lib/storage";
 import { NewKitForm } from "./new-kit-form";
@@ -21,7 +22,11 @@ async function Kits() {
     <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
       <Card className="space-y-4">
         <h2 className="font-medium">New video to post</h2>
-        <NewKitForm storage={storageMode()} aiCost={aiConfigured() ? `US$${captionCostUsd(DEFAULT_PLATFORMS.length).toFixed(2)}` : null} />
+        <NewKitForm
+          storage={storageMode()}
+          aiCost={aiConfigured() ? `US$${captionCostUsd(DEFAULT_PLATFORMS.length).toFixed(2)}` : null}
+          hasLink={Boolean(publicLink("BIO"))}
+        />
       </Card>
       <Card className="space-y-3">
         <h2 className="font-medium">Your kits</h2>

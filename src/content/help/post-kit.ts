@@ -4,7 +4,7 @@ export const postKits: ScreenHelp = {
   id: "post-kits",
   title: "Post Kit",
   whatThisIs:
-    "Gets one video ready for every platform. You upload it once and say what's in it, and you get a separate text for each platform you tick (Instagram, YouTube, Facebook, Threads, Pinterest, Snapchat, ShareChat, Moj, WhatsApp, Telegram and more), each with its own code. You do the posting yourself; the app never posts for you.",
+    "Gets one video ready for every platform. You upload it once and say what's in it, and you get a separate text for each platform you tick (Instagram, YouTube, Facebook, Threads, Pinterest, Snapchat, ShareChat, Moj and more), each with its own code. If an AI chat writes your texts, paste its JSON instead. You do the posting yourself; the app never posts for you.",
   whyItMatters:
     "Every platform shows your video to different families. Posting the same video in several places takes a few extra minutes and costs nothing, and the codes tell you which place brings paying customers.",
   whatToDo: [
@@ -13,6 +13,7 @@ export const postKits: ScreenHelp = {
     "Say what's in the video. The better this is, the better the texts are.",
     "Add a price or offer only if it's true today.",
     "Tap the icon of any platform you don't use to untick it, then press “Make the Post Kit”. TikTok and Google Business start unticked: TikTok is blocked in India, and Google doesn't allow online-only businesses.",
+    "To have an AI chat write the texts: choose “Paste JSON”, tick your platforms, press “Copy instructions for AI”, paste them into the chat, fill in the video details at the end, then paste its reply into the JSON box.",
   ],
   whenToCome: "Each time you have a new video. Three to five good videos a week is plenty to start with.",
   terms: [
@@ -21,7 +22,8 @@ export const postKits: ScreenHelp = {
       term: "Call to action",
       meaning: "The line that tells people what to do next, such as “Comment PRICE” or “WhatsApp us code IG7”. Without one, people watch and leave.",
     },
-    { term: "Hashtag", meaning: "A word starting with # that helps platforms understand what the video is about. A few exact ones beat thirty general ones." },
+    { term: "JSON", meaning: "A way of writing information as labelled boxes that an app can read. Copy it whole, from the first { to the last }." },
+    { term: "Hashtag",meaning: "A word starting with # that helps platforms understand what the video is about. A few exact ones beat thirty general ones." },
   ],
   mistakes: [
     "Posting the same text everywhere. A Pinterest description is for searching; an Instagram first line is for stopping people.",
@@ -43,7 +45,7 @@ export const postKit: ScreenHelp = {
   whyItMatters:
     "It turns posting everywhere into copy, paste, post. And because each platform has its own code, you can see after a few weeks where your buyers come from and stop spending time on the rest.",
   whatToDo: [
-    "Press the “Open” button for one group at a time. The first time, your browser may block the extra tabs: allow pop-ups for this app once.",
+    "Press “Open all upload pages”. The first time, your browser may block the extra tabs: allow pop-ups for this app once, then press it again.",
     "Pick a platform's icon. On its upload page, add the video file from your computer, then copy the title and text and paste them.",
     "Read it once more, then press Post on that platform.",
     "Copy the new post's link, paste it under the text and press “I've posted it”. The next platform opens.",

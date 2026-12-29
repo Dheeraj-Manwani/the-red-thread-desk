@@ -29,7 +29,7 @@ where each sale came from.
   (`/p/…`), delivery of the final file on WhatsApp, a Calendar, and "event in February" broadcasts.
 
 - **Post Kit:** one video, a ready-to-paste text and code for each platform (Instagram, YouTube, Facebook, Threads,
-  Pinterest, Snapchat, ShareChat, Moj, WhatsApp, Telegram and more). You post by hand; the app connects the post and counts who came from it.
+  Pinterest, Snapchat, ShareChat, Moj, and more), written by the app or pasted in as JSON. You post by hand; the app connects the post and counts who came from it.
 
 Next up: phase 13 (after the sale) in [docs/roadmap.md](docs/roadmap.md).
 
