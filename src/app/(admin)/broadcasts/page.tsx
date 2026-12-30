@@ -11,6 +11,7 @@ import { comingLater } from "@/lib/coming-later";
 import { db } from "@/lib/db";
 import { formatDateTime, monthLabel, nextMonths } from "@/lib/format";
 import { whatsappConfigured } from "@/lib/whatsapp";
+import { ActionForm, LinkSpinner, SubmitButton } from "@/components/pending";
 
 type SearchParams = Promise<Record<string, string | undefined>>;
 
@@ -32,11 +33,12 @@ function Tabs({ tab }: { tab: string }) {
         <Link
           key={t}
           href={`/broadcasts?tab=${t}`}
-          className={`rounded-md border px-3 py-1.5 ${
+          className={`relative rounded-md border px-3 py-1.5 ${
             t === tab ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
           }`}
         >
           {label}
+          <LinkSpinner />
         </Link>
       ))}
     </nav>
@@ -64,14 +66,14 @@ async function Review({ id }: { id: string }) {
       </p>
       <p className="whitespace-pre-wrap rounded bg-neutral-50 p-3 text-sm text-neutral-700">{bodyText(b.template.components)}</p>
       <div className="flex gap-2">
-        <form action={confirmBroadcast}>
+        <ActionForm action={confirmBroadcast}>
           <input type="hidden" name="id" value={b.id} />
-          <button className={buttonClass}>{b.scheduledAt ? "Schedule" : `Send to ${count} now`}</button>
-        </form>
-        <form action={cancelBroadcast}>
+          <SubmitButton className={buttonClass}>{b.scheduledAt ? "Schedule" : `Send to ${count} now`}</SubmitButton>
+        </ActionForm>
+        <ActionForm action={cancelBroadcast}>
           <input type="hidden" name="id" value={b.id} />
-          <button className={secondaryButtonClass}>Discard</button>
-        </form>
+          <SubmitButton className={secondaryButtonClass}>Discard</SubmitButton>
+        </ActionForm>
       </div>
     </Card>
   );
@@ -102,7 +104,7 @@ async function BroadcastsTab({ review }: { review?: string }) {
         {templates.length === 0 ? (
           <p className="text-sm text-amber-700">No approved templates yet. Create or sync one under Templates.</p>
         ) : (
-          <form action={createBroadcast} className="space-y-3">
+          <ActionForm action={createBroadcast} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Name">
                 <input name="name" required maxLength={80} placeholder="Muhurat season – Nov" className={inputClass} />
@@ -153,8 +155,8 @@ async function BroadcastsTab({ review }: { review?: string }) {
                 ))}
               </div>
             )}
-            <button className={buttonClass}>Review cost</button>
-          </form>
+            <SubmitButton className={buttonClass}>Review cost</SubmitButton>
+          </ActionForm>
         )}
       </Card>
 
@@ -203,10 +205,10 @@ async function BroadcastsTab({ review }: { review?: string }) {
                   <td className="px-4 py-2 text-right">{b.estimatedCostInr?.toLocaleString("en-IN") ?? "—"}</td>
                   <td className="px-4 py-2 text-right">
                     {(b.status === "SCHEDULED" || b.status === "SENDING") && (
-                      <form action={cancelBroadcast}>
+                      <ActionForm action={cancelBroadcast}>
                         <input type="hidden" name="id" value={b.id} />
-                        <button className={`${secondaryButtonClass} text-xs`}>Stop</button>
-                      </form>
+                        <SubmitButton className={`${secondaryButtonClass} text-xs`}>Stop</SubmitButton>
+                      </ActionForm>
                     )}
                   </td>
                 </tr>
@@ -219,17 +221,14 @@ async function BroadcastsTab({ review }: { review?: string }) {
   );
 }
 
-async function TemplatesTab({ sp }: { sp: Record<string, string | undefined> }) {
+async function TemplatesTab() {
   const templates = await db.waTemplate.findMany({ orderBy: [{ status: "asc" }, { name: "asc" }] });
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <form action={syncTemplatesNow}>
-          <button className={secondaryButtonClass}>Sync from WhatsApp</button>
-        </form>
-        {sp.synced && <span className="text-sm text-green-700">Synced {sp.synced} templates.</span>}
-        {sp.submitted && <span className="text-sm text-green-700">Sent to Meta for review. Status updates arrive by webhook.</span>}
-        {sp.failed && <span className="text-sm text-accent">Sync failed: check the server log.</span>}
+        <ActionForm action={syncTemplatesNow}>
+          <SubmitButton className={secondaryButtonClass}>Sync from WhatsApp</SubmitButton>
+        </ActionForm>
       </div>
       <Card className="divide-y divide-neutral-100 p-0">
         {templates.length === 0 && <p className="px-4 py-6 text-sm text-neutral-500">No templates yet.</p>}
@@ -253,7 +252,7 @@ async function TemplatesTab({ sp }: { sp: Record<string, string | undefined> }) 
       </Card>
       <Card className="space-y-3">
         <h2 className="font-medium">New template</h2>
-        <form action={createTemplate} className="space-y-3">
+        <ActionForm action={createTemplate} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Name" hint="lowercase_with_underscores">
               <input name="name" required pattern="[a-z0-9_]+" placeholder="muhurat_offer" className={inputClass} />
@@ -293,8 +292,8 @@ async function TemplatesTab({ sp }: { sp: Record<string, string | undefined> }) 
               <textarea name="quickReplies" rows={2} className={inputClass} placeholder={"Show designs\nStop promotions"} />
             </Field>
           </div>
-          <button className={buttonClass}>Submit for approval</button>
-        </form>
+          <SubmitButton className={buttonClass}>Submit for approval</SubmitButton>
+        </ActionForm>
       </Card>
     </div>
   );
@@ -324,7 +323,7 @@ async function Broadcasts({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="space-y-4">
       <Tabs tab={tab} />
-      {tab === "templates" ? <TemplatesTab sp={sp} /> : <BroadcastsTab review={sp.review} />}
+      {tab === "templates" ? <TemplatesTab /> : <BroadcastsTab review={sp.review} />}
     </div>
   );
 }

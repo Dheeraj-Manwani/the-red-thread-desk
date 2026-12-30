@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Board, type BoardCard } from "@/app/(admin)/orders/board";
+import { LinkSpinner } from "@/components/pending";
 import { Badge, Card, Loading, PageTitle } from "@/components/ui";
 import { help } from "@/content/help";
 import { db } from "@/lib/db";
@@ -55,11 +56,12 @@ async function Orders({ searchParams }: { searchParams: SearchParams }) {
           <Link
             key={v}
             href={`/orders?view=${v}`}
-            className={`rounded-md border px-3 py-1.5 ${
+            className={`relative rounded-md border px-3 py-1.5 ${
               (v === "list") === list ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
             }`}
           >
             {label}
+            <LinkSpinner />
           </Link>
         ))}
       </nav>

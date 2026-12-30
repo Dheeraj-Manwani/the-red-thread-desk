@@ -9,6 +9,7 @@ import { comingLater } from "@/lib/coming-later";
 import { db } from "@/lib/db";
 import { daysAgo } from "@/lib/format";
 import { ensureDefaultSequences, startLabels, stopLabels } from "@/lib/followups";
+import { ActionForm, LinkSpinner, SubmitButton } from "@/components/pending";
 
 /** "2 h, then 18 h, then 2 days 4 h" → when each step goes out after the start. */
 function stepTimes(delays: number[]) {
@@ -54,12 +55,13 @@ async function Sequences() {
               </div>
               <Badge tone={s.active ? "green" : "grey"}>{s.active ? "on" : "off"}</Badge>
               {(s.active || !comingLater.followUps) && (
-                <form action={toggleSequence.bind(null, s.id)}>
-                  <button className={s.active ? secondaryButtonClass : buttonClass}>{s.active ? "Turn off" : "Turn on"}</button>
-                </form>
+                <ActionForm action={toggleSequence.bind(null, s.id)}>
+                  <SubmitButton className={s.active ? secondaryButtonClass : buttonClass}>{s.active ? "Turn off" : "Turn on"}</SubmitButton>
+                </ActionForm>
               )}
-              <Link href={`/sequences/${s.id}`} className={secondaryButtonClass}>
+              <Link href={`/sequences/${s.id}`} className={`relative ${secondaryButtonClass}`}>
                 Edit steps
+                <LinkSpinner />
               </Link>
             </div>
             <ol className="space-y-1 text-sm">

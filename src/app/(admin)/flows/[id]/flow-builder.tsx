@@ -34,6 +34,8 @@ import {
   type NodeData,
   type NodeType,
 } from "@/lib/flows/graph";
+import { Spinner } from "@/components/pending";
+import { settle, toast } from "@/components/toast";
 
 type BuilderNode = Node<NodeData[NodeType], NodeType>;
 
@@ -617,7 +619,13 @@ export function FlowBuilder({
   }
 
   function save() {
-    startSaving(async () => setResult(await saveFlow(flowId, name, graph)));
+    startSaving(async () => {
+      const saved = await settle(() => saveFlow(flowId, name, graph));
+      if ("error" in saved) return setResult(null);
+      setResult(saved);
+      if (saved.ok) toast("Flow saved.");
+      else toast("Not saved. Fix the problems listed above the steps first.", "error");
+    });
   }
 
   const addable = (Object.keys(nodeLabels) as NodeType[]).filter((t): t is Exclude<NodeType, "start"> => t !== "start");
@@ -632,9 +640,9 @@ export function FlowBuilder({
           aria-label="Flow name"
         />
         <button type="button" className={buttonClass} onClick={save} disabled={saving}>
+          {saving && <Spinner className="mr-2 h-4 w-4" />}
           {saving ? "Saving…" : "Save flow"}
         </button>
-        {result?.ok && <span className="text-sm text-green-700">Saved.</span>}
       </div>
       {(result?.problems.length ? result.problems : problems).length > 0 && (
         <ul className="list-inside list-disc text-sm text-amber-800">

@@ -2,7 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { guarded } from "@/lib/action";
 import { requireAdmin } from "@/lib/auth";
+import { flash } from "@/lib/flash";
 import { getClient } from "@/lib/channels";
 import { db } from "@/lib/db";
 import {
@@ -22,6 +24,10 @@ import { parseUploads } from "@/lib/storage";
 
 const page = (id: string, tab: string, extra = "") => `/orders/${id}?tab=${tab}${extra ? `&${extra}` : ""}`;
 
+const WINDOW_CLOSED =
+  "Meta only allows messages within 24 hours of the customer's last message. Copy the link and send it from the app.";
+const NO_FILE = "Upload a file or paste a link first.";
+
 const dateOrNull = (raw: FormDataEntryValue | null) => {
   const v = String(raw ?? "");
   return /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T00:00:00Z`) : null;
@@ -35,7 +41,7 @@ const quoteSchema = z.object({
 });
 
 /** From the inbox: a custom quote (Lead stage, no payment link yet). */
-export async function createQuoteAction(form: FormData) {
+export const createQuoteAction = guarded(async (form: FormData) => {
   await requireAdmin();
   const contact = await db.contact.findUniqueOrThrow({ where: { id: String(form.get("contactId")) } });
   const q = quoteSchema.parse({
@@ -51,15 +57,16 @@ export async function createQuoteAction(form: FormData) {
     scope: q.scope,
     eventDate: dateOrNull(form.get("eventDate")),
   });
-  redirect(page(order.id, "quote", "quoted=1"));
-}
+  await flash("Quote saved. Check it, then send the payment link.");
+  redirect(page(order.id, "quote"));
+});
 
 /** Edit the quote. The amount is locked while an unpaid link is out (the link is for the old amount). */
-export async function saveQuote(form: FormData) {
+export const saveQuote = guarded(async (form: FormData) => {
   await requireAdmin();
   const id = String(form.get("id"));
   const order = await db.order.findUniqueOrThrow({ where: { id } });
-  if (order.paymentStatus === "PAID") redirect(page(id, "quote"));
+  if (order.paymentStatus === "PAID") throw new Error("This order is already paid, so the quote can't change.");
   const linkOut = Boolean(order.paymentLinkId) && order.paymentStatus === "UNPAID";
   const q = quoteSchema.parse({
     title: form.get("title"),
@@ -79,16 +86,17 @@ export async function saveQuote(form: FormData) {
     },
   });
   if (eventDate) await setPersonEventDate(order.contactId, eventDate);
-  redirect(page(id, "quote", "saved=1"));
-}
+  await flash("Quote saved.");
+  redirect(page(id, "quote"));
+});
 
 /** Makes the Cashfree link for the quoted amount and sends it in the chat. */
-export async function sendQuoteLink(form: FormData) {
+export const sendQuoteLink = guarded(async (form: FormData) => {
   await requireAdmin();
   const id = String(form.get("id"));
   const order = await db.order.findUniqueOrThrow({ where: { id }, include: { contact: true } });
-  if (order.paymentStatus === "PAID") redirect(page(id, "quote"));
-  if (!replyWindowOpen(order.contact)) redirect(page(id, "quote", "error=window"));
+  if (order.paymentStatus === "PAID") throw new Error("This order is already paid.");
+  if (!replyWindowOpen(order.contact)) throw new Error(WINDOW_CLOSED);
   const withLink = await attachPaymentLink(order, await withTypedPhone(order.contact, form.get("phone")));
   const client = await getClient(order.channel);
   await client.sendMessage(
@@ -104,47 +112,59 @@ export async function sendQuoteLink(form: FormData) {
     undefined,
     "ADMIN",
   );
-  redirect(page(id, "quote", "linkSent=1"));
-}
+  await flash("Payment link sent in the chat.");
+  redirect(page(id, "quote"));
+});
 
-export async function sendFormAction(form: FormData) {
+export const sendFormAction = guarded(async (form: FormData) => {
   await requireAdmin();
   const id = String(form.get("id"));
   const result = await sendFormLink(id, { source: "ADMIN" });
-  redirect(page(id, "details", result === "sent" ? "formSent=1" : "error=window"));
-}
+  if (result !== "sent") throw new Error(WINDOW_CLOSED);
+  await flash("Form link sent.");
+  redirect(page(id, "details"));
+});
 
-export async function detailsDoneAction(form: FormData) {
+export const detailsDoneAction = guarded(async (form: FormData) => {
   await requireAdmin();
   const id = String(form.get("id"));
   await markDetailsComplete(id);
-  redirect(page(id, "details", "clock=1"));
-}
+  await flash("Details marked complete: the delivery clock has started.");
+  redirect(page(id, "details"));
+});
 
 /** A new proof version: an uploaded file or a pasted link, sent now or saved to send yourself. */
-export async function addProofAction(form: FormData) {
+export const addProofAction = guarded(async (form: FormData) => {
   await requireAdmin();
   const id = String(form.get("id"));
   const file = parseUploads(form.get("file"))[0];
   const link = String(form.get("link") ?? "").trim();
   const url = file?.url ?? (/^https:\/\/\S+$/.test(link) ? link : "");
-  if (!url) redirect(page(id, "proofs", "error=nofile"));
+  if (!url) throw new Error(NO_FILE);
   const note = z.string().trim().max(500).parse(form.get("note") ?? "");
   const proof = await addProof(id, { url, note });
-  if (form.get("send") !== "on") redirect(page(id, "proofs", `proof=saved`));
+  if (form.get("send") !== "on") {
+    await flash("New version added. Copy its link to send it yourself.");
+    redirect(page(id, "proofs"));
+  }
+  // The version is saved by now, so a closed window goes on the flash: the page still has to move on.
   const result = await sendProof(proof.id);
-  redirect(page(id, "proofs", result === "sent" ? "proof=sent" : "error=window"));
-}
+  if (result === "sent") await flash("New version added and the approval link sent.");
+  else await flash(WINDOW_CLOSED, "error");
+  redirect(page(id, "proofs"));
+});
 
-export async function sendProofAction(form: FormData) {
+export const sendProofAction = guarded(async (form: FormData) => {
   await requireAdmin();
   const proof = await db.proof.findUniqueOrThrow({ where: { id: String(form.get("proofId")) } });
   const result = await sendProof(proof.id);
-  redirect(page(proof.orderId, "proofs", result === "sent" ? "proof=sent" : "error=window"));
-}
+  if (result !== "sent") throw new Error(WINDOW_CLOSED);
+  await flash("Approval link sent.");
+  redirect(page(proof.orderId, "proofs"));
+});
 
 /** Delivery: "send" sends the file and marks it delivered; "mark" only marks it (you sent it some other way). */
-export async function deliverAction(form: FormData) {
+export const deliverAction = guarded(async (form: FormData) => {
   await requireAdmin();
   const id = String(form.get("id"));
   const file = parseUploads(form.get("file"))[0];
@@ -152,15 +172,17 @@ export async function deliverAction(form: FormData) {
   const url = file?.url ?? (/^https:\/\/\S+$/.test(link) ? link : null);
   const send = form.get("mode") === "send";
   const order = await db.order.findUniqueOrThrow({ where: { id }, include: { contact: true } });
-  if (send && !url && !order.finalUrl) redirect(page(id, "delivery", "error=nofile"));
-  if (send && !replyWindowOpen(order.contact)) redirect(page(id, "delivery", "error=window"));
+  if (send && !url && !order.finalUrl) throw new Error(NO_FILE);
+  if (send && !replyWindowOpen(order.contact)) throw new Error(WINDOW_CLOSED);
   await deliverOrder(id, { url, size: file?.size, send });
-  redirect(page(id, "delivery", send ? "delivered=sent" : "delivered=marked"));
-}
+  await flash(send ? "Final file sent and the order marked delivered." : "Marked delivered.");
+  redirect(page(id, "delivery"));
+});
 
-export async function saveDeliveryDays(form: FormData) {
+export const saveDeliveryDays = guarded(async (form: FormData) => {
   await requireAdmin();
   const days = z.coerce.number().int().min(1, "At least 1 day").max(60).parse(form.get("deliveryDays"));
   await setSetting("deliveryDays", days);
-  redirect("/settings?saved=delivery");
-}
+  await flash("Delivery time saved.");
+  redirect("/settings");
+});

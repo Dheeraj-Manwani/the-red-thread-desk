@@ -8,6 +8,7 @@ import type { Channel, TriggerKind } from "@/generated/prisma/client";
 import { isCatchAll } from "@/lib/engine/triggers";
 import { lines, list } from "@/lib/matching";
 import type { MediaItem } from "@/lib/media";
+import { ActionForm, SubmitButton } from "@/components/pending";
 
 /** Everything the form starts with: a saved automation, or the defaults for its type. */
 export type AutomationValues = {
@@ -60,7 +61,7 @@ export function AutomationEditor(props: Props) {
     },
     [],
   );
-  return <Editor key={round} {...props} onSave={() => (saved.current = true)} />;
+  return <Editor key={round} {...props} onSave={(sent) => (saved.current = sent)} />;
 }
 
 function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
@@ -112,7 +113,7 @@ const TapButton = ({ children }: { children: ReactNode }) => (
 
 const Caption = ({ children }: { children: ReactNode }) => <p className="text-center text-[11px] text-neutral-500">{children}</p>;
 
-function Editor({ initial, channel, kind, media, mediaError, flows, intentOptions, ai, onSave }: Props & { onSave: () => void }) {
+function Editor({ initial, channel, kind, media, mediaError, flows, intentOptions, ai, onSave }: Props & { onSave: (sent: boolean) => void }) {
   const isDm = kind === "DM_KEYWORD";
   const isStory = kind === "STORY_REPLY";
   const isComment = kind === "COMMENT";
@@ -171,7 +172,7 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
     const found = findProblem();
     setProblem(found);
     if (found) event.preventDefault();
-    else onSave();
+    else onSave(true);
   }
 
   // What the preview shows.
@@ -186,7 +187,7 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
   const advancedOpen = initial.excludeWords.length > 0 || initial.priority !== 0 || initial.mediaIds.some((id) => !knownIds.has(id));
 
   return (
-    <form action={saveTrigger} onSubmit={onSubmit} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
+    <ActionForm action={saveTrigger} onSubmit={onSubmit} onFail={() => onSave(false)} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
       <input type="hidden" name="channel" value={channel} />
       <input type="hidden" name="kind" value={kind} />
@@ -551,8 +552,8 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
             {problem}
           </p>
         )}
-        <button className={buttonClass}>Save automation</button>
+        <SubmitButton className={buttonClass}>Save automation</SubmitButton>
       </Card>
-    </form>
+    </ActionForm>
   );
 }

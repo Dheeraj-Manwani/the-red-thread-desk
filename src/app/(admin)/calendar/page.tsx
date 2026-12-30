@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import { LinkSpinner } from "@/components/pending";
 import { Card, Loading, PageTitle } from "@/components/ui";
 import { help } from "@/content/help";
 import { db } from "@/lib/db";
@@ -101,15 +102,16 @@ async function Calendar({ searchParams }: { searchParams: SearchParams }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <Link href={`/calendar?m=${shiftMonth(month, -1)}`} className="rounded-md border border-neutral-300 bg-surface px-3 py-1.5 text-sm hover:bg-neutral-100">
-          ←
+          <LinkSpinner>←</LinkSpinner>
         </Link>
         <h2 className="min-w-40 text-center font-medium">{monthLabel(month)}</h2>
         <Link href={`/calendar?m=${shiftMonth(month, 1)}`} className="rounded-md border border-neutral-300 bg-surface px-3 py-1.5 text-sm hover:bg-neutral-100">
-          →
+          <LinkSpinner>→</LinkSpinner>
         </Link>
         {month !== thisMonth && (
           <Link href="/calendar" className="text-sm text-accent-strong hover:underline">
             This month
+            <LinkSpinner className="ml-1.5 h-3 w-3 align-[-0.1em]" />
           </Link>
         )}
         <p className="ml-auto flex flex-wrap gap-3 text-xs text-neutral-600">

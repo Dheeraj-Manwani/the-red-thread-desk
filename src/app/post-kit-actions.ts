@@ -3,14 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { guarded } from "@/lib/action";
 import { requireAdmin } from "@/lib/auth";
+import { flash } from "@/lib/flash";
 import { db } from "@/lib/db";
 import { KitJsonError, parseKitJson } from "@/lib/kit-json";
 import { createPostKit, deletePostKit, markKitPosted, redraftKitPost, undoKitPosted } from "@/lib/post-kit";
 import { hasCode, isPlatform, PLATFORMS, validPostLink } from "@/lib/post-platforms";
 import { parseUploads } from "@/lib/storage";
 
-export type KitFormState = { error?: string; note?: string };
+export type KitFormState = { error?: string; message?: string };
 
 const kitSchema = z.object({
   name: z.string().trim().min(1, "Give the video a name.").max(80),
@@ -18,7 +20,7 @@ const kitSchema = z.object({
   offer: z.string().trim().max(200),
 });
 
-export async function createKitAction(_prev: KitFormState, form: FormData): Promise<KitFormState> {
+export const createKitAction = guarded(async (_prev: KitFormState, form: FormData): Promise<KitFormState> => {
   await requireAdmin();
   const json = form.get("json");
   if (json !== null) return createFromJson(String(json), form);
@@ -28,8 +30,9 @@ export async function createKitAction(_prev: KitFormState, form: FormData): Prom
   if (platforms.length === 0) return { error: "Pick at least one platform." };
   const [video] = parseUploads(form.get("video"));
   const { id, byAi } = await createPostKit({ ...parsed.data, platforms, videoUrl: video?.url, videoName: video?.name });
+  await flash("Post Kit made.");
   redirect(`/post-kit/${id}?${byAi ? "ai" : "new"}=1`);
-}
+});
 
 /** The kit gets the platforms that are in the JSON, whatever is ticked. Not exported: the caller checks the login. */
 async function createFromJson(json: string, form: FormData): Promise<KitFormState> {
@@ -42,11 +45,12 @@ async function createFromJson(json: string, form: FormData): Promise<KitFormStat
     if (error instanceof KitJsonError) return { error: error.message };
     throw error;
   }
+  await flash("Post Kit made.");
   redirect(`/post-kit/${id}?new=1`);
 }
 
 /** One form per platform; the button pressed says what to do. Edits to the text are saved whichever it is. */
-export async function kitPostAction(_prev: KitFormState, form: FormData): Promise<KitFormState> {
+export const kitPostAction = guarded(async (_prev: KitFormState, form: FormData): Promise<KitFormState> => {
   await requireAdmin();
   const id = String(form.get("id"));
   const intent = String(form.get("intent"));
@@ -60,11 +64,11 @@ export async function kitPostAction(_prev: KitFormState, form: FormData): Promis
 
   if (intent === "undo") {
     await undoKitPosted(id);
-    return done({});
+    return done({ message: "Moved back to not posted." });
   }
   if (intent === "redraft") {
     const byAi = await redraftKitPost(id);
-    return done({ note: byAi ? "Written again by AI. Read it before you post." : "Reset to the standard text." });
+    return done({ message: byAi ? "Written again by AI. Read it before you post." : "Reset to the standard text." });
   }
 
   const title = String(form.get("title") ?? "").trim();
@@ -80,15 +84,16 @@ export async function kitPostAction(_prev: KitFormState, form: FormData): Promis
   await db.kitPost.update({ where: { id }, data: { title: info.titleMax ? title : "", caption } });
   if (intent === "posted") {
     await markKitPosted(id, url || null);
-    return done({});
+    return done({ message: `${info.label} is marked as posted.` });
   }
   return done({
-    note: hasCode(caption, row.code.code) ? "Saved." : `Saved, but the code ${row.code.code} isn't in the text, so you won't see who came from this post.`,
+    message: hasCode(caption, row.code.code) ? "Saved." : `Saved, but the code ${row.code.code} isn't in the text, so you won't see who came from this post.`,
   });
-}
+});
 
-export async function deleteKitAction(form: FormData) {
+export const deleteKitAction = guarded(async (form: FormData) => {
   await requireAdmin();
   await deletePostKit(String(form.get("id")));
+  await flash("Post Kit deleted.");
   redirect("/post-kit");
-}
+});

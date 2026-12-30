@@ -7,7 +7,6 @@ import { saveDeliveryDays } from "@/app/order-actions";
 import { setupScreens } from "@/components/setup-screens";
 import { Card, inputClass, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
-import type { Channel } from "@/generated/prisma/client";
 import { getAccount } from "@/lib/account";
 import { channelLabel } from "@/lib/channels";
 import { db } from "@/lib/db";
@@ -19,8 +18,8 @@ import { PushSetup } from "@/app/(admin)/settings/push-setup";
 import { youtubeConfigured } from "@/lib/youtube";
 import { getSetting } from "@/lib/settings";
 import { storageMode } from "@/lib/storage";
+import { ActionForm, LinkSpinner, SubmitButton } from "@/components/pending";
 
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 /** ok: ready. warn: works, but look. missing: something doesn't work without it. off: optional, not set up. */
 type State = "ok" | "warn" | "missing" | "off";
@@ -106,14 +105,14 @@ async function channelCheck(channel: keyof typeof webhookSetup, appUrl: string):
           <>
             <p>ID {account.externalId}</p>
             <div className="flex flex-wrap gap-2 py-1">
-              <form action={subscribeWebhooks}>
+              <ActionForm action={subscribeWebhooks}>
                 <input type="hidden" name="channel" value={channel} />
-                <button className={secondaryButtonClass}>Subscribe to webhooks</button>
-              </form>
-              <form action={reloadToken}>
+                <SubmitButton className={secondaryButtonClass}>Subscribe to webhooks</SubmitButton>
+              </ActionForm>
+              <ActionForm action={reloadToken}>
                 <input type="hidden" name="channel" value={channel} />
-                <button className={secondaryButtonClass}>Use token from .env</button>
-              </form>
+                <SubmitButton className={secondaryButtonClass}>Use token from .env</SubmitButton>
+              </ActionForm>
             </div>
           </>
         )}
@@ -149,8 +148,9 @@ async function youtubeCheck(): Promise<Check> {
         ? "Keys are in. Now press Connect on the YouTube screen."
         : "Not set up. Needed only to reply to comments on your Shorts.",
     action: (
-      <Link href="/youtube" className={secondaryButtonClass}>
+      <Link href="/youtube" className={`relative ${secondaryButtonClass}`}>
         Open YouTube
+        <LinkSpinner />
       </Link>
     ),
     how: (
@@ -335,7 +335,7 @@ async function FulfilmentCard() {
   return (
     <Card className="space-y-3 text-sm">
       <h2 className="font-medium">Custom orders</h2>
-      <form action={saveDeliveryDays} className="flex flex-wrap items-end gap-2">
+      <ActionForm action={saveDeliveryDays} className="flex flex-wrap items-end gap-2">
         <label className="space-y-1">
           <span className="block font-medium">Delivery time</span>
           <span className="flex items-center gap-2">
@@ -343,8 +343,8 @@ async function FulfilmentCard() {
             business days after the details are in (Sundays off)
           </span>
         </label>
-        <button className={secondaryButtonClass}>Save</button>
-      </form>
+        <SubmitButton className={secondaryButtonClass}>Save</SubmitButton>
+      </ActionForm>
       <p className="text-neutral-600">
         Sets each new due date and the rush warnings. Change it on a single order from its Quote tab.
       </p>
@@ -352,15 +352,8 @@ async function FulfilmentCard() {
   );
 }
 
-const notices: Record<string, (v: string) => string> = {
-  subscribed: (v) => `${channelLabel[v as Channel] ?? v} subscribed to webhooks.`,
-  reloaded: (v) => `${channelLabel[v as Channel] ?? v} token reloaded from .env.`,
-  saved: () => "Delivery time saved.",
-};
-
-async function Checklist({ searchParams }: { searchParams: SearchParams }) {
+async function Checklist() {
   await connection();
-  const sp = await searchParams;
   const appUrl = env().APP_URL.replace(/\/$/, "");
   const [instagram, facebook, whatsapp, youtube, alerts, ai] = await Promise.all([
     channelCheck("INSTAGRAM", appUrl),
@@ -382,13 +375,6 @@ async function Checklist({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="space-y-4">
-      {Object.entries(notices).map(([key, text]) =>
-        typeof sp[key] === "string" ? (
-          <p key={key} className="text-sm text-green-700">
-            {text(sp[key])}
-          </p>
-        ) : null,
-      )}
       <Card className="space-y-2">
         <h2 className="font-medium">
           {left.length === 0 ? "Ready for customers" : `${ready} of ${essentials.length} essentials ready`}
@@ -438,13 +424,13 @@ function SetupCard() {
   );
 }
 
-export default function SettingsPage({ searchParams }: { searchParams: SearchParams }) {
+export default function SettingsPage() {
   return (
     <>
       <PageTitle title="Settings" help={help.settings} />
       <SetupCard />
       <Suspense fallback={<Loading />}>
-        <Checklist searchParams={searchParams} />
+        <Checklist />
       </Suspense>
     </>
   );

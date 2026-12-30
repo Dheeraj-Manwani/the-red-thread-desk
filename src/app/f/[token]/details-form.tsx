@@ -3,7 +3,9 @@
 import { useActionState, useState, type ReactNode } from "react";
 import { submitDetails, type DetailsFormState } from "@/app/public-actions";
 import { FileUpload } from "@/components/file-upload";
+import { SubmitButton } from "@/components/pending";
 import { publicButton, publicInput } from "@/components/public-shell";
+import { settle } from "@/components/toast";
 
 type Defaults = Record<string, string>;
 
@@ -34,7 +36,10 @@ export function DetailsForm({
   photosSoFar: number;
   alreadySent: boolean;
 }) {
-  const [state, action, pending] = useActionState<DetailsFormState, FormData>(submitDetails.bind(null, token), {});
+  const [state, action, pending] = useActionState<DetailsFormState, FormData>(
+    (prev, form) => settle(() => submitDetails(token, prev, form)),
+    {},
+  );
   const [editing, setEditing] = useState(!alreadySent);
   // Bumped each time the form reopens, so it starts fresh (photos already sent aren't sent again).
   const [round, setRound] = useState(0);
@@ -130,9 +135,9 @@ export function DetailsForm({
       <Row label="Anything else?">
         <textarea name="notes" rows={3} defaultValue={values.notes} maxLength={2000} className={publicInput} />
       </Row>
-      <button disabled={pending} className={publicButton}>
-        {pending ? "Sending…" : sent ? "Update details" : "Send details"}
-      </button>
+      <SubmitButton className={publicButton} pendingLabel="Sending…">
+        {sent ? "Update details" : "Send details"}
+      </SubmitButton>
     </form>
   );
 }

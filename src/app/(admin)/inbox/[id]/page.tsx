@@ -35,6 +35,7 @@ import { displayName, HANDOFF_HOURS, inHandoff, replyWindowOpen } from "@/lib/in
 import { orderLabel, stageLabels } from "@/lib/orders";
 import { cashfreeConfigured } from "@/lib/cashfree";
 import { paymentPhone } from "@/lib/orders";
+import { ActionForm, SubmitButton } from "@/components/pending";
 
 type Item =
   | { kind: "message"; at: Date; id: string; out: boolean; source: string; text: string; buttons: string[] }
@@ -134,20 +135,20 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
             {paused ? (
               <>
                 <Badge tone="amber">bot paused until {formatDateTime(contact.handoffUntil)}</Badge>
-                <form action={handBack}>
+                <ActionForm action={handBack}>
                   <input type="hidden" name="contactId" value={contact.id} />
-                  <button className={secondaryButtonClass}>Hand back to bot</button>
-                </form>
+                  <SubmitButton className={secondaryButtonClass}>Hand back to bot</SubmitButton>
+                </ActionForm>
               </>
             ) : (
               <>
                 <Badge tone="green">bot on</Badge>
-                <form action={takeOver}>
+                <ActionForm action={takeOver}>
                   <input type="hidden" name="contactId" value={contact.id} />
-                  <button className={secondaryButtonClass} title="Automations and flows stop messaging this person">
+                  <SubmitButton className={secondaryButtonClass} title="Automations and flows stop messaging this person">
                     Take over ({HANDOFF_HOURS} h)
-                  </button>
-                </form>
+                  </SubmitButton>
+                </ActionForm>
               </>
             )}
           </div>
@@ -197,14 +198,14 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
         </Card>
 
         {canReply ? (
-          <form action={sendReply} className="space-y-2">
+          <ActionForm action={sendReply} className="space-y-2">
             <input type="hidden" name="contactId" value={contact.id} />
             <textarea name="text" rows={3} required maxLength={1000} className={inputClass} placeholder="Write a reply…" aria-label="Your reply" />
             <div className="flex items-center gap-3">
-              <button className={buttonClass}>Send</button>
+              <SubmitButton className={buttonClass}>Send</SubmitButton>
               <span className="text-xs text-neutral-500">Replying pauses the bot for {HANDOFF_HOURS} h.</span>
             </div>
-          </form>
+          </ActionForm>
         ) : contact.channel === "YOUTUBE" ? (
           <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
             YouTube has no private messages. Reply to their comment on the{" "}
@@ -223,29 +224,29 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
 
         <div className="flex flex-wrap items-center gap-2">
           {snoozed ? (
-            <form action={unsnoozeContact}>
+            <ActionForm action={unsnoozeContact}>
               <input type="hidden" name="contactId" value={contact.id} />
               <span className="text-xs text-neutral-500">Snoozed until {formatDateTime(snoozed)} </span>
-              <button className="text-xs text-accent-strong hover:underline">Unsnooze</button>
-            </form>
+              <SubmitButton className="text-xs text-accent-strong hover:underline">Unsnooze</SubmitButton>
+            </ActionForm>
           ) : (
-            <form action={snoozeContact} className="flex gap-1">
+            <ActionForm action={snoozeContact} className="flex gap-1">
               <input type="hidden" name="contactId" value={contact.id} />
               <select name="days" defaultValue="1" className={`${inputClass} w-24 py-1 text-xs`} aria-label="Snooze for">
                 <option value="1">1 day</option>
                 <option value="3">3 days</option>
                 <option value="7">1 week</option>
               </select>
-              <button className={`${secondaryButtonClass} py-1 text-xs`}>Snooze</button>
-            </form>
+              <SubmitButton className={`${secondaryButtonClass} py-1 text-xs`}>Snooze</SubmitButton>
+            </ActionForm>
           )}
           {contact.lostAt ? (
-            <form action={unmarkLost}>
+            <ActionForm action={unmarkLost}>
               <input type="hidden" name="contactId" value={contact.id} />
-              <button className={`${secondaryButtonClass} py-1 text-xs`}>Not lost</button>
-            </form>
+              <SubmitButton className={`${secondaryButtonClass} py-1 text-xs`}>Not lost</SubmitButton>
+            </ActionForm>
           ) : (
-            <form action={markLost} className="flex gap-1">
+            <ActionForm action={markLost} className="flex gap-1">
               <input type="hidden" name="contactId" value={contact.id} />
               <select name="reason" defaultValue="no_reply" className={`${inputClass} w-36 py-1 text-xs`} aria-label="Why lost">
                 {Object.entries(LOST_REASONS).map(([k, v]) => (
@@ -254,14 +255,14 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
                   </option>
                 ))}
               </select>
-              <button className={`${secondaryButtonClass} py-1 text-xs whitespace-nowrap`}>Mark lost</button>
-            </form>
+              <SubmitButton className={`${secondaryButtonClass} py-1 text-xs whitespace-nowrap`}>Mark lost</SubmitButton>
+            </ActionForm>
           )}
         </div>
 
         {canReply && canCharge && (
           <Section id={`${contact.id} Send a payment link`} title="Send a payment link">
-            <form action={sendPaymentLink} className="space-y-2">
+            <ActionForm action={sendPaymentLink} className="space-y-2">
               <input type="hidden" name="contactId" value={contact.id} />
               <select name="packageId" defaultValue="" className={inputClass} aria-label="Package">
                 <option value="">Custom amount ↓</option>
@@ -278,13 +279,13 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
               {!paymentPhone(contact) && (
                 <input name="phone" type="tel" required placeholder="Their mobile number" aria-label="Mobile number" className={inputClass} />
               )}
-              <button className={secondaryButtonClass}>Send payment link</button>
-            </form>
+              <SubmitButton className={secondaryButtonClass}>Send payment link</SubmitButton>
+            </ActionForm>
           </Section>
         )}
         {contact.channel !== "YOUTUBE" && (
           <Section id={`${contact.id} Make a custom quote`} title="Make a custom quote">
-            <form action={createQuoteAction} className="space-y-2">
+            <ActionForm action={createQuoteAction} className="space-y-2">
               <input type="hidden" name="contactId" value={contact.id} />
               <input name="title" required maxLength={80} placeholder="For (e.g. Custom video invite)" className={inputClass} />
               <input name="amountInr" type="number" min={1} required placeholder="Price ₹" className={inputClass} />
@@ -293,9 +294,9 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
                 Event date
                 <input name="eventDate" type="date" defaultValue={contact.eventDate?.toISOString().slice(0, 10) ?? ""} className={inputClass} />
               </label>
-              <button className={secondaryButtonClass}>Save quote</button>
+              <SubmitButton className={secondaryButtonClass}>Save quote</SubmitButton>
               <p className="text-xs text-neutral-500">Opens the order, where you check for rush and send the payment link.</p>
-            </form>
+            </ActionForm>
           </Section>
         )}
         {!canCharge && <p className="text-xs text-neutral-500">Add Cashfree keys in .env to send payment links.</p>}
@@ -309,22 +310,22 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
           </div>
           <p className="text-neutral-600">{lead.why}</p>
           {followUps.map((e) => (
-            <form key={e.id} action={stopContactFollowUps} className="space-y-1 border-t border-neutral-100 pt-2">
+            <ActionForm key={e.id} action={stopContactFollowUps} className="space-y-1 border-t border-neutral-100 pt-2">
               <input type="hidden" name="contactId" value={contact.id} />
               <p>
                 Follow-up “{e.sequence.name}”: step {e.nextStep + 1} of {e.sequence.steps.length}
                 {e.nextAt ? ` on ${formatDateTime(e.nextAt)}` : ""}
               </p>
-              <button className="text-xs text-neutral-500 hover:text-accent hover:underline">Stop follow-ups</button>
-            </form>
+              <SubmitButton className="text-xs text-neutral-500 hover:text-accent hover:underline">Stop follow-ups</SubmitButton>
+            </ActionForm>
           ))}
           {tasks.map((t) => (
-            <form key={t.id} action={completeTask} className="space-y-1 border-t border-neutral-100 pt-2">
+            <ActionForm key={t.id} action={completeTask} className="space-y-1 border-t border-neutral-100 pt-2">
               <input type="hidden" name="id" value={t.id} />
               <input type="hidden" name="back" value={`/inbox/${contact.id}`} />
               <p className="text-amber-800">To do: {t.text}</p>
-              <button className={`${secondaryButtonClass} py-1 text-xs`}>Done</button>
-            </form>
+              <SubmitButton className={`${secondaryButtonClass} py-1 text-xs`}>Done</SubmitButton>
+            </ActionForm>
           ))}
         </Card>
 
@@ -363,20 +364,20 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
         <Section id={`${contact.id} Tags`} title="Tags" note={tagNames || "none"}>
           <div className="flex flex-wrap gap-1">
             {contact.tags.map(({ tag }) => (
-              <form key={tag.id} action={removeContactTag} className="inline">
+              <ActionForm key={tag.id} action={removeContactTag} className="inline">
                 <input type="hidden" name="contactId" value={contact.id} />
                 <input type="hidden" name="tagId" value={tag.id} />
-                <button className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs hover:bg-neutral-100" title="Remove">
+                <SubmitButton className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs hover:bg-neutral-100" title="Remove">
                   {tag.name} ✕
-                </button>
-              </form>
+                </SubmitButton>
+              </ActionForm>
             ))}
           </div>
-          <form action={addContactTag} className="flex gap-2">
+          <ActionForm action={addContactTag} className="flex gap-2">
             <input type="hidden" name="contactId" value={contact.id} />
             <input name="tag" required maxLength={40} placeholder="Add tag" className={inputClass} />
-            <button className={secondaryButtonClass}>Add</button>
-          </form>
+            <SubmitButton className={secondaryButtonClass}>Add</SubmitButton>
+          </ActionForm>
         </Section>
 
         <Section id={`${contact.id} Journey`} title="Journey" note={linked.length ? `also on ${linked.map((l) => channelLabel[l.channel]).join(", ")}` : undefined}>
@@ -400,19 +401,19 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
             <div className="space-y-1 border-t border-neutral-100 pt-2">
               <p className="text-xs font-medium text-neutral-500">Same person on</p>
               {linked.map((l) => (
-                <form key={l.id} action={separatePerson} className="flex items-center gap-2">
+                <ActionForm key={l.id} action={separatePerson} className="flex items-center gap-2">
                   <input type="hidden" name="contactId" value={contact.id} />
                   <input type="hidden" name="separateId" value={l.id} />
                   <Link href={`/inbox/${l.id}`} className="hover:underline">
                     {channelLabel[l.channel]}: {displayName(l)}
                   </Link>
-                  <button className="ml-auto text-xs text-neutral-500 hover:text-accent hover:underline">Not the same person</button>
-                </form>
+                  <SubmitButton className="ml-auto text-xs text-neutral-500 hover:text-accent hover:underline">Not the same person</SubmitButton>
+                </ActionForm>
               ))}
             </div>
           )}
           {joinable.length > 0 && (
-            <form action={joinPerson} className="space-y-1 border-t border-neutral-100 pt-2">
+            <ActionForm action={joinPerson} className="space-y-1 border-t border-neutral-100 pt-2">
               <input type="hidden" name="contactId" value={contact.id} />
               <label className="block text-xs font-medium text-neutral-500" htmlFor="join-other">
                 Same person as…
@@ -428,9 +429,9 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
                     </option>
                   ))}
                 </select>
-                <button className={`${secondaryButtonClass} py-1 text-xs`}>Join</button>
+                <SubmitButton className={`${secondaryButtonClass} py-1 text-xs`}>Join</SubmitButton>
               </div>
-            </form>
+            </ActionForm>
           )}
         </Section>
 
@@ -439,16 +440,16 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
           <p>Automatic messages: {contact.optedOut ? "off (sent STOP)" : "on"}</p>
           {contact.phone && <p>Phone: +{contact.phone}</p>}
           {contact.channel === "WHATSAPP" && (
-            <form action={setMarketingOptIn} className="pt-1">
+            <ActionForm action={setMarketingOptIn} className="pt-1">
               <input type="hidden" name="contactId" value={contact.id} />
               <input type="hidden" name="on" value={contact.marketingOptInAt ? "0" : "1"} />
               <p>
                 WhatsApp offers: {contact.marketingOptInAt ? `opted in ${formatDateTime(contact.marketingOptInAt)}` : "not opted in"}
               </p>
-              <button className={`${secondaryButtonClass} mt-1 text-xs`}>
+              <SubmitButton className={`${secondaryButtonClass} mt-1 text-xs`}>
                 {contact.marketingOptInAt ? "Remove opt-in" : "They agreed in chat: opt in"}
-              </button>
-            </form>
+              </SubmitButton>
+            </ActionForm>
           )}
           <p className="text-xs text-neutral-500">First seen {formatDateTime(contact.createdAt)}</p>
           {(contact.links.length > 0 || contact.flowRuns.length > 0) && (

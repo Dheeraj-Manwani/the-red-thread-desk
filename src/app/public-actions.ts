@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { customerError, guarded } from "@/lib/action";
+import { flash } from "@/lib/flash";
 import { FORM_FIELDS, respondToProof, saveDetailsForm } from "@/lib/fulfilment";
 import { parseUploads } from "@/lib/storage";
 
@@ -11,7 +13,7 @@ import { parseUploads } from "@/lib/storage";
  */
 
 /** The answers always come back, so the form (which React resets after sending) shows them when reopened. */
-export type DetailsFormState = { error?: string; saved?: boolean; due?: string; values?: Record<string, string> };
+export type DetailsFormState = { error?: string; message?: string; saved?: boolean; due?: string; values?: Record<string, string> };
 
 const text = (max: number) => z.string().trim().max(max, `Keep it under ${max} characters.`).optional();
 
@@ -33,14 +35,16 @@ export async function submitDetails(token: string, _prev: DetailsFormState, form
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the form.", values: raw };
   try {
     const { dueAt } = await saveDetailsForm(token, parsed.data, parseUploads(form.get("photos")));
-    return { saved: true, due: dueAt.toISOString().slice(0, 10), values: raw };
+    return { saved: true, message: "Details sent. Thank you!", due: dueAt.toISOString().slice(0, 10), values: raw };
   } catch (error) {
-    return { error: error instanceof Error ? error.message : "Something went wrong. Please try again.", values: raw };
+    console.error("[details form] save failed", error);
+    return { error: customerError(error), values: raw };
   }
 }
 
-export async function answerProof(token: string, decision: "approve" | "changes", form: FormData) {
+export const answerProof = guarded(async (token: string, decision: "approve" | "changes", form: FormData) => {
   if (!/^[\w-]{10,40}$/.test(token)) redirect("/");
   await respondToProof(token, decision, String(form.get("comment") ?? ""));
+  await flash(decision === "approve" ? "Approved. Thank you!" : "Changes sent. Thank you!");
   redirect(`/p/${token}?answered=${decision}`);
-}
+}, customerError);

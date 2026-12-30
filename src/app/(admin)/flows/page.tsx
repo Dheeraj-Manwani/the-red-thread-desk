@@ -7,6 +7,7 @@ import { help } from "@/content/help";
 import { db } from "@/lib/db";
 import { parseGraph } from "@/lib/flows/graph";
 import { formatDateTime } from "@/lib/format";
+import { ActionForm, SubmitButton } from "@/components/pending";
 
 async function FlowList() {
   await connection();
@@ -21,10 +22,10 @@ async function FlowList() {
   return (
     <div className="space-y-3">
       <Card>
-        <form action={createFlow} className="flex flex-wrap gap-2">
+        <ActionForm action={createFlow} className="flex flex-wrap gap-2">
           <input name="name" required maxLength={80} placeholder="Package enquiry" className={`${inputClass} max-w-xs`} />
-          <button className={buttonClass}>New flow</button>
-        </form>
+          <SubmitButton className={buttonClass}>New flow</SubmitButton>
+        </ActionForm>
       </Card>
       {flows.length === 0 && (
         <Card>
@@ -48,10 +49,10 @@ async function FlowList() {
               </p>
               <p className="text-sm text-neutral-500">Used by: {usedBy.length ? usedBy.join(", ") : "nothing yet"}</p>
             </div>
-            <form action={deleteFlow}>
+            <ActionForm action={deleteFlow}>
               <input type="hidden" name="id" value={f.id} />
-              <button className={`${secondaryButtonClass} text-accent`}>Delete</button>
-            </form>
+              <SubmitButton className={`${secondaryButtonClass} text-accent`}>Delete</SubmitButton>
+            </ActionForm>
           </Card>
         );
       })}

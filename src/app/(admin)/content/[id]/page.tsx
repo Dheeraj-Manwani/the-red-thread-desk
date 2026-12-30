@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { displayName } from "@/lib/inbox";
 import { orderLabel, stageLabels } from "@/lib/orders";
+import { ActionForm, LinkSpinner, SubmitButton } from "@/components/pending";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<{ days?: string; saved?: string }>;
@@ -74,11 +75,12 @@ async function Creative({ params, searchParams }: { params: Params; searchParams
           <Link
             key={w}
             href={`/content/${creative.id}?days=${w}`}
-            className={`rounded-md border px-3 py-1.5 ${
+            className={`relative rounded-md border px-3 py-1.5 ${
               w === days ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
             }`}
           >
             {w} days
+            <LinkSpinner />
           </Link>
         ))}
       </div>
@@ -156,16 +158,16 @@ async function Creative({ params, searchParams }: { params: Params; searchParams
                   </span>
                 </p>
               </div>
-              <form action={assignPost}>
+              <ActionForm action={assignPost}>
                 <input type="hidden" name="postId" value={p.id} />
                 <input type="hidden" name="creativeId" value="" />
                 <input type="hidden" name="back" value={`/content/${creative.id}`} />
-                <button className={`${secondaryButtonClass} py-1 text-xs`}>Remove</button>
-              </form>
+                <SubmitButton className={`${secondaryButtonClass} py-1 text-xs`}>Remove</SubmitButton>
+              </ActionForm>
             </div>
           ))}
           {loose.length > 0 && (
-            <form action={assignPost} className="flex gap-2 border-t border-neutral-100 pt-3">
+            <ActionForm action={assignPost} className="flex gap-2 border-t border-neutral-100 pt-3">
               <input type="hidden" name="creativeId" value={creative.id} />
               <input type="hidden" name="back" value={`/content/${creative.id}`} />
               <select name="postId" className={`${inputClass} py-1.5`} defaultValue="" required>
@@ -178,13 +180,13 @@ async function Creative({ params, searchParams }: { params: Params; searchParams
                   </option>
                 ))}
               </select>
-              <button className={secondaryButtonClass}>Add</button>
-            </form>
+              <SubmitButton className={secondaryButtonClass}>Add</SubmitButton>
+            </ActionForm>
           )}
         </Card>
 
         <Card className="space-y-3">
-          <form action={updateCreative} className="space-y-3">
+          <ActionForm action={updateCreative} className="space-y-3">
             <input type="hidden" name="id" value={creative.id} />
             <Field label="Name">
               <input name="name" defaultValue={creative.name} className={inputClass} required maxLength={80} />
@@ -193,14 +195,13 @@ async function Creative({ params, searchParams }: { params: Params; searchParams
               <textarea name="notes" defaultValue={creative.notes} rows={4} className={inputClass} />
             </Field>
             <div className="flex items-center gap-3">
-              <button className={buttonClass}>Save</button>
-              {sp.saved && <span className="text-sm text-green-700">Saved.</span>}
+              <SubmitButton className={buttonClass}>Save</SubmitButton>
             </div>
-          </form>
-          <form action={deleteCreative} className="border-t border-neutral-100 pt-3">
+          </ActionForm>
+          <ActionForm action={deleteCreative} className="border-t border-neutral-100 pt-3">
             <input type="hidden" name="id" value={creative.id} />
-            <button className="text-sm text-accent hover:underline">Delete creative (its posts and numbers stay)</button>
-          </form>
+            <SubmitButton className="text-sm text-accent hover:underline">Delete creative (its posts and numbers stay)</SubmitButton>
+          </ActionForm>
         </Card>
       </div>
 

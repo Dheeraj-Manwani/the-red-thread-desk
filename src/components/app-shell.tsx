@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
+import { LinkSpinner } from "@/components/pending";
 import { setupScreens } from "@/components/setup-screens";
 import { useIsDark } from "@/components/use-dark";
 import { comingLater } from "@/lib/coming-later";
@@ -157,7 +158,9 @@ function NavLink({ item, pathname, badge, onNavigate }: { item: Item; pathname: 
         active ? "bg-red-700/15 text-accent-strong" : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
       }`}
     >
-      <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-accent" : "text-neutral-400 group-hover:text-neutral-600"}`} />
+      <LinkSpinner className="h-[18px] w-[18px]">
+        <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-accent" : "text-neutral-400 group-hover:text-neutral-600"}`} />
+      </LinkSpinner>
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       {item.href === "/inbox" && badge}
     </Link>
@@ -388,7 +391,9 @@ export function AppShell({ inboxBadge, children }: { inboxBadge: ReactNode; chil
                   aria-current={active ? "page" : undefined}
                   className={`relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${active ? "text-accent" : "text-neutral-500"}`}
                 >
-                  <Icon className="h-5 w-5" />
+                  <LinkSpinner className="h-5 w-5">
+                    <Icon className="h-5 w-5" />
+                  </LinkSpinner>
                   {item.label}
                   {item.href === "/inbox" && <span className="absolute top-1 left-1/2 ml-2.5 flex">{inboxBadge}</span>}
                 </Link>

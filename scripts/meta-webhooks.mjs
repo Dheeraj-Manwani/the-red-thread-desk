@@ -4,14 +4,19 @@
 // It opens a free public address (Cloudflare quick tunnel) that passes through ONLY those two
 // webhooks, never the dashboard, tells Meta that address, and subscribes the accounts. If the tunnel
 // drops (sleep, phone hotspot), it opens a new one and tells Meta again. The address is temporary,
-// so this is for testing; a deployed app needs a permanent one.
+// so this is for testing.
+//
+// For a deployed app, run `node scripts/meta-webhooks.mjs https://<your-app>` once: it gives Meta that
+// permanent address and exits. The keys in this .env must be the same as the deployed app's.
 import { spawn } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 
-// Pass the dev server's port if it isn't 3000: node scripts/meta-webhooks.mjs 3005
-const APP = `http://localhost:${process.argv[2] ?? 3000}`;
+// Pass the dev server's port if it isn't 3000 (node scripts/meta-webhooks.mjs 3005), or a deployed address.
+const target = process.argv[2] ?? "3000";
+const LIVE = target.startsWith("https://") ? target.replace(/\/+$/, "") : null;
+const APP = LIVE ?? `http://localhost:${target}`;
 const PORT = 3100;
 const STATUS = "127.0.0.1:3101"; // cloudflared's own health page
 
@@ -111,11 +116,11 @@ function openTunnel() {
   });
 }
 
-/** Opens a tunnel, gives Meta its address and subscribes each account. */
+/** Gives Meta the app's address (the deployed one, or a new tunnel) and subscribes each account. */
 async function connect() {
-  const base = await openTunnel();
+  const base = LIVE ?? (await openTunnel());
   console.log(`${time()} Public address: ${base}`);
-  await wait(8000); // A new address takes a few seconds to exist everywhere.
+  if (!LIVE) await wait(8000); // A new address takes a few seconds to exist everywhere.
   const app = await graph("GET", "app", CHANNELS[0].token);
   for (const channel of CHANNELS) {
     await graph("POST", `${app.id}/subscriptions`, `${app.id}|${secret}`, {
@@ -129,7 +134,7 @@ async function connect() {
     await graph("POST", `${account.id}/subscribed_apps`, channel.token, { subscribed_fields: channel.fields });
     console.log(`${time()} Meta accepted it and "${account.name ?? account.username}" is subscribed (${channel.object}).`);
   }
-  console.log(`${time()} Leave this running; Ctrl+C stops it.`);
+  console.log(`${time()} ${LIVE ? "Done. Nothing needs to stay running." : "Leave this running; Ctrl+C stops it."}`);
 }
 
 async function tunnelIsConnected() {
@@ -146,57 +151,67 @@ if (!secret || !CHANNELS.length || CHANNELS.some((c) => !c.verifyToken)) {
 for (const channel of CHANNELS) {
   if (await appIsUp(channel)) continue;
   await wait(200); // Exiting at once after a failed request trips a Node assertion on Windows.
-  stop(`This app isn't answering on ${APP}${channel.path}. Start it with pnpm dev, and pass its port if it isn't 3000.`);
+  stop(
+    LIVE
+      ? `${APP}${channel.path} didn't accept the verify token. Check the address and the deployed app's keys.`
+      : `This app isn't answering on ${APP}${channel.path}. Start it with pnpm dev, and pass its port if it isn't 3000.`,
+  );
 }
 
-const server = createServer(async (req, res) => {
-  const url = new URL(req.url, "http://tunnel");
-  const known = CHANNELS.some((c) => c.path === url.pathname);
-  if (!known || !["GET", "POST"].includes(req.method)) return res.writeHead(404).end();
-  try {
-    const chunks = [];
-    let size = 0;
-    for await (const chunk of req) {
-      size += chunk.length;
-      if (size > 1_000_000) return res.writeHead(413).end();
-      chunks.push(chunk);
-    }
-    const headers = {};
-    for (const name of ["content-type", "x-hub-signature-256", "user-agent"]) {
-      if (req.headers[name]) headers[name] = req.headers[name];
-    }
-    const upstream = await fetch(`${APP}${url.pathname}${url.search}`, {
-      method: req.method,
-      headers,
-      body: req.method === "POST" ? Buffer.concat(chunks) : undefined,
-      redirect: "manual",
-    });
-    res.writeHead(upstream.status).end(Buffer.from(await upstream.arrayBuffer()));
-    console.log(`${time()} ${req.method} ${url.pathname} -> app answered ${upstream.status}`);
-  } catch {
-    res.writeHead(502).end();
-    console.log(`${time()} The app isn't answering on ${APP}.`);
-  }
-});
-server.on("error", (error) => stop(`Port ${PORT} is busy (${error.code}). Is this script already running?`));
-await new Promise((done) => server.listen(PORT, "127.0.0.1", done));
+// A deployed app has a permanent address: register it once. No tunnel, nothing left running.
+if (LIVE) await connect().catch((error) => stop(error.message));
+else await relay();
 
-let registered = false;
-await connect().then(() => (registered = true), (error) => stop(error.message));
+async function relay() {
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url, "http://tunnel");
+    const known = CHANNELS.some((c) => c.path === url.pathname);
+    if (!known || !["GET", "POST"].includes(req.method)) return res.writeHead(404).end();
+    try {
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size > 1_000_000) return res.writeHead(413).end();
+        chunks.push(chunk);
+      }
+      const headers = {};
+      for (const name of ["content-type", "x-hub-signature-256", "user-agent"]) {
+        if (req.headers[name]) headers[name] = req.headers[name];
+      }
+      const upstream = await fetch(`${APP}${url.pathname}${url.search}`, {
+        method: req.method,
+        headers,
+        body: req.method === "POST" ? Buffer.concat(chunks) : undefined,
+        redirect: "manual",
+      });
+      res.writeHead(upstream.status).end(Buffer.from(await upstream.arrayBuffer()));
+      console.log(`${time()} ${req.method} ${url.pathname} -> app answered ${upstream.status}`);
+    } catch {
+      res.writeHead(502).end();
+      console.log(`${time()} The app isn't answering on ${APP}.`);
+    }
+  });
+  server.on("error", (error) => stop(`Port ${PORT} is busy (${error.code}). Is this script already running?`));
+  await new Promise((done) => server.listen(PORT, "127.0.0.1", done));
 
-// Watch the tunnel; after two minutes without a connection, start a new one.
-for (let misses = 0; ; ) {
-  await wait(30_000);
-  misses = registered && (await tunnelIsConnected()) ? 0 : misses + 1;
-  if (misses < 4) continue;
-  console.log(`${time()} The tunnel lost its connection. Opening a new one.`);
-  registered = false;
-  try {
-    await connect();
-    registered = true;
-    misses = 0;
-  } catch (error) {
-    console.log(clean(`${time()} ${error.message} Trying again shortly.`));
-    misses = 3;
+  let registered = false;
+  await connect().then(() => (registered = true), (error) => stop(error.message));
+
+  // Watch the tunnel; after two minutes without a connection, start a new one.
+  for (let misses = 0; ; ) {
+    await wait(30_000);
+    misses = registered && (await tunnelIsConnected()) ? 0 : misses + 1;
+    if (misses < 4) continue;
+    console.log(`${time()} The tunnel lost its connection. Opening a new one.`);
+    registered = false;
+    try {
+      await connect();
+      registered = true;
+      misses = 0;
+    } catch (error) {
+      console.log(clean(`${time()} ${error.message} Trying again shortly.`));
+      misses = 3;
+    }
   }
 }

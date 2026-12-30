@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { removePushSubscription, savePushSubscription, sendTestPush } from "@/app/actions";
+import { Spinner } from "@/components/pending";
+import { settle, toast } from "@/components/toast";
 import { secondaryButtonClass } from "@/components/ui";
 
 function urlBase64ToUint8Array(base64: string) {
@@ -17,6 +19,8 @@ export function PushSetup({ publicKey }: { publicKey: string }) {
   const [state, setState] = useState<State>("loading");
   const [note, setNote] = useState("");
   const [busy, startBusy] = useTransition();
+  const [doing, setDoing] = useState<"enable" | "test" | "disable">("enable");
+  const spinner = (what: typeof doing) => busy && doing === what && <Spinner className="mr-2 h-4 w-4" />;
 
   useEffect(() => {
     (async () => {
@@ -36,7 +40,10 @@ export function PushSetup({ publicKey }: { publicKey: string }) {
     });
   }, []);
 
+  const failed = (error: unknown) => toast(error instanceof Error ? error.message : String(error), "error");
+
   function enable() {
+    setDoing("enable");
     startBusy(async () => {
       try {
         const permission = await Notification.requestPermission();
@@ -49,31 +56,43 @@ export function PushSetup({ publicKey }: { publicKey: string }) {
           userVisibleOnly: true,
           applicationServerKey: urlBase64ToUint8Array(publicKey),
         });
-        await savePushSubscription(sub.toJSON(), navigator.userAgent);
+        const saved = await settle(() => savePushSubscription(sub.toJSON(), navigator.userAgent));
+        if ("error" in saved) return;
         setState("on");
         setNote("");
+        toast("Notifications are on for this device.");
       } catch (error) {
-        setNote(error instanceof Error ? error.message : String(error));
+        failed(error);
       }
     });
   }
 
   function disable() {
+    setDoing("disable");
     startBusy(async () => {
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.getSubscription();
-      if (sub) {
-        await removePushSubscription(sub.endpoint);
-        await sub.unsubscribe();
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          const removed = await settle(() => removePushSubscription(sub.endpoint));
+          if ("error" in removed) return;
+          await sub.unsubscribe();
+        }
+        setState("off");
+        toast("Notifications are off for this device.");
+      } catch (error) {
+        failed(error);
       }
-      setState("off");
     });
   }
 
   function test() {
+    setDoing("test");
     startBusy(async () => {
-      const res = await sendTestPush();
-      setNote(res.sent ? `Sent to ${res.sent} device${res.sent === 1 ? "" : "s"}.` : "Nothing sent: no devices, or push isn't configured.");
+      const res = await settle(sendTestPush);
+      if ("error" in res) return;
+      if (res.sent) toast(`Sent to ${res.sent} device${res.sent === 1 ? "" : "s"}.`);
+      else toast("Nothing sent: no devices, or push isn't configured.", "error");
     });
   }
 
@@ -92,6 +111,7 @@ export function PushSetup({ publicKey }: { publicKey: string }) {
       )}
       {state === "off" && (
         <button type="button" className={secondaryButtonClass} onClick={enable} disabled={busy}>
+          {spinner("enable")}
           Turn on notifications for this device
         </button>
       )}
@@ -99,9 +119,11 @@ export function PushSetup({ publicKey }: { publicKey: string }) {
         <div className="flex flex-wrap gap-2">
           <span className="self-center text-green-700">On for this device.</span>
           <button type="button" className={secondaryButtonClass} onClick={test} disabled={busy}>
+            {spinner("test")}
             Send a test
           </button>
           <button type="button" className={secondaryButtonClass} onClick={disable} disabled={busy}>
+            {spinner("disable")}
             Turn off
           </button>
         </div>

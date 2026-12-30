@@ -15,6 +15,7 @@ import { db } from "@/lib/db";
 import { daysAgo, formatDateTime } from "@/lib/format";
 import { getSetting } from "@/lib/settings";
 import { quotaToday, redirectUri, UNITS, youtubeConfigured } from "@/lib/youtube";
+import { ActionForm, PendingAnchor, SubmitButton } from "@/components/pending";
 
 type SearchParams = Promise<Record<string, string | undefined>>;
 
@@ -73,15 +74,7 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
       {sp.connected && (
         <Notice tone="green">YouTube connected. Press Refresh YouTube to read your latest Shorts and comments.</Notice>
       )}
-      {sp.disconnected && <Notice tone="green">YouTube disconnected. Your posts, comments and numbers stay.</Notice>}
       {sp.error && <Notice tone="red">{connectErrors[sp.error] ?? sp.error}</Notice>}
-      {sp.sent !== undefined && (
-        <Notice tone={Number(sp.failed) || Number(sp.noquota) ? "amber" : "green"}>
-          Posted {sp.sent} {sp.sent === "1" ? "reply" : "replies"}.
-          {Number(sp.failed) > 0 && ` ${sp.failed} failed (the reason is on each one below).`}
-          {Number(sp.noquota) > 0 && ` ${sp.noquota} not sent: not enough quota left today.`}
-        </Notice>
-      )}
     </>
   );
 
@@ -95,9 +88,9 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
             Sign in with the Google account that owns the Red Thread YouTube channel and allow managing comments.
             Nothing is read until you press Refresh.
           </p>
-          <a href="/api/youtube/connect" className={buttonClass}>
+          <PendingAnchor href="/api/youtube/connect" className={buttonClass}>
             Connect YouTube
-          </a>
+          </PendingAnchor>
         </Card>
       </div>
     );
@@ -158,9 +151,9 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
               about 2–7 units
             </p>
           </div>
-          <form action={refreshYouTubeAction}>
-            <button className={buttonClass}>Refresh YouTube</button>
-          </form>
+          <ActionForm action={refreshYouTubeAction}>
+            <SubmitButton className={buttonClass}>Refresh YouTube</SubmitButton>
+          </ActionForm>
         </div>
         <div className="space-y-1">
           <div className="flex justify-between text-xs text-neutral-600">
@@ -196,7 +189,7 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
             here.
           </p>
         ) : (
-          <form action={sendYouTubeReplies} className="space-y-3">
+          <ActionForm action={sendYouTubeReplies} className="space-y-3">
             {pending.map((c) => {
               const video = videos.get(c.mediaId);
               return (
@@ -235,24 +228,24 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
                     className={inputClass}
                   />
                   {c.error && <p className="text-xs text-accent">Last try failed: {c.error}</p>}
-                  <button
-                    formAction={skipYouTubeReply.bind(null, c.id)}
+                  <SubmitButton
+                    action={skipYouTubeReply.bind(null, c.id)}
                     className="text-xs text-neutral-500 hover:text-accent hover:underline"
                   >
                     Skip (no reply)
-                  </button>
+                  </SubmitButton>
                 </div>
               );
             })}
             <div className="flex flex-wrap items-center gap-3 border-t border-neutral-100 pt-3">
-              <button className={buttonClass}>Send ticked replies</button>
+              <SubmitButton className={buttonClass}>Send ticked replies</SubmitButton>
               <span className="text-xs text-neutral-500">
                 {UNITS.reply} units each · all {pending.length} would use{" "}
                 {(pending.length * UNITS.reply).toLocaleString("en-IN")} of {quota.left.toLocaleString("en-IN")} left
                 {pending.length > canSend && ` · only the first ${canSend} would go today`}
               </span>
             </div>
-          </form>
+          </ActionForm>
         )}
       </Card>
 
@@ -288,7 +281,7 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
                 {!c.publicReplyId && (
                   <details>
                     <summary className="cursor-pointer text-xs text-accent-strong">Reply ({UNITS.reply} units)</summary>
-                    <form action={replyYouTubeComment} className="mt-1 flex gap-2">
+                    <ActionForm action={replyYouTubeComment} className="mt-1 flex gap-2">
                       <input type="hidden" name="id" value={c.id} />
                       <input
                         name="text"
@@ -297,8 +290,8 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
                         defaultValue={c.replyDraft ?? ""}
                         className={`${inputClass} py-1`}
                       />
-                      <button className={`${secondaryButtonClass} py-1`}>Reply</button>
-                    </form>
+                      <SubmitButton className={`${secondaryButtonClass} py-1`}>Reply</SubmitButton>
+                    </ActionForm>
                   </details>
                 )}
               </div>
@@ -329,9 +322,9 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
           <Link href="/content" className="text-sm underline">
             Group them with your Reels on Content
           </Link>
-          <form action={disconnectYouTube} className="border-t border-neutral-100 pt-2">
-            <button className="text-xs text-neutral-500 hover:text-accent hover:underline">Disconnect YouTube</button>
-          </form>
+          <ActionForm action={disconnectYouTube} className="border-t border-neutral-100 pt-2">
+            <SubmitButton className="text-xs text-neutral-500 hover:text-accent hover:underline">Disconnect YouTube</SubmitButton>
+          </ActionForm>
         </Card>
       </div>
     </div>

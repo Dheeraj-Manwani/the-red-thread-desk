@@ -16,6 +16,7 @@ import { formatDateTime, formatDay } from "@/lib/format";
 import { proofUrl, type Rush, type Track } from "@/lib/fulfilment";
 import { formUrl, paymentPhone, STAGES, stageLabels } from "@/lib/orders";
 import { fileKind, type StorageMode } from "@/lib/storage";
+import { ActionForm, SubmitButton } from "@/components/pending";
 
 export type FullOrder = Order & { contact: Contact; proofs: Proof[]; files: OrderFile[] };
 
@@ -78,7 +79,7 @@ export function QuoteTab({
             </p>
           </div>
         ) : (
-          <form action={saveQuote} className="space-y-4">
+          <ActionForm action={saveQuote} className="space-y-4">
             <input type="hidden" name="id" value={order.id} />
             <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
               <Field label="For">
@@ -115,8 +116,8 @@ export function QuoteTab({
                 />
               </Field>
             </div>
-            <button className={secondaryButtonClass}>Save quote</button>
-          </form>
+            <SubmitButton className={secondaryButtonClass}>Save quote</SubmitButton>
+          </ActionForm>
         )}
       </Card>
 
@@ -135,20 +136,20 @@ export function QuoteTab({
         {!paid && (
           <div className="flex flex-wrap gap-2">
             {needsLink && canCharge && (
-              <form action={order.paymentLinkId ? renewPaymentLink : sendQuoteLink}>
+              <ActionForm action={order.paymentLinkId ? renewPaymentLink : sendQuoteLink}>
                 <input type="hidden" name="id" value={order.id} />
                 {!paymentPhone(order.contact) && (
                   <input name="phone" type="tel" required placeholder="Their mobile number" aria-label="Mobile number" className={`${inputClass} mb-2`} />
                 )}
-                <button className={buttonClass} disabled={!order.paymentLinkId && !canMessage}>
+                <SubmitButton className={buttonClass} disabled={!order.paymentLinkId && !canMessage}>
                   {order.paymentLinkId ? "Make a new link" : `Send payment link (₹${order.amountInr.toLocaleString("en-IN")})`}
-                </button>
-              </form>
+                </SubmitButton>
+              </ActionForm>
             )}
-            <form action={markOrderPaid}>
+            <ActionForm action={markOrderPaid}>
               <input type="hidden" name="id" value={order.id} />
-              <button className={secondaryButtonClass}>Mark paid (outside Cashfree)</button>
-            </form>
+              <SubmitButton className={secondaryButtonClass}>Mark paid (outside Cashfree)</SubmitButton>
+            </ActionForm>
           </div>
         )}
         {!paid && !order.paymentLinkId && <WindowNote canMessage={canMessage} />}
@@ -197,17 +198,17 @@ export function DetailsTab({
             </p>
             {link && <CopyLink url={link} />}
             <div className="flex flex-wrap gap-2">
-              <form action={sendFormAction}>
+              <ActionForm action={sendFormAction}>
                 <input type="hidden" name="id" value={order.id} />
-                <button className={order.formSentAt || order.detailsAt ? secondaryButtonClass : buttonClass} disabled={!canMessage}>
+                <SubmitButton className={order.formSentAt || order.detailsAt ? secondaryButtonClass : buttonClass} disabled={!canMessage}>
                   {order.formSentAt || order.detailsAt ? "Send the link again" : "Send the form link"}
-                </button>
-              </form>
+                </SubmitButton>
+              </ActionForm>
               {!order.detailsAt && (
-                <form action={detailsDoneAction}>
+                <ActionForm action={detailsDoneAction}>
                   <input type="hidden" name="id" value={order.id} />
-                  <button className={secondaryButtonClass}>They sent the details in chat: start the clock</button>
-                </form>
+                  <SubmitButton className={secondaryButtonClass}>They sent the details in chat: start the clock</SubmitButton>
+                </ActionForm>
               )}
             </div>
             <WindowNote canMessage={canMessage} />
@@ -258,7 +259,7 @@ export function DetailsTab({
       )}
 
       <Card>
-        <form action={updateOrder} className="space-y-4">
+        <ActionForm action={updateOrder} className="space-y-4">
           <input type="hidden" name="id" value={order.id} />
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Stage">
@@ -288,8 +289,8 @@ export function DetailsTab({
           <Field label="Notes (only you see these)">
             <textarea name="notes" rows={3} defaultValue={order.notes ?? ""} className={inputClass} />
           </Field>
-          <button className={buttonClass}>Save</button>
-        </form>
+          <SubmitButton className={buttonClass}>Save</SubmitButton>
+        </ActionForm>
       </Card>
     </div>
   );
@@ -305,7 +306,7 @@ export function ProofsTab({ order, storage, canMessage }: { order: FullOrder; st
     <div className="space-y-4">
       <Card className="space-y-3">
         <h2 className="font-medium">Send version {next}</h2>
-        <form action={addProofAction} className="space-y-3">
+        <ActionForm action={addProofAction} className="space-y-3">
           <input type="hidden" name="id" value={order.id} />
           {storage ? (
             <FileUpload
@@ -330,8 +331,8 @@ export function ProofsTab({ order, storage, canMessage }: { order: FullOrder; st
             Send them the approval link now
           </label>
           <WindowNote canMessage={canMessage} />
-          <button className={buttonClass}>Add version {next}</button>
-        </form>
+          <SubmitButton className={buttonClass}>Add version {next}</SubmitButton>
+        </ActionForm>
       </Card>
 
       {proofs.length > 0 && (
@@ -360,12 +361,12 @@ export function ProofsTab({ order, storage, canMessage }: { order: FullOrder; st
                     Approval page
                   </Link>
                   {i === 0 && p.status === "SENT" && !p.sentAt && (
-                    <form action={sendProofAction}>
+                    <ActionForm action={sendProofAction}>
                       <input type="hidden" name="proofId" value={p.id} />
-                      <button className={secondaryButtonClass} disabled={!canMessage}>
+                      <SubmitButton className={secondaryButtonClass} disabled={!canMessage}>
                         Send the link
-                      </button>
-                    </form>
+                      </SubmitButton>
+                    </ActionForm>
                   )}
                 </div>
                 {i === 0 && p.status === "SENT" && <CopyLink url={proofUrl(p)} />}
@@ -405,7 +406,7 @@ export function DeliveryTab({ order, storage, canMessage }: { order: FullOrder; 
 
       <Card className="space-y-3">
         <h2 className="font-medium">{delivered ? "Send the final file again" : "Final file"}</h2>
-        <form action={deliverAction} className="space-y-3">
+        <ActionForm action={deliverAction} className="space-y-3">
           <input type="hidden" name="id" value={order.id} />
           {storage ? (
             <FileUpload
@@ -428,16 +429,16 @@ export function DeliveryTab({ order, storage, canMessage }: { order: FullOrder; 
           </p>
           <WindowNote canMessage={canMessage} />
           <div className="flex flex-wrap gap-2">
-            <button name="mode" value="send" className={buttonClass} disabled={!canMessage}>
+            <SubmitButton name="mode" value="send" className={buttonClass} disabled={!canMessage}>
               Send{delivered ? " again" : " and mark delivered"}
-            </button>
+            </SubmitButton>
             {!delivered && (
-              <button name="mode" value="mark" className={secondaryButtonClass}>
+              <SubmitButton name="mode" value="mark" className={secondaryButtonClass}>
                 Mark delivered (sent another way)
-              </button>
+              </SubmitButton>
             )}
           </div>
-        </form>
+        </ActionForm>
       </Card>
     </div>
   );

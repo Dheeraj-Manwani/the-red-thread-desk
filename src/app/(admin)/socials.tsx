@@ -9,6 +9,7 @@ import type { Channel } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { getSetting } from "@/lib/settings";
 import { platforms, type Shortcut, type SocialLink } from "@/lib/socials";
+import { ActionForm, SubmitButton } from "@/components/pending";
 
 const chip = `${secondaryButtonClass} gap-1 px-2.5 py-1 text-xs`;
 
@@ -88,10 +89,10 @@ function SocialCard({ link, accounts }: { link: SocialLink; accounts: Map<Channe
           {tools.length === 0 && link.platform !== "website" && (
             <p className="text-neutral-500">This app can&apos;t read or reply on {p.label}. The card opens your profile.</p>
           )}
-          <form action={removeSocial}>
+          <ActionForm action={removeSocial}>
             <input type="hidden" name="id" value={link.id} />
-            <button className="text-neutral-500 underline hover:text-accent">Remove link</button>
-          </form>
+            <SubmitButton className="text-neutral-500 underline hover:text-accent">Remove link</SubmitButton>
+          </ActionForm>
         </div>
       </details>
     </li>

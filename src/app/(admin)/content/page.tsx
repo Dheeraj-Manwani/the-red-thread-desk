@@ -8,6 +8,7 @@ import type { Channel } from "@/generated/prisma/client";
 import { channelLabel } from "@/lib/channels";
 import { contentFunnels, emptyFunnel, inr, peopleCount, postTitle, sumFunnels, WINDOWS, windowFrom, type Funnel } from "@/lib/content";
 import { db } from "@/lib/db";
+import { ActionForm, LinkSpinner, SubmitButton } from "@/components/pending";
 
 type SearchParams = Promise<{ days?: string; imported?: string; failed?: string }>;
 
@@ -76,42 +77,37 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="space-y-6">
-      {sp.imported !== undefined && (
-        <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
-          Imported {sp.imported} recent posts.
-          {sp.failed && ` Couldn't reach ${sp.failed}: check its connection in Settings.`}
-        </p>
-      )}
-
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {WINDOWS.map((w) => (
           <Link
             key={w}
             href={`/content?days=${w}`}
-            className={`rounded-md border px-3 py-1.5 ${
+            className={`relative rounded-md border px-3 py-1.5 ${
               w === days ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
             }`}
           >
             {w} days
+            <LinkSpinner />
           </Link>
         ))}
         <span className="ml-auto flex flex-wrap gap-2">
-          <Link href="/content/codes" className={secondaryButtonClass}>
+          <Link href="/content/codes" className={`relative ${secondaryButtonClass}`}>
             Codes and bio link
+            <LinkSpinner />
           </Link>
-          <form action={importRecentPosts}>
-            <button className={secondaryButtonClass}>Import recent posts</button>
-          </form>
+          <ActionForm action={importRecentPosts}>
+            <SubmitButton className={secondaryButtonClass}>Import recent posts</SubmitButton>
+          </ActionForm>
         </span>
       </div>
 
       <Card className="overflow-x-auto p-0">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
           <h2 className="font-medium">Creatives</h2>
-          <form action={createCreative} className="flex gap-2">
+          <ActionForm action={createCreative} className="flex gap-2">
             <input name="name" placeholder="New creative name" className={`${inputClass} w-56`} />
-            <button className={buttonClass}>Add</button>
-          </form>
+            <SubmitButton className={buttonClass}>Add</SubmitButton>
+          </ActionForm>
         </div>
         <table className="mt-3 w-full text-sm">
           <Head first="Creative" />
@@ -195,7 +191,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {creatives.length > 0 && (
-                          <form action={assignPost} className="flex gap-1">
+                          <ActionForm action={assignPost} className="flex gap-1">
                             <input type="hidden" name="postId" value={p.id} />
                             <input type="hidden" name="back" value={`/content?days=${days}`} />
                             <select name="creativeId" className={`${inputClass} w-44 py-1 text-xs`} defaultValue="">
@@ -208,13 +204,13 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
                                 </option>
                               ))}
                             </select>
-                            <button className={`${secondaryButtonClass} py-1 text-xs`}>Add</button>
-                          </form>
+                            <SubmitButton className={`${secondaryButtonClass} py-1 text-xs`}>Add</SubmitButton>
+                          </ActionForm>
                         )}
-                        <form action={createCreative}>
+                        <ActionForm action={createCreative}>
                           <input type="hidden" name="postId" value={p.id} />
-                          <button className={`${secondaryButtonClass} py-1 text-xs`}>New creative from this</button>
-                        </form>
+                          <SubmitButton className={`${secondaryButtonClass} py-1 text-xs`}>New creative from this</SubmitButton>
+                        </ActionForm>
                       </div>
                     </div>
                   </div>

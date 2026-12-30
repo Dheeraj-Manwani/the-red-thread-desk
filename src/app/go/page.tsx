@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { PendingAnchor } from "@/components/pending";
 import { resolveBioCode } from "@/lib/bio";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -40,25 +41,25 @@ async function Bio({ searchParams }: { searchParams: SearchParams }) {
     <div className="space-y-8">
       <div className="space-y-3">
         {hasWhatsApp ? (
-          <a
+          <PendingAnchor
             href={`/go/wa?${q}`}
             className="flex w-full items-center justify-center gap-2 rounded-full bg-red-700 px-5 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
           >
             <WhatsAppIcon />
             Chat with us on WhatsApp
-          </a>
+          </PendingAnchor>
         ) : (
           <p className="rounded-xl border border-red-100 bg-surface px-4 py-3 text-center text-sm text-neutral-600">
             WhatsApp chat is coming soon.
           </p>
         )}
         {hasSite && (
-          <a
+          <PendingAnchor
             href={`/go/site?${q}`}
             className="flex w-full items-center justify-center rounded-full border border-red-200 bg-surface px-5 py-3 text-base font-medium text-accent-strong transition hover:bg-red-50"
           >
             See all designs on our site
-          </a>
+          </PendingAnchor>
         )}
         <p className="text-center text-xs text-neutral-500">
           Delivered on WhatsApp · Custom designs in 3–5 working days
@@ -70,10 +71,11 @@ async function Bio({ searchParams }: { searchParams: SearchParams }) {
           <h2 className="text-center text-sm font-medium tracking-wide text-accent-strong/70 uppercase">A few of our designs</h2>
           <div className="grid grid-cols-2 gap-3">
             {designs.map((d) => (
-              <a
+              <PendingAnchor
+                overlay
                 key={d.id}
                 href={hasWhatsApp ? `/go/wa?${q}&d=${encodeURIComponent(d.id)}` : "#"}
-                className="group overflow-hidden rounded-xl border border-red-100 bg-surface shadow-sm"
+                className="group block overflow-hidden rounded-xl border border-red-100 bg-surface shadow-sm"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -88,7 +90,7 @@ async function Bio({ searchParams }: { searchParams: SearchParams }) {
                     {[d.occasion, d.priceInr ? `₹${d.priceInr.toLocaleString("en-IN")}` : null].filter(Boolean).join(" · ")}
                   </p>
                 </div>
-              </a>
+              </PendingAnchor>
             ))}
           </div>
           {hasWhatsApp && <p className="text-center text-xs text-neutral-500">Tap a design to ask about it on WhatsApp.</p>}

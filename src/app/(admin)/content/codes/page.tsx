@@ -10,14 +10,7 @@ import { postTitle } from "@/lib/content";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { getSetting } from "@/lib/settings";
-
-type SearchParams = Promise<{ error?: string; added?: string; saved?: string }>;
-
-const errors: Record<string, string> = {
-  length: "A code needs 3 to 16 letters or digits.",
-  common: "That could appear in a normal message. Use a digit (DIWALI25) or a longer, unusual word.",
-  taken: "That code is already used.",
-};
+import { ActionForm, SubmitButton } from "@/components/pending";
 
 const kindLabel = { POST: "post", BIO: "bio page", CUSTOM: "yours" } as const;
 
@@ -32,9 +25,8 @@ function Copyable({ value }: { value: string }) {
   );
 }
 
-async function Codes({ searchParams }: { searchParams: SearchParams }) {
+async function Codes() {
   await connection();
-  const sp = await searchParams;
   const [codes, flows, defaultFlowId, people, clicks] = await Promise.all([
     db.sourceCode.findMany({
       include: { post: true },
@@ -56,13 +48,6 @@ async function Codes({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="space-y-6">
-      {sp.error && (
-        <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-accent-strong">{errors[sp.error] ?? "Couldn't save."}</p>
-      )}
-      {(sp.added || sp.saved) && (
-        <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">Saved.</p>
-      )}
-
       <Card className="space-y-3">
         <h2 className="font-medium">Your link-in-bio page</h2>
         <p className="text-sm text-neutral-600">
@@ -96,7 +81,7 @@ async function Codes({ searchParams }: { searchParams: SearchParams }) {
           or this one for codes without their own. With no flow, the message goes on to your keyword automations and
           the Inbox as usual.
         </p>
-        <form action={setDefaultCodeFlow} className="flex flex-wrap gap-2">
+        <ActionForm action={setDefaultCodeFlow} className="flex flex-wrap gap-2">
           <select name="flowId" defaultValue={defaultFlowId ?? ""} className={`${inputClass} w-72`}>
             <option value="">No default flow</option>
             {flows.map((f) => (
@@ -105,8 +90,8 @@ async function Codes({ searchParams }: { searchParams: SearchParams }) {
               </option>
             ))}
           </select>
-          <button className={buttonClass}>Save</button>
-        </form>
+          <SubmitButton className={buttonClass}>Save</SubmitButton>
+        </ActionForm>
       </Card>
 
       <Card className="overflow-x-auto p-0">
@@ -150,7 +135,7 @@ async function Codes({ searchParams }: { searchParams: SearchParams }) {
                   <td className="px-3 py-2 text-right tabular-nums">{peopleBy.get(c.id) ?? 0}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{clicksBy(c.id, "WHATSAPP") + clicksBy(c.id, "SITE")}</td>
                   <td className="px-3 py-2">
-                    <form action={setCodeFlow} className="flex gap-1">
+                    <ActionForm action={setCodeFlow} className="flex gap-1">
                       <input type="hidden" name="id" value={c.id} />
                       <select name="flowId" defaultValue={c.flowId ?? ""} className={`${inputClass} w-40 py-1 text-xs`}>
                         <option value="">Default</option>
@@ -160,18 +145,18 @@ async function Codes({ searchParams }: { searchParams: SearchParams }) {
                           </option>
                         ))}
                       </select>
-                      <button className={`${secondaryButtonClass} py-1 text-xs`}>Set</button>
-                    </form>
+                      <SubmitButton className={`${secondaryButtonClass} py-1 text-xs`}>Set</SubmitButton>
+                    </ActionForm>
                   </td>
                   <td className="w-72 space-y-1 px-3 py-2">
                     <Copyable value={bioLink(c.code)} />
                     {wa && <Copyable value={wa} />}
                     {!wa && <p className="text-xs text-neutral-500">Message: {whatsappText(c.code)}</p>}
                     {c.kind === "CUSTOM" && (
-                      <form action={deleteCustomCode}>
+                      <ActionForm action={deleteCustomCode}>
                         <input type="hidden" name="id" value={c.id} />
-                        <button className="text-xs text-accent hover:underline">Delete code</button>
-                      </form>
+                        <SubmitButton className="text-xs text-accent hover:underline">Delete code</SubmitButton>
+                      </ActionForm>
                     )}
                   </td>
                 </tr>
@@ -187,7 +172,7 @@ async function Codes({ searchParams }: { searchParams: SearchParams }) {
           For things that aren&apos;t posts: a flyer at a wedding fair, a collaboration, an ad. Print or share its link,
           and you&apos;ll see how many people it brought.
         </p>
-        <form action={createCustomCode} className="grid gap-3 sm:grid-cols-[10rem_1fr_14rem_auto] sm:items-end">
+        <ActionForm action={createCustomCode} className="grid gap-3 sm:grid-cols-[10rem_1fr_14rem_auto] sm:items-end">
           <Field label="Code">
             <input name="code" placeholder="MELA25" className={`${inputClass} font-mono uppercase`} required maxLength={16} />
           </Field>
@@ -204,14 +189,14 @@ async function Codes({ searchParams }: { searchParams: SearchParams }) {
               ))}
             </select>
           </Field>
-          <button className={buttonClass}>Add code</button>
-        </form>
+          <SubmitButton className={buttonClass}>Add code</SubmitButton>
+        </ActionForm>
       </Card>
     </div>
   );
 }
 
-export default function CodesPage({ searchParams }: { searchParams: SearchParams }) {
+export default function CodesPage() {
   return (
     <>
       <p className="mb-2 text-sm">
@@ -221,7 +206,7 @@ export default function CodesPage({ searchParams }: { searchParams: SearchParams
       </p>
       <PageTitle title="Codes and bio link" help={help.codes} />
       <Suspense fallback={<Loading />}>
-        <Codes searchParams={searchParams} />
+        <Codes />
       </Suspense>
     </>
   );

@@ -6,6 +6,7 @@ import { help } from "@/content/help";
 import type { Package } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { QUICK_REPLY_LIMIT } from "@/lib/flows/graph";
+import { ActionForm, SubmitButton } from "@/components/pending";
 
 function PackageFields({ item }: { item?: Package }) {
   return (
@@ -48,23 +49,23 @@ async function PackageList() {
               <span className="font-medium">{p.name}</span> · ₹{p.priceInr.toLocaleString("en-IN")}{" "}
               {!p.active && <Badge>hidden</Badge>}
             </summary>
-            <form action={savePackage} className="mt-3 space-y-3">
+            <ActionForm action={savePackage} className="mt-3 space-y-3">
               <PackageFields item={p} />
-              <button className={buttonClass}>Save</button>
-            </form>
-            <form action={deletePackage} className="mt-2">
+              <SubmitButton className={buttonClass}>Save</SubmitButton>
+            </ActionForm>
+            <ActionForm action={deletePackage} className="mt-2">
               <input type="hidden" name="id" value={p.id} />
-              <button className={`${secondaryButtonClass} text-accent`}>Delete</button>
-            </form>
+              <SubmitButton className={`${secondaryButtonClass} text-accent`}>Delete</SubmitButton>
+            </ActionForm>
           </details>
         </Card>
       ))}
       <Card>
-        <form action={savePackage} className="space-y-3">
+        <ActionForm action={savePackage} className="space-y-3">
           <h2 className="font-medium">Add a package</h2>
           <PackageFields />
-          <button className={buttonClass}>Add package</button>
-        </form>
+          <SubmitButton className={buttonClass}>Add package</SubmitButton>
+        </ActionForm>
       </Card>
     </div>
   );

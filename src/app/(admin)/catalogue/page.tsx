@@ -5,12 +5,10 @@ import { Badge, buttonClass, Card, Loading, PageTitle, secondaryButtonClass } fr
 import { help } from "@/content/help";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
+import { ActionForm, SubmitButton } from "@/components/pending";
 
-type SearchParams = Promise<Record<string, string | undefined>>;
-
-async function Catalogue({ searchParams }: { searchParams: SearchParams }) {
+async function Catalogue() {
   await connection();
-  const sp = await searchParams;
   const items = await db.catalogueItem.findMany({ orderBy: [{ active: "desc" }, { position: "asc" }, { name: "asc" }] });
   const lastSync = items.reduce<Date | null>((d, i) => (i.syncedAt && (!d || i.syncedAt > d) ? i.syncedAt : d), null);
   const configured = Boolean(process.env.CATALOGUE_URL);
@@ -18,23 +16,15 @@ async function Catalogue({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <form action={syncCatalogueNow}>
-          <button className={buttonClass} disabled={!configured}>
+        <ActionForm action={syncCatalogueNow}>
+          <SubmitButton className={buttonClass} disabled={!configured}>
             Sync from the site
-          </button>
-        </form>
+          </SubmitButton>
+        </ActionForm>
         <span className="text-sm text-neutral-600">
           {configured ? `Last sync: ${formatDateTime(lastSync)} · daily at 03:30 IST` : "Set CATALOGUE_URL in .env first."}
         </span>
       </div>
-      {sp.synced && (
-        <p className="text-sm text-green-700">
-          Synced {sp.synced} designs{Number(sp.skipped) ? `, skipped ${sp.skipped} without an id or name` : ""}
-          {Number(sp.off) ? `, ${sp.off} no longer on the site` : ""}.
-        </p>
-      )}
-      {sp.failed && <p className="text-sm text-accent">Sync failed. Check the server log and CATALOGUE_URL.</p>}
-
       {items.length === 0 ? (
         <Card>
           <p className="text-sm text-neutral-600">No designs yet. Sync from the Red Thread site to fill the carousel.</p>
@@ -67,12 +57,12 @@ async function Catalogue({ searchParams }: { searchParams: SearchParams }) {
                   )}
                 </div>
               </div>
-              <form action={toggleCarousel}>
+              <ActionForm action={toggleCarousel}>
                 <input type="hidden" name="id" value={d.id} />
-                <button className={`${secondaryButtonClass} w-full text-xs`}>
+                <SubmitButton className={`${secondaryButtonClass} w-full text-xs`}>
                   {d.showInCarousel ? "Hide from carousel" : "Show in carousel"}
-                </button>
-              </form>
+                </SubmitButton>
+              </ActionForm>
             </Card>
           ))}
         </div>
@@ -81,12 +71,12 @@ async function Catalogue({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
-export default function CataloguePage({ searchParams }: { searchParams: SearchParams }) {
+export default function CataloguePage() {
   return (
     <>
       <PageTitle title="Catalogue" help={help.catalogue} />
       <Suspense fallback={<Loading />}>
-        <Catalogue searchParams={searchParams} />
+        <Catalogue />
       </Suspense>
     </>
   );

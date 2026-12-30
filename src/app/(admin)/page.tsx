@@ -15,6 +15,7 @@ import { displayName, REPLY_WINDOW_HOURS } from "@/lib/inbox";
 import { LOST_REASONS } from "@/lib/leads";
 import { orderLabel, stageLabels } from "@/lib/orders";
 import { todayLists, type TodayLists } from "@/lib/today";
+import { ActionForm, LinkSpinner, SubmitButton } from "@/components/pending";
 
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
@@ -175,13 +176,13 @@ function RowMenu({ contact }: { contact: Contact }) {
         <MoreHorizontal className="h-5 w-4" aria-hidden />
       </summary>
       <div className="absolute right-0 z-10 mt-1 w-60 space-y-2 rounded-lg border border-neutral-200 bg-surface p-3 shadow-lg">
-        <form action={snoozeContact}>
+        <ActionForm action={snoozeContact}>
           <input type="hidden" name="contactId" value={contact.id} />
           <input type="hidden" name="days" value="1" />
           <input type="hidden" name="back" value="/" />
-          <button className={`${secondaryButtonClass} w-full py-1 text-xs`}>Snooze 1 day</button>
-        </form>
-        <form action={markLost} className="space-y-2 border-t border-neutral-100 pt-2">
+          <SubmitButton className={`${secondaryButtonClass} w-full py-1 text-xs`}>Snooze 1 day</SubmitButton>
+        </ActionForm>
+        <ActionForm action={markLost} className="space-y-2 border-t border-neutral-100 pt-2">
           <input type="hidden" name="contactId" value={contact.id} />
           <input type="hidden" name="back" value="/" />
           <select name="reason" defaultValue="no_reply" className={`${inputClass} py-1 text-xs`} aria-label="Why lost">
@@ -191,8 +192,8 @@ function RowMenu({ contact }: { contact: Contact }) {
               </option>
             ))}
           </select>
-          <button className={`${secondaryButtonClass} w-full py-1 text-xs`}>Mark lost</button>
-        </form>
+          <SubmitButton className={`${secondaryButtonClass} w-full py-1 text-xs`}>Mark lost</SubmitButton>
+        </ActionForm>
       </div>
     </details>
   );
@@ -215,14 +216,15 @@ function Row({ todo, first }: { todo: Todo; first: boolean }) {
       </div>
       <div className="ml-auto flex items-center gap-2">
         {todo.taskId && (
-          <form action={completeTask}>
+          <ActionForm action={completeTask}>
             <input type="hidden" name="id" value={todo.taskId} />
             <input type="hidden" name="back" value="/" />
-            <button className={secondaryButtonClass}>Done</button>
-          </form>
+            <SubmitButton className={secondaryButtonClass}>Done</SubmitButton>
+          </ActionForm>
         )}
-        <Link href={todo.action.href} className={first ? `${buttonClass} py-1.5` : secondaryButtonClass}>
+        <Link href={todo.action.href} className={`relative ${first ? `${buttonClass} py-1.5` : secondaryButtonClass}`}>
           {todo.action.label}
+          <LinkSpinner />
         </Link>
         {todo.canDrop && <RowMenu contact={contact} />}
       </div>

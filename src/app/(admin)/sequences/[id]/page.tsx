@@ -10,13 +10,13 @@ import { bodyText, variableCount } from "@/lib/broadcasts";
 import { comingLater } from "@/lib/coming-later";
 import { db } from "@/lib/db";
 import { MAX_SEQUENCE_STEPS, startLabels } from "@/lib/followups";
+import { ActionForm, SubmitButton } from "@/components/pending";
 
 type Params = Promise<{ id: string }>;
-type SearchParams = Promise<{ saved?: string }>;
 
-async function Editor({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+async function Editor({ params }: { params: Params }) {
   await connection();
-  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const { id } = await params;
   const [sequence, templates] = await Promise.all([
     db.sequence.findUnique({ where: { id }, include: { steps: { orderBy: { position: "asc" } } } }),
     db.waTemplate.findMany({ where: { status: "APPROVED" }, orderBy: { name: "asc" } }),
@@ -25,7 +25,7 @@ async function Editor({ params, searchParams }: { params: Params; searchParams: 
   const rows = Array.from({ length: MAX_SEQUENCE_STEPS }, (_, i) => sequence.steps[i] ?? null);
 
   return (
-    <form action={saveSequence} className="space-y-4">
+    <ActionForm action={saveSequence} className="space-y-4">
       <input type="hidden" name="id" value={sequence.id} />
       <div className="flex flex-wrap items-center gap-2">
         <Link href="/sequences" className="text-sm text-neutral-600 hover:underline">
@@ -34,7 +34,6 @@ async function Editor({ params, searchParams }: { params: Params; searchParams: 
         <h1 className="text-xl font-semibold">{sequence.name}</h1>
         <InfoButton help={help.sequence} />
       </div>
-      {sp.saved && <p className="text-sm text-green-700">Saved. Changes apply to people already in it at their next step.</p>}
 
       <Card className="space-y-3">
         <Field label="Name">
@@ -92,15 +91,15 @@ async function Editor({ params, searchParams }: { params: Params; searchParams: 
         </Card>
       ))}
 
-      <button className={buttonClass}>Save sequence</button>
-    </form>
+      <SubmitButton className={buttonClass}>Save sequence</SubmitButton>
+    </ActionForm>
   );
 }
 
-export default function SequencePage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+export default function SequencePage({ params }: { params: Params }) {
   return (
     <Suspense fallback={<Loading />}>
-      <Editor params={params} searchParams={searchParams} />
+      <Editor params={params} />
     </Suspense>
   );
 }

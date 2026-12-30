@@ -7,6 +7,7 @@ import { isCatchAll } from "@/lib/engine/triggers";
 import { Badge, buttonClass, Card, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
 import { db } from "@/lib/db";
+import { ActionForm, LinkSpinner, SubmitButton } from "@/components/pending";
 
 const scopeLabel = {
   COMMENT: { POSTS: "Chosen posts", ALL_POSTS: "All posts", DEFAULT: "Default (fallback)" },
@@ -56,14 +57,14 @@ async function TriggerList() {
             </p>
           </div>
           <div className="flex gap-2">
-            <form action={toggleTrigger}>
+            <ActionForm action={toggleTrigger}>
               <input type="hidden" name="id" value={t.id} />
-              <button className={secondaryButtonClass}>{t.active ? "Pause" : "Resume"}</button>
-            </form>
-            <form action={deleteTrigger}>
+              <SubmitButton className={secondaryButtonClass}>{t.active ? "Pause" : "Resume"}</SubmitButton>
+            </ActionForm>
+            <ActionForm action={deleteTrigger}>
               <input type="hidden" name="id" value={t.id} />
-              <button className={`${secondaryButtonClass} text-accent`}>Delete</button>
-            </form>
+              <SubmitButton className={`${secondaryButtonClass} text-accent`}>Delete</SubmitButton>
+            </ActionForm>
           </div>
         </Card>
       ))}
@@ -75,8 +76,9 @@ export default function TriggersPage() {
   return (
     <>
       <PageTitle title="Automations" help={help.automations}>
-        <Link href="/triggers/new" className={buttonClass}>
+        <Link href="/triggers/new" className={`relative ${buttonClass}`}>
           New automation
+          <LinkSpinner />
         </Link>
       </PageTitle>
       <Suspense fallback={<Loading />}>

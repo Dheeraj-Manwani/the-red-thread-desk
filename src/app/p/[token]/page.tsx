@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { orderLabel } from "@/lib/orders";
 import { fileKind, isStoredUrl } from "@/lib/storage";
+import { ActionForm, SubmitButton } from "@/components/pending";
 
 export const metadata: Metadata = { title: "Your invite preview · Red Thread", robots: { index: false, follow: false } };
 
@@ -80,14 +81,14 @@ async function Preview({ params, searchParams }: { params: Params; searchParams:
       {open ? (
         <div className="space-y-3 rounded-2xl border border-red-100 bg-surface p-5 shadow-sm">
           <p className="text-center text-sm text-neutral-700">Happy with it?</p>
-          <form action={answerProof.bind(null, token, "approve")}>
-            <button className={publicButton}>Approve this version</button>
-          </form>
+          <ActionForm action={answerProof.bind(null, token, "approve")}>
+            <SubmitButton className={publicButton}>Approve this version</SubmitButton>
+          </ActionForm>
           <details className="group">
             <summary className="cursor-pointer list-none text-center text-sm font-medium text-accent-strong underline">
               Ask for changes
             </summary>
-            <form action={answerProof.bind(null, token, "changes")} className="mt-3 space-y-3">
+            <ActionForm action={answerProof.bind(null, token, "changes")} className="mt-3 space-y-3">
               <textarea
                 name="comment"
                 required
@@ -96,8 +97,8 @@ async function Preview({ params, searchParams }: { params: Params; searchParams:
                 placeholder="What should change? For example: make the names bigger, change the venue time to 7 pm."
                 className={publicInput}
               />
-              <button className={publicButton}>Send changes</button>
-            </form>
+              <SubmitButton className={publicButton}>Send changes</SubmitButton>
+            </ActionForm>
           </details>
         </div>
       ) : proof.status === "APPROVED" ? (

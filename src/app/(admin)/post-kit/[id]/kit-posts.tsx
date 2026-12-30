@@ -3,6 +3,8 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { kitPostAction, type KitFormState } from "@/app/post-kit-actions";
+import { SubmitButton } from "@/components/pending";
+import { settle } from "@/components/toast";
 import { PlatformIcon, platformGridClass, platformShortName, platformTileClass } from "@/components/platform-icon";
 import { Badge, buttonClass, Card, inputClass, secondaryButtonClass } from "@/components/ui";
 import type { PostPlatform } from "@/generated/prisma/client";
@@ -86,9 +88,12 @@ export function OpenAll({ platforms }: { platforms: PostPlatform[] }) {
   );
 }
 
+/** kitPostAction, with its result shown as a toast. */
+const kitPost = (prev: KitFormState, form: FormData): Promise<KitFormState> => settle(() => kitPostAction(prev, form));
+
 function PostedCard({ post }: { post: KitPostView }) {
   const info = PLATFORMS[post.platform];
-  const [state, action, pending] = useActionState<KitFormState, FormData>(kitPostAction, {});
+  const [state, action] = useActionState<KitFormState, FormData>(kitPost, {});
   return (
     <Card className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -117,9 +122,9 @@ function PostedCard({ post }: { post: KitPostView }) {
             <ExternalLink className="h-3.5 w-3.5" /> See the post
           </a>
         )}
-        <button name="intent" value="undo" disabled={pending} className="text-xs text-neutral-500 underline hover:text-accent">
+        <SubmitButton name="intent" value="undo" className="text-xs text-neutral-500 underline hover:text-accent">
           Undo “posted”
-        </button>
+        </SubmitButton>
         {state.error && <span className="text-xs text-accent">{state.error}</span>}
       </form>
     </Card>
@@ -128,7 +133,7 @@ function PostedCard({ post }: { post: KitPostView }) {
 
 function DraftCard({ post, ai, note }: { post: KitPostView; ai: boolean; note?: string }) {
   const info = PLATFORMS[post.platform];
-  const [state, action, pending] = useActionState<KitFormState, FormData>(kitPostAction, {});
+  const [state, action, pending] = useActionState<KitFormState, FormData>(kitPost, {});
   // What the fields hold, and which saved version they started from. A new version replaces them.
   const [fields, setFields] = useState({ version: post.version, title: post.title, caption: post.caption });
   const [url, setUrl] = useState("");
@@ -219,27 +224,21 @@ function DraftCard({ post, ai, note }: { post: KitPostView; ai: boolean; note?: 
         )}
 
         <div className="flex flex-wrap items-center gap-2">
-          <button name="intent" value="save" disabled={pending || !changed} className={secondaryButtonClass}>
+          <SubmitButton name="intent" value="save" disabled={!changed} className={secondaryButtonClass}>
             Save text
-          </button>
-          <button
+          </SubmitButton>
+          <SubmitButton
             name="intent"
             value="redraft"
-            disabled={pending}
+            pendingLabel={ai ? "Writing…" : undefined}
             className={secondaryButtonClass}
             onClick={(e) => {
               if (changed && !window.confirm("This replaces the text you've edited. Carry on?")) e.preventDefault();
             }}
           >
             {ai ? "Rewrite with AI" : "Reset to standard text"}
-          </button>
-          {pending ? (
-            <span className="text-xs text-neutral-500">Working…</span>
-          ) : changed ? (
-            <span className="text-xs text-neutral-500">Unsaved changes</span>
-          ) : (
-            state.note && <span className="text-xs text-green-700">{state.note}</span>
-          )}
+          </SubmitButton>
+          {!pending && changed && <span className="text-xs text-neutral-500">Unsaved changes</span>}
         </div>
 
         <div className="space-y-2 border-t border-neutral-100 pt-4">
@@ -259,9 +258,9 @@ function DraftCard({ post, ai, note }: { post: KitPostView; ai: boolean; note?: 
               )}
             </label>
           )}
-          <button name="intent" value="posted" disabled={pending} className={buttonClass}>
+          <SubmitButton name="intent" value="posted" className={buttonClass}>
             I&apos;ve posted it
-          </button>
+          </SubmitButton>
         </div>
         {state.error && (
           <p role="alert" className="text-sm text-accent">
@@ -285,7 +284,7 @@ function nextLeft(posts: KitPostView[], id: string) {
  */
 export function KitPosts({ posts, ai, notes }: { posts: KitPostView[]; ai: boolean; notes: Partial<Record<PostPlatform, string>> }) {
   const first = posts.find((p) => !p.postedAt) ?? posts[0];
-  const [selection, setSelection] = useState({ id: first?.id, posted: Boolean(first?.postedAt), justPosted: "" });
+  const [selection, setSelection] = useState({ id: first?.id, posted: Boolean(first?.postedAt), justPosted: false });
   const panel = useRef<HTMLDivElement>(null);
   const current = posts.find((p) => p.id === selection.id) ?? first;
 
@@ -295,7 +294,7 @@ export function KitPosts({ posts, ai, notes }: { posts: KitPostView[]; ai: boole
     setSelection({
       id: (next ?? current).id,
       posted: next ? false : Boolean(current.postedAt),
-      justPosted: current.postedAt ? PLATFORMS[current.platform].label : "",
+      justPosted: Boolean(current.postedAt),
     });
   }
 
@@ -335,7 +334,7 @@ export function KitPosts({ posts, ai, notes }: { posts: KitPostView[]; ai: boole
                     aria-label={`${PLATFORMS[p.platform].label}, ${p.postedAt ? "posted" : "not posted"}`}
                     className={`${platformTileClass} ${p.id === current.id ? "border-red-600 bg-neutral-100" : "border-transparent"}`}
                     onClick={() => {
-                      setSelection({ id: p.id, posted: Boolean(p.postedAt), justPosted: "" });
+                      setSelection({ id: p.id, posted: Boolean(p.postedAt), justPosted: false });
                       // On a phone the panel is below the icons.
                       panel.current?.scrollIntoView({ block: "nearest" });
                     }}
@@ -356,9 +355,6 @@ export function KitPosts({ posts, ai, notes }: { posts: KitPostView[]; ai: boole
       </Card>
 
       <div ref={panel} className="scroll-mt-20 space-y-2">
-        <p role="status" className="text-sm text-green-700 empty:hidden">
-          {selection.justPosted && `${selection.justPosted} is marked as posted.`}
-        </p>
         {posts.map((p) => (
           <div key={p.id} hidden={p.id !== current.id}>
             {p.postedAt ? <PostedCard post={p} /> : <DraftCard post={p} ai={ai} note={notes[p.platform]} />}

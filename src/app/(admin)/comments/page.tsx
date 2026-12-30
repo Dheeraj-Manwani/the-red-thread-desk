@@ -6,6 +6,7 @@ import { help } from "@/content/help";
 import { channelLabel } from "@/lib/channels";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
+import { ActionForm, SubmitButton } from "@/components/pending";
 
 const statusTone = {
   LINK_SENT: "green",
@@ -13,11 +14,8 @@ const statusTone = {
   AWAITING_TAP: "grey",
 } as const;
 
-type SearchParams = Promise<{ retried?: string }>;
-
-async function CommentTable({ searchParams }: { searchParams: SearchParams }) {
+async function CommentTable() {
   await connection();
-  const { retried } = await searchParams;
   const [comments, failedEvents] = await Promise.all([
     db.comment.findMany({
       orderBy: { createdAt: "desc" },
@@ -29,15 +27,6 @@ async function CommentTable({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="space-y-6">
-      {retried && (
-        <p
-          className={`rounded-md border px-3 py-2 text-sm ${
-            retried === "ok" ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-accent-strong"
-          }`}
-        >
-          {retried === "ok" ? "Retried: it went through this time." : "Retried, and it failed again. The reason is below."}
-        </p>
-      )}
       {failedEvents.length > 0 && (
         <Card className="space-y-3 border-red-200">
           <div>
@@ -59,14 +48,14 @@ async function CommentTable({ searchParams }: { searchParams: SearchParams }) {
                 </p>
               </div>
               <div className="flex gap-2">
-                <form action={retryWebhookEvent}>
+                <ActionForm action={retryWebhookEvent}>
                   <input type="hidden" name="id" value={e.id} />
-                  <button className={secondaryButtonClass}>Retry</button>
-                </form>
-                <form action={dismissWebhookEvent}>
+                  <SubmitButton className={secondaryButtonClass}>Retry</SubmitButton>
+                </ActionForm>
+                <ActionForm action={dismissWebhookEvent}>
                   <input type="hidden" name="id" value={e.id} />
-                  <button className={secondaryButtonClass}>Dismiss</button>
-                </form>
+                  <SubmitButton className={secondaryButtonClass}>Dismiss</SubmitButton>
+                </ActionForm>
               </div>
             </div>
           ))}
@@ -121,12 +110,12 @@ async function CommentTable({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
-export default function CommentsPage({ searchParams }: { searchParams: SearchParams }) {
+export default function CommentsPage() {
   return (
     <>
       <PageTitle title="Comment log" help={help.comments} />
       <Suspense fallback={<Loading />}>
-        <CommentTable searchParams={searchParams} />
+        <CommentTable />
       </Suspense>
     </>
   );

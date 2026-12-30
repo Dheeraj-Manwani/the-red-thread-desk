@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import { LinkSpinner } from "@/components/pending";
 import { Badge, Card, Loading, PageTitle } from "@/components/ui";
 import { help } from "@/content/help";
 import type { Channel } from "@/generated/prisma/client";
@@ -146,11 +147,12 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
           <Link
             key={w}
             href={`/stats?days=${w}`}
-            className={`rounded-md border px-3 py-1.5 ${
+            className={`relative rounded-md border px-3 py-1.5 ${
               w === days ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
             }`}
           >
             {w} days
+            <LinkSpinner />
           </Link>
         ))}
       </nav>

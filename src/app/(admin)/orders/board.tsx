@@ -4,6 +4,8 @@ import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { moveOrderStage } from "@/app/actions";
+import { Spinner } from "@/components/pending";
+import { settle, toast } from "@/components/toast";
 
 export type BoardCard = {
   id: string;
@@ -33,7 +35,8 @@ const chip = {
 /** Kanban by stage. Drag a card to another column to move it. */
 export function Board({ cards, stages }: { cards: BoardCard[]; stages: { id: string; label: string }[] }) {
   const router = useRouter();
-  const [, startMove] = useTransition();
+  const [saving, startMove] = useTransition();
+  const [moved, setMoved] = useState("");
   const [over, setOver] = useState<string | null>(null);
   const [optimistic, move] = useOptimistic(cards, (state, { id, stage }: { id: string; stage: string }) =>
     state.map((c) => (c.id === id ? { ...c, stage } : c)),
@@ -43,9 +46,11 @@ export function Board({ cards, stages }: { cards: BoardCard[]; stages: { id: str
     setOver(null);
     const card = optimistic.find((c) => c.id === id);
     if (!card || card.stage === stage) return;
+    setMoved(id);
     startMove(async () => {
       move({ id, stage });
-      await moveOrderStage(id, stage);
+      const result = await settle(() => moveOrderStage(id, stage));
+      if (!("error" in result)) toast(`${card.label} moved to ${stages.find((s) => s.id === stage)?.label}.`);
       router.refresh();
     });
   }
@@ -110,7 +115,10 @@ export function Board({ cards, stages }: { cards: BoardCard[]; stages: { id: str
                     )}
                   </p>
                 )}
-                <p className="text-neutral-400">{c.label}</p>
+                <p className="flex items-center gap-1.5 text-neutral-400">
+                  {c.label}
+                  {saving && moved === c.id && <Spinner className="h-3 w-3" />}
+                </p>
               </Link>
             ))}
           </div>

@@ -17,6 +17,7 @@ import { formUrl, orderLabel, stageLabels, statusMessages } from "@/lib/orders";
 import { cashfreeConfigured } from "@/lib/cashfree";
 import { getSetting } from "@/lib/settings";
 import { storageMode } from "@/lib/storage";
+import { ActionForm, LinkSpinner, SubmitButton } from "@/components/pending";
 
 type SearchParams = Promise<Record<string, string | undefined>>;
 
@@ -33,25 +34,6 @@ const TABS = [
   ["delivery", "Delivery"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
-
-const flashes: Record<string, string> = {
-  saved: "Saved.",
-  sent: "Message sent.",
-  renewed: "New payment link created. Send it from the message box below.",
-  quoted: "Quote saved. Check it, then send the payment link.",
-  linkSent: "Payment link sent in the chat.",
-  paid: "Marked paid. The details form link is ready: send it below.",
-  formSent: "Form link sent.",
-  clock: "Details marked complete: the delivery clock has started.",
-};
-const proofFlash: Record<string, string> = {
-  sent: "New version added and the approval link sent.",
-  saved: "New version added. Copy its link to send it yourself.",
-};
-const errors: Record<string, string> = {
-  window: "Meta only allows messages within 24 hours of the customer's last message. Copy the link and send it from the app.",
-  nofile: "Upload a file or paste a link first.",
-};
 
 /** The tab that needs you now: quote until paid, then details, then proofs, then delivery. */
 function defaultTab(o: { paymentStatus: string; detailsAt: Date | null; stage: string; proofs: { status: string }[] }): Tab {
@@ -99,7 +81,6 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
       ? statusMessages[sp.preset].replace("{order}", orderLabel(order)).replace("{form}", formUrl(order) || "(the form link appears once the order is paid)")
       : "";
   const storage = storageMode();
-  const flash = Object.keys(flashes).find((k) => sp[k]);
   const latestProof = order.proofs[order.proofs.length - 1];
 
   return (
@@ -118,28 +99,20 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
           {track && track.key !== "delivered" && <Badge tone={track.tone}>{track.label}</Badge>}
           {rush && <Badge tone={rush.tooLate ? "red" : "amber"}>Rush</Badge>}
         </div>
-        {flash && <p className="text-sm text-green-700">{flashes[flash]}</p>}
-        {sp.proof && proofFlash[sp.proof] && <p className="text-sm text-green-700">{proofFlash[sp.proof]}</p>}
-        {sp.delivered && (
-          <p className="text-sm text-green-700">
-            {sp.delivered === "sent" ? "Final file sent and the order marked delivered." : "Marked delivered."}
-          </p>
-        )}
-        {sp.error && errors[sp.error] && <p className="text-sm text-accent">{errors[sp.error]}</p>}
-
         <nav className="flex gap-1 overflow-x-auto border-b border-neutral-200 text-sm" aria-label="Order sections">
           {TABS.map(([t, label]) => (
             <Link
               key={t}
               href={`/orders/${order.id}?tab=${t}`}
               aria-current={t === tab ? "page" : undefined}
-              className={`-mb-px border-b-2 px-3 py-2 whitespace-nowrap ${
+              className={`relative -mb-px border-b-2 px-3 py-2 whitespace-nowrap ${
                 t === tab ? "border-red-700 font-medium text-accent-strong" : "border-transparent text-neutral-600 hover:text-neutral-900"
               }`}
             >
               {label}
               {t === "proofs" && order.proofs.length > 0 && <span className="text-neutral-400"> {order.proofs.length}</span>}
               {t === "proofs" && latestProof?.status === "CHANGES" && <span className="text-accent"> •</span>}
+              <LinkSpinner />
             </Link>
           ))}
         </nav>
@@ -159,12 +132,13 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
             <>
               <div className="flex flex-wrap gap-2 text-xs">
                 {Object.keys(presetLabels).map((k) => (
-                  <Link key={k} href={`/orders/${order.id}?tab=${tab}&preset=${k}`} className={secondaryButtonClass}>
+                  <Link key={k} href={`/orders/${order.id}?tab=${tab}&preset=${k}`} className={`relative ${secondaryButtonClass}`}>
                     {presetLabels[k]}
+                    <LinkSpinner />
                   </Link>
                 ))}
               </div>
-              <form action={sendOrderMessage} className="space-y-2">
+              <ActionForm action={sendOrderMessage} className="space-y-2">
                 <input type="hidden" name="id" value={order.id} />
                 <textarea
                   key={sp.preset ?? "none"}
@@ -175,8 +149,8 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
                   defaultValue={sp.renewed ? `Here's a new payment link: ${order.paymentLinkUrl}` : preset}
                   className={inputClass}
                 />
-                <button className={buttonClass}>Send on {channelLabel[order.channel]}</button>
-              </form>
+                <SubmitButton className={buttonClass}>Send on {channelLabel[order.channel]}</SubmitButton>
+              </ActionForm>
             </>
           ) : (
             <p className="text-sm text-amber-800">

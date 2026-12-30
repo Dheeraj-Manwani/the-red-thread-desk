@@ -14,6 +14,7 @@ import { codeResults, commentKeyword, publicLink } from "@/lib/post-kit";
 import { PLATFORM_ORDER } from "@/lib/post-platforms";
 import { fileKind } from "@/lib/storage";
 import { KitPosts, OpenAll, type KitPostView } from "./kit-posts";
+import { ActionForm, SubmitButton } from "@/components/pending";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<{ ai?: string; new?: string }>;
@@ -117,10 +118,10 @@ async function Kit({ params, searchParams }: { params: Params; searchParams: Sea
 
       <KitPosts posts={posts} ai={aiConfigured()} notes={notes} />
 
-      <form action={deleteKitAction}>
+      <ActionForm action={deleteKitAction}>
         <input type="hidden" name="id" value={kit.id} />
-        <button className="text-sm text-accent hover:underline">Delete this kit (posts you&apos;ve published and their codes keep working)</button>
-      </form>
+        <SubmitButton className="text-sm text-accent hover:underline">Delete this kit (posts you&apos;ve published and their codes keep working)</SubmitButton>
+      </ActionForm>
     </div>
   );
 }

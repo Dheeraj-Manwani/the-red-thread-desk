@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { AutoRefresh } from "@/app/(admin)/inbox/auto-refresh";
 import { ChannelIcon } from "@/components/channel-icon";
+import { FilterForm, FormSpinner, LinkSpinner } from "@/components/pending";
 import { Badge, Card, inputClass, Loading, PageTitle } from "@/components/ui";
 import { help } from "@/content/help";
 import type { Prisma } from "@/generated/prisma/client";
@@ -54,17 +55,19 @@ async function Conversations({ searchParams }: { searchParams: SearchParams }) {
           <Link
             key={v}
             href={`/inbox?view=${v}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
-            className={`rounded-md border px-3 py-1.5 ${
+            className={`relative rounded-md border px-3 py-1.5 ${
               v === view ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
             }`}
           >
             {views[v]}
+            <LinkSpinner />
           </Link>
         ))}
-        <form className="ml-auto">
+        <FilterForm action="/inbox" className="ml-auto flex items-center gap-2">
+          <FormSpinner />
           <input type="hidden" name="view" value={view} />
           <input name="q" defaultValue={q} placeholder="Search name" className={`${inputClass} w-48`} />
-        </form>
+        </FilterForm>
       </div>
 
       <Card className="divide-y divide-neutral-100 p-0">

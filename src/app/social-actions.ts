@@ -2,14 +2,15 @@
 
 import { randomUUID } from "node:crypto";
 import { refresh } from "next/cache";
+import { guarded } from "@/lib/action";
 import { requireAdmin } from "@/lib/auth";
 import { withLock } from "@/lib/locks";
 import { getSetting, setSetting } from "@/lib/settings";
 import { MAX_SOCIALS, parseSocial, platforms, socialKey } from "@/lib/socials";
 
-export type SocialFormState = { error?: string; added?: string };
+export type SocialFormState = { error?: string; message?: string };
 
-export async function addSocial(_prev: SocialFormState, form: FormData): Promise<SocialFormState> {
+export const addSocial = guarded(async (_prev: SocialFormState, form: FormData): Promise<SocialFormState> => {
   await requireAdmin();
   const parsed = parseSocial(String(form.get("url") ?? ""));
   if (!parsed.ok) return { error: parsed.error };
@@ -25,10 +26,10 @@ export async function addSocial(_prev: SocialFormState, form: FormData): Promise
   if (error) return { error };
 
   refresh();
-  return { added: `${platforms[link.platform].label} added.` };
-}
+  return { message: `${platforms[link.platform].label} added.` };
+});
 
-export async function removeSocial(form: FormData) {
+export const removeSocial = guarded(async (form: FormData) => {
   await requireAdmin();
   const id = String(form.get("id") ?? "");
   await withLock("socials", async () => {
@@ -39,4 +40,5 @@ export async function removeSocial(form: FormData) {
     );
   });
   refresh();
-}
+  return { message: "Link removed." };
+});

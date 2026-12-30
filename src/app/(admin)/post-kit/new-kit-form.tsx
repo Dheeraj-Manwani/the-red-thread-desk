@@ -4,13 +4,15 @@ import { useActionState, useState } from "react";
 import { Check } from "lucide-react";
 import { createKitAction, type KitFormState } from "@/app/post-kit-actions";
 import { FileUpload } from "@/components/file-upload";
+import { SubmitButton } from "@/components/pending";
+import { settle } from "@/components/toast";
 import { PlatformIcon, platformGridClass, platformShortName, platformTileClass } from "@/components/platform-icon";
 import { buttonClass, Field, inputClass, secondaryButtonClass } from "@/components/ui";
 import { kitJsonPrompt } from "@/lib/kit-json";
 import { DEFAULT_PLATFORMS, PICKABLE_PLATFORMS, PLATFORM_GROUPS, PLATFORMS } from "@/lib/post-platforms";
 
 export function NewKitForm({ storage, aiCost, hasLink }: { storage: "blob" | "local" | null; aiCost: string | null; hasLink: boolean }) {
-  const [state, action, pending] = useActionState<KitFormState, FormData>(createKitAction, {});
+  const [state, action] = useActionState<KitFormState, FormData>((prev, form) => settle(() => createKitAction(prev, form)), {});
   // Kept here, not in the inputs, so nothing typed is lost if the form comes back with an error.
   const [name, setName] = useState("");
   const [about, setAbout] = useState("");
@@ -166,9 +168,9 @@ export function NewKitForm({ storage, aiCost, hasLink }: { storage: "blob" | "lo
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <button className={buttonClass} disabled={pending}>
-          {pending ? (pasting ? "Making the kit…" : "Writing the texts…") : "Make the Post Kit"}
-        </button>
+        <SubmitButton className={buttonClass} pendingLabel={pasting ? "Making the kit…" : "Writing the texts…"}>
+          Make the Post Kit
+        </SubmitButton>
         <span className="text-xs text-neutral-500">
           {pasting
             ? "Your text is used as it is. No AI charge in the app."

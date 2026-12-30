@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ChannelIcon } from "@/components/channel-icon";
+import { FilterForm, LinkSpinner, SubmitButton } from "@/components/pending";
 import { Badge, Card, inputClass, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
 import type { Prisma } from "@/generated/prisma/client";
@@ -47,7 +48,7 @@ async function ContactTable({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="space-y-4">
-      <form className="flex flex-wrap gap-2">
+      <FilterForm action="/contacts" className="flex flex-wrap gap-2">
         <input name="q" defaultValue={q} placeholder="Search name" className={`${inputClass} w-48`} />
         <select name="tag" defaultValue={tag} className={`${inputClass} w-40`}>
           <option value="">Any tag</option>
@@ -64,8 +65,8 @@ async function ContactTable({ searchParams }: { searchParams: SearchParams }) {
           <option value="WHATSAPP">WhatsApp</option>
           <option value="YOUTUBE">YouTube</option>
         </select>
-        <button className={secondaryButtonClass}>Filter</button>
-      </form>
+        <SubmitButton className={secondaryButtonClass}>Filter</SubmitButton>
+      </FilterForm>
 
       <Card className="overflow-x-auto p-0">
         <table className="w-full text-left text-sm">
@@ -114,11 +115,13 @@ async function ContactTable({ searchParams }: { searchParams: SearchParams }) {
         {page > 1 && (
           <Link href={qs(page - 1)} className="hover:underline">
             ← Previous
+            <LinkSpinner className="ml-1.5 h-3 w-3 align-[-0.1em]" />
           </Link>
         )}
         {page < pages && (
           <Link href={qs(page + 1)} className="hover:underline">
             Next →
+            <LinkSpinner className="ml-1.5 h-3 w-3 align-[-0.1em]" />
           </Link>
         )}
       </div>
