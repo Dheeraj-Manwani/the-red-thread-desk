@@ -2,7 +2,7 @@ import type { Contact, Trigger } from "@/generated/prisma/client";
 import type { ChannelClient } from "@/lib/channels";
 import { db } from "@/lib/db";
 import { advanceSession } from "@/lib/engine/session";
-import { chooseTrigger } from "@/lib/engine/triggers";
+import { chooseTrigger, isCatchAll } from "@/lib/engine/triggers";
 import { startFlow } from "@/lib/flows/engine";
 import { safely } from "@/lib/attribution";
 import { enroll } from "@/lib/followups";
@@ -42,9 +42,15 @@ async function startTrigger(client: ChannelClient, contact: Contact, senderId: s
     return startFlow({ flowId: trigger.flowId, client, contact, triggerId: trigger.id, storyId, senderId });
   }
 
-  const session = await db.linkSession.create({
-    data: { channel: client.channel, contactId: contact.id, triggerId: trigger.id, storyId },
-  });
+  const data = { channel: client.channel, contactId: contact.id, triggerId: trigger.id, storyId };
+  // A catch-all with no link only sends its message. The finished session stops it repeating.
+  if (!trigger.linkUrl) {
+    await client.sendMessage(senderId, trigger.dmText);
+    await db.linkSession.create({ data: { ...data, status: "LINK_SENT" } });
+    return "replied";
+  }
+
+  const session = await db.linkSession.create({ data });
   await safely("enroll interested", () => enroll(contact.id, "INTERESTED"));
   if (trigger.dmText.trim()) await client.sendMessage(senderId, trigger.dmText);
   return advanceSession(session.id, senderId, "TAP");
@@ -70,12 +76,17 @@ export async function handleStoryReply(
   return runTrigger(client, contact, senderId, trigger, storyId);
 }
 
-/**
- * A DM that matches a keyword automation. Keyword-less (catch-all) automations are skipped here:
- * they would answer everything, including replies meant for you.
- */
+/** A DM that matches a keyword automation. Catch-alls wait for handleDmCatchAll. */
 export async function handleDmKeyword(client: ChannelClient, contact: Contact, senderId: string, text: string) {
   const triggers = (await messageTriggers(client, "DM_KEYWORD")).filter((t) => t.keywords.length > 0);
+  const trigger = chooseTrigger(triggers, text);
+  if (!trigger) return "no_trigger";
+  return runTrigger(client, contact, senderId, trigger);
+}
+
+/** A DM nothing else answered: keywords, AI and open conversations all passed on it. */
+export async function handleDmCatchAll(client: ChannelClient, contact: Contact, senderId: string, text: string) {
+  const triggers = (await messageTriggers(client, "DM_KEYWORD")).filter(isCatchAll);
   const trigger = chooseTrigger(triggers, text);
   if (!trigger) return "no_trigger";
   return runTrigger(client, contact, senderId, trigger);

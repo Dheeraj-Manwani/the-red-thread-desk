@@ -2,7 +2,7 @@ import type { Trigger } from "@/generated/prisma/client";
 import { aiConfigured, classifyIntent } from "@/lib/ai";
 import { ensurePost, recordCommentTouch, safely } from "@/lib/attribution";
 import { db } from "@/lib/db";
-import { chooseTrigger } from "@/lib/engine/triggers";
+import { chooseTrigger, isCatchAll } from "@/lib/engine/triggers";
 import { withLock } from "@/lib/locks";
 import { getSetting, setSetting, type YouTubeRefresh } from "@/lib/settings";
 import {
@@ -143,12 +143,13 @@ async function processThreads(channelId: string, threads: YtThread[]) {
 
     const options = applicable(triggers, videoId);
     let trigger = chooseTrigger(options, text);
-    if (!trigger && useAi && aiCalls < AI_PER_REFRESH && options.some((t) => t.intents.length)) {
+    // An AI intent is more specific than a catch-all, so it gets a look first.
+    if ((!trigger || isCatchAll(trigger)) && useAi && aiCalls < AI_PER_REFRESH && options.some((t) => t.intents.length)) {
       aiCalls++;
       const ai = await safely("youtube intent", () => classifyIntent(text));
       if (ai)
         trigger =
-          options.filter((t) => t.intents.includes(ai.intent)).sort((a, b) => b.priority - a.priority)[0] ?? null;
+          options.filter((t) => t.intents.includes(ai.intent)).sort((a, b) => b.priority - a.priority)[0] ?? trigger;
     }
 
     const comment = await db.comment.create({

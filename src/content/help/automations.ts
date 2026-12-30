@@ -54,7 +54,7 @@ export const automationNew: ScreenHelp = {
   whatToDo: [
     "Pick the type at the top: Instagram comments, story replies, Facebook comments, YouTube comments, or DM keywords for Instagram, Messenger or WhatsApp.",
     "Step 1 (comments only): chosen posts, all posts, or “All the others” for posts with no automation of their own.",
-    "Words: type each one and press Enter. DM keywords and YouTube can also use AI, so it fires when someone asks in their own words (“kitne ka hai?”).",
+    "Words: type each one and press Enter. DM keywords and YouTube can also use AI, so it fires when someone asks in their own words (“kitne ka hai?”). Or turn on “Catch all” and skip the words.",
     "What they get back: a short public reply under the comment, then a private message and a link. Or pick a flow (a full conversation). On Instagram you can ask them to follow you first. “What they'll see” shows it as they would.",
     "YouTube is different: there are no private messages, so you only write the reply under the comment ({code} becomes the Short's code). Replies wait on the YouTube screen unless you let them post on Refresh.",
     "Name it (“Wedding reel – Nov”) and save. “More options” holds the things you rarely need.",
@@ -62,6 +62,11 @@ export const automationNew: ScreenHelp = {
   whenToCome: "Before or right after you post something that asks people to comment or message.",
   terms: [
     { term: "{username}", meaning: "Replaced with the person's Instagram handle or name." },
+    {
+      term: "Catch all",
+      meaning:
+        "Answers whatever no other automation took. A DM or story catch-all can send a message with no link, and you still get notified about the DM.",
+    },
     {
       term: "AI intent",
       meaning:
@@ -77,7 +82,7 @@ export const automationNew: ScreenHelp = {
   mistakes: [
     "Buttons longer than 20 characters get cut off.",
     "Writing one public reply. Use three or four, so replies don't look copied and spammy.",
-    "A story reply automation with no keywords answers every text reply to your stories, even “congrats!”. Emoji-only reactions are skipped.",
+    "Turning on “Catch all” without listing words to skip. It answers complaints and “congrats!” too.",
   ],
   related: [
     { href: "/triggers", label: "All automations" },

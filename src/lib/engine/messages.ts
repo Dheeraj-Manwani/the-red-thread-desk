@@ -8,7 +8,7 @@ import { safely } from "@/lib/attribution";
 import { linkByPhone } from "@/lib/people";
 import { payloads } from "@/lib/engine/payloads";
 import { advanceSession } from "@/lib/engine/session";
-import { handleDmKeyword, handleIntent, handleStoryReply } from "@/lib/engine/story";
+import { handleDmCatchAll, handleDmKeyword, handleIntent, handleStoryReply } from "@/lib/engine/story";
 import { classifyIntent } from "@/lib/ai";
 import { orderLabel, stageLabels } from "@/lib/orders";
 import { normalizePhone } from "@/lib/whatsapp";
@@ -220,7 +220,10 @@ export async function handleMessage(channel: Channel, event: MessagingEvent, acc
     }
   }
 
-  // Nothing automatic applies: this one needs you.
+  // A catch-all automation takes what's left, photos and voice notes included.
+  const caught = payload ? "no_trigger" : await handleDmCatchAll(client, contact, senderId, text);
+
+  // Nothing specific applied, so this one needs you, even if a catch-all answered it.
   await notifyAbout(contact, `New message from ${who}`, describe(event));
-  return "unhandled";
+  return caught === "no_trigger" ? "unhandled" : `catch_all:${caught}`;
 }

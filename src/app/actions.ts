@@ -87,7 +87,7 @@ function parseTrigger(form: FormData) {
     followPromptText: form.get("followPromptText") || "Follow us first, then tap the button below.",
     followButtonText: form.get("followButtonText") || "I've followed",
     linkUrl: String(form.get("linkUrl") ?? "").trim(),
-    linkMessage: form.get("linkMessage"),
+    linkMessage: form.get("linkMessage") || "Here's your link:",
     oncePerPerson: form.get("oncePerPerson") === "on",
     autoReply: form.get("autoReply") === "on",
     priority: form.get("priority") || 0,
@@ -95,21 +95,29 @@ function parseTrigger(form: FormData) {
   if (!parsed.success) throw new Error(parsed.error.issues.map((i) => i.message).join("; "));
   const data = parsed.data;
 
+  // Catch all is stored as "no words and no AI intents"; with it off, one of them is needed.
+  const catchAll = form.get("catchAll") === "on";
+  if (data.channel !== "YOUTUBE" && data.kind !== "DM_KEYWORD") data.intents = [];
+  if (catchAll) {
+    data.keywords = [];
+    data.intents = [];
+    data.priority = 0;
+  } else if (data.keywords.length === 0 && data.intents.length === 0) {
+    throw new Error("Add at least one word, or turn on Catch all.");
+  }
+
   // YouTube: public replies only (no DMs), keywords and optional AI intents.
   if (data.channel === "YOUTUBE") {
     if (data.kind !== "COMMENT") throw new Error("YouTube has comment automations only.");
     if (data.publicReplies.length === 0) throw new Error("Add at least one reply to post on YouTube.");
-    if (data.keywords.length === 0 && data.intents.length === 0 && data.scope !== "POSTS") {
-      throw new Error("Add a keyword or AI intent, or pick chosen videos, so it doesn't reply to every comment on the channel.");
-    }
     if (data.scope === "POSTS" && data.mediaIds.length === 0) throw new Error("Pick at least one video, or change the scope.");
     return { ...data, flowId: null, dmText: "", linkUrl: "", followGate: false };
   }
   data.autoReply = false;
-  // Without a flow, the fixed journey needs its DM and link.
+  // Without a flow, the fixed journey needs its DM and link. A catch-all reply to a DM or story may skip the link.
   if (!data.flowId) {
     if (!data.dmText) throw new Error("DM text is required (or pick a flow).");
-    if (!data.linkUrl) throw new Error("Link is required (or pick a flow).");
+    if (!data.linkUrl && !(catchAll && data.kind !== "COMMENT")) throw new Error("Link is required (or pick a flow).");
   }
   if (data.channel === "FACEBOOK") {
     if (data.kind === "STORY_REPLY") throw new Error("Story replies are Instagram only.");
@@ -119,14 +127,11 @@ function parseTrigger(form: FormData) {
     if (data.kind !== "DM_KEYWORD") throw new Error("WhatsApp has keyword automations only.");
     data.followGate = false;
   }
-  if (data.kind !== "DM_KEYWORD") data.intents = [];
-  if (data.kind === "DM_KEYWORD" && data.keywords.length === 0 && data.intents.length === 0) {
-    throw new Error("Add at least one keyword or AI intent, so it doesn't answer every message.");
-  }
   if (data.kind === "STORY_REPLY" || data.kind === "DM_KEYWORD") {
     if (data.scope === "POSTS") throw new Error("Pick every story / every DM, or default.");
     data.mediaIds = [];
     data.publicReplies = [];
+    if (catchAll) data.scope = "DEFAULT";
   }
   if (data.scope === "POSTS" && data.mediaIds.length === 0) {
     throw new Error("Pick at least one post, or change the scope to all posts.");

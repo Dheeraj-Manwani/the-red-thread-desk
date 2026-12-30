@@ -5,6 +5,7 @@ import { Check, X } from "lucide-react";
 import { saveTrigger } from "@/app/actions";
 import { buttonClass, Card, Field, inputClass } from "@/components/ui";
 import type { Channel, TriggerKind } from "@/generated/prisma/client";
+import { isCatchAll } from "@/lib/engine/triggers";
 import { lines, list } from "@/lib/matching";
 import type { MediaItem } from "@/lib/media";
 
@@ -124,6 +125,8 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
   const [scope, setScope] = useState(initial.scope);
   const [picked, setPicked] = useState(() => initial.mediaIds.filter((id) => knownIds.has(id)));
   const [extraIds, setExtraIds] = useState(() => initial.mediaIds.filter((id) => !knownIds.has(id)).join("\n"));
+  // A saved automation with no words and no intents is a catch-all. New ones start with it off.
+  const [catchAll, setCatchAll] = useState(() => Boolean(initial.id) && isCatchAll(initial));
   const [keywords, setKeywords] = useState(initial.keywords);
   const [word, setWord] = useState("");
   const [intents, setIntents] = useState(initial.intents);
@@ -141,6 +144,9 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
   const flow = flows.find((f) => f.id === flowId);
   // A word typed but not yet added still counts.
   const allKeywords = [...new Set([...keywords, ...list(word)])];
+  // A catch-all reply to a DM or story can be just a message.
+  const linkOptional = catchAll && !isComment;
+  const noLink = linkOptional && !linkUrl.trim();
 
   function addWord() {
     setKeywords(allKeywords);
@@ -157,11 +163,8 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
   function findProblem() {
     const chosen = picked.length + list(extraIds).length;
     if (isComment && scope === "POSTS" && chosen === 0) return `Step 1: pick at least one ${video}, or choose all ${video}s.`;
-    if (isDm && allKeywords.length === 0 && intents.length === 0) return "Add at least one word, so it doesn't answer every message.";
+    if (!catchAll && allKeywords.length === 0 && intents.length === 0) return `Step ${wordsStep}: add at least one word, or turn on Catch all.`;
     if (isYouTube && lines(publicReplies).length === 0) return "Write at least one reply to post on YouTube.";
-    if (isYouTube && allKeywords.length === 0 && intents.length === 0 && scope !== "POSTS") {
-      return "Add a word, or pick chosen videos, so it doesn't reply to every comment on the channel.";
-    }
     return "";
   }
   function onSubmit(event: FormEvent) {
@@ -172,7 +175,8 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
   }
 
   // What the preview shows.
-  const sample = allKeywords.find((k) => !k.includes("*")) ?? allKeywords[0]?.replaceAll("*", "") ?? "price";
+  const keyword = allKeywords.find((k) => !k.includes("*")) ?? allKeywords[0]?.replaceAll("*", "") ?? "price";
+  const sample = catchAll ? "Lovely work!" : `${keyword}?`;
   const name = isInstagram ? "@priya" : "Priya";
   const reply = (lines(publicReplies)[0] ?? "").replaceAll("{username}", name).replaceAll("{code}", "YT7");
   const askToFollow = isInstagram && followGate;
@@ -186,7 +190,7 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
       <input type="hidden" name="channel" value={channel} />
       <input type="hidden" name="kind" value={kind} />
-      <input type="hidden" name="keywords" value={allKeywords.join("\n")} />
+      <input type="hidden" name="keywords" value={catchAll ? "" : allKeywords.join("\n")} />
 
       <div className="min-w-0 space-y-4">
         {isComment && (
@@ -248,67 +252,110 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
           </Step>
         )}
 
-        <Step number={wordsStep} title={isDm ? "What words should it answer?" : isStory ? "What words in a story reply?" : "What words do people comment?"}>
-          <div className="space-y-2">
-            {keywords.length > 0 && (
-              <ul className="flex flex-wrap gap-2">
-                {keywords.map((k) => (
-                  <li key={k}>
-                    <button
-                      type="button"
-                      onClick={() => setKeywords((now) => now.filter((x) => x !== k))}
-                      aria-label={`Remove ${k}`}
-                      className="flex items-center gap-1 rounded-full border border-neutral-300 bg-neutral-100 py-1 pr-2 pl-3 text-sm hover:border-red-500"
-                    >
-                      {k} <X className="h-3.5 w-3.5 text-neutral-500" aria-hidden />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="flex gap-2">
-              <input
-                value={word}
-                onChange={(e) => setWord(e.target.value)}
-                onKeyDown={onWordKey}
-                onBlur={addWord}
-                aria-label="Add a word"
-                aria-describedby="words-hint"
-                placeholder="Type a word and press Enter"
-                className={inputClass}
-              />
-            </div>
-            <p id="words-hint" className="text-xs text-neutral-500">
-              English, Hindi or Hinglish. kitn* also catches kitna, kitne and kitni.
-              {allKeywords.length === 0 && !isDm && ` With no words, it answers every ${thing}.`}
-            </p>
-            {isStory && allKeywords.length === 0 && (
+        <Step
+          number={wordsStep}
+          title={
+            catchAll
+              ? `Which ${isStory ? "story replies" : `${thing}s`}?`
+              : isDm
+                ? "What words should it answer?"
+                : isStory
+                  ? "What words in a story reply?"
+                  : "What words do people comment?"
+          }
+        >
+          <label className="flex cursor-pointer items-start justify-between gap-3">
+            <span>
+              <span className="block text-sm font-medium">Catch all</span>
+              <span id="catch-all-hint" className="block text-xs text-neutral-500">
+                {isDm
+                  ? "Answer any message that no other automation, AI intent or ongoing conversation took."
+                  : isStory
+                    ? "Answer every text reply that no other story automation took. Emoji-only reactions are skipped."
+                    : `Answer every ${thing} that no keyword automation took.`}
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              name="catchAll"
+              checked={catchAll}
+              onChange={(e) => setCatchAll(e.target.checked)}
+              aria-label="Catch all"
+              aria-describedby="catch-all-hint"
+              className="peer sr-only"
+            />
+            <span
+              aria-hidden
+              className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-neutral-300 transition-colors peer-checked:bg-red-700 peer-focus-visible:ring-3 peer-focus-visible:ring-red-500/40 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5"
+            />
+          </label>
+          {catchAll ? (
+            (isDm || isStory || isYouTube) && (
               <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                Without words this answers every text reply to your stories, including ones meant for you (“congrats!”).
+                {isYouTube
+                  ? "Every new comment gets a reply, complaints included. Keep your review on, and list words to skip under More options."
+                  : "This also answers messages meant for you, like complaints or “congrats!”. List words to skip under More options."}
               </p>
-            )}
-          </div>
-          {(isDm || isYouTube) && (
-            <fieldset className="space-y-1 text-sm">
-              <legend className="font-medium">Also answer when the AI reads it as</legend>
-              <div className="flex flex-wrap gap-3">
-                {intentOptions.map((i) => (
-                  <label key={i.value} className="flex items-center gap-1">
-                    <input
-                      type="checkbox"
-                      name="intents"
-                      value={i.value}
-                      checked={intents.includes(i.value)}
-                      onChange={(e) => setIntents((now) => (e.target.checked ? [...now, i.value] : now.filter((x) => x !== i.value)))}
-                    />
-                    {i.label}
-                  </label>
-                ))}
+            )
+          ) : (
+            <>
+            <div className="space-y-2">
+              {keywords.length > 0 && (
+                <ul className="flex flex-wrap gap-2">
+                  {keywords.map((k) => (
+                    <li key={k}>
+                      <button
+                        type="button"
+                        onClick={() => setKeywords((now) => now.filter((x) => x !== k))}
+                        aria-label={`Remove ${k}`}
+                        className="flex items-center gap-1 rounded-full border border-neutral-300 bg-neutral-100 py-1 pr-2 pl-3 text-sm hover:border-red-500"
+                      >
+                        {k} <X className="h-3.5 w-3.5 text-neutral-500" aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex gap-2">
+                <input
+                  value={word}
+                  onChange={(e) => setWord(e.target.value)}
+                  onKeyDown={onWordKey}
+                  onBlur={addWord}
+                  aria-label="Add a word"
+                  aria-describedby="words-hint"
+                  placeholder="Type a word and press Enter"
+                  className={inputClass}
+                />
               </div>
-              <p className="text-xs text-neutral-500">
-                {ai ? "Used only when no word matched. Each check costs a little AI money." : "AI is off: set ANTHROPIC_API_KEY to use this."}
+              <p id="words-hint" className="text-xs text-neutral-500">
+                English, Hindi or Hinglish. kitn* also catches kitna, kitne and kitni.
               </p>
-            </fieldset>
+            </div>
+            {(isDm || isYouTube) && (
+              <fieldset className="space-y-1 text-sm">
+                <legend className="font-medium">Also answer when the AI reads it as</legend>
+                <div className="flex flex-wrap gap-3">
+                  {intentOptions.map((i) => (
+                    <label key={i.value} className="flex items-center gap-1">
+                      <input
+                        type="checkbox"
+                        name="intents"
+                        value={i.value}
+                        checked={intents.includes(i.value)}
+                        onChange={(e) => setIntents((now) => (e.target.checked ? [...now, i.value] : now.filter((x) => x !== i.value)))}
+                      />
+                      {i.label}
+                    </label>
+                  ))}
+                </div>
+                <p className="text-xs text-neutral-500">
+                  {ai ? "Used only when no word matched. Each check costs a little AI money." : "AI is off: set ANTHROPIC_API_KEY to use this."}
+                </p>
+              </fieldset>
+            )}
+            </>
           )}
         </Step>
 
@@ -363,13 +410,19 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
                     <input name="dmButtonText" maxLength={20} required={!flow} value={dmButtonText} onChange={(e) => setDmButtonText(e.target.value)} className={inputClass} />
                   </Field>
                 )}
-                <Field label="Link to send" hint="Sent as a short tracked link, so you can see who tapped it.">
-                  <input name="linkUrl" type="url" required={!flow} value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://…" className={inputClass} />
+                <Field
+                  label={linkOptional ? "Link to send (optional)" : "Link to send"}
+                  hint={linkOptional ? "Leave empty to send only the message." : "Sent as a short tracked link, so you can see who tapped it."}
+                >
+                  <input name="linkUrl" type="url" required={!flow && !linkOptional} value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://…" className={inputClass} />
                 </Field>
-                <Field label="Words before the link">
-                  <textarea name="linkMessage" rows={2} required={!flow} maxLength={900} value={linkMessage} onChange={(e) => setLinkMessage(e.target.value)} className={inputClass} />
-                </Field>
-                {isInstagram ? (
+                {/* Hidden, not removed: the words are kept if you add a link. */}
+                <div hidden={noLink}>
+                  <Field label="Words before the link">
+                    <textarea name="linkMessage" rows={2} required={!flow && !noLink} maxLength={900} value={linkMessage} onChange={(e) => setLinkMessage(e.target.value)} className={inputClass} />
+                  </Field>
+                </div>
+                {noLink ? null : isInstagram ? (
                   <div className="space-y-3 rounded-lg border border-neutral-200 p-3">
                     <label className="flex items-center gap-2 text-sm font-medium">
                       <input type="checkbox" name="followGate" checked={followGate} onChange={(e) => setFollowGate(e.target.checked)} />
@@ -395,7 +448,8 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
         <details open={advancedOpen} className="rounded-xl border border-neutral-200 bg-surface p-4 sm:p-5">
           <summary className="cursor-pointer text-sm font-medium">More options</summary>
           <div className="mt-4 space-y-4">
-            {!isComment && (
+            {!isComment && catchAll && <input type="hidden" name="scope" value="DEFAULT" />}
+            {!isComment && !catchAll && (
               <Field label="When to use this one">
                 <select name="scope" value={scope} onChange={(e) => setScope(e.target.value)} className={inputClass}>
                   <option value="ALL_POSTS">{isDm ? "Every message that matches" : "Every story that matches"}</option>
@@ -418,9 +472,11 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
             <Field label={`Ignore ${thing === "story reply" ? "story replies" : `${thing}s`} containing`} hint="Words, one per line.">
               <textarea name="excludeWords" rows={2} defaultValue={initial.excludeWords.join("\n")} className={inputClass} />
             </Field>
-            <Field label="Priority" hint="Only matters when two automations match the same thing: the higher number wins.">
-              <input name="priority" type="number" min={-100} max={100} defaultValue={initial.priority} className={`${inputClass} w-28`} />
-            </Field>
+            {!catchAll && (
+              <Field label="Priority" hint="Only matters when two automations match the same thing: the higher number wins.">
+                <input name="priority" type="number" min={-100} max={100} defaultValue={initial.priority} className={`${inputClass} w-28`} />
+              </Field>
+            )}
           </div>
         </details>
       </div>
@@ -431,13 +487,13 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
           {isComment ? (
             <>
               <Caption>Comment on your {video}</Caption>
-              <Bubble>priya: {sample}?</Bubble>
+              <Bubble>priya: {sample}</Bubble>
               {reply && <Bubble mine>{reply}</Bubble>}
             </>
           ) : (
             <>
               <Caption>{isStory ? "Reply to your story" : "Message to you"}</Caption>
-              <Bubble>{sample}?</Bubble>
+              <Bubble>{sample}</Bubble>
             </>
           )}
           {!isYouTube && (
@@ -454,7 +510,7 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
                       <Caption>They tap the button</Caption>
                     </>
                   )}
-                  {askToFollow && (
+                  {askToFollow && !noLink && (
                     <>
                       <Caption>Only if they don&apos;t follow you</Caption>
                       <Bubble mine>{followPromptText}</Bubble>
@@ -462,11 +518,13 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
                       <Caption>Once they follow</Caption>
                     </>
                   )}
-                  <Bubble mine>
-                    {linkMessage}
-                    {"\n\n"}
-                    <span className="underline">{linkUrl ? "(your link, shortened)" : "(add a link)"}</span>
-                  </Bubble>
+                  {!noLink && (
+                    <Bubble mine>
+                      {linkMessage}
+                      {"\n\n"}
+                      <span className="underline">{linkUrl ? "(your link, shortened)" : "(add a link)"}</span>
+                    </Bubble>
+                  )}
                 </>
               )}
             </>
