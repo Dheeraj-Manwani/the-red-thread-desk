@@ -4,14 +4,14 @@ import { connection } from "next/server";
 import { SocialForm } from "@/app/(admin)/social-form";
 import { removeSocial } from "@/app/social-actions";
 import { SocialIcon } from "@/components/social-icon";
-import { Badge, Card, secondaryButtonClass } from "@/components/ui";
+import { Badge, secondaryButtonClass, SectionTitle } from "@/components/ui";
 import type { Channel } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { getSetting } from "@/lib/settings";
 import { platforms, type Shortcut, type SocialLink } from "@/lib/socials";
 import { ActionForm, SubmitButton } from "@/components/pending";
 
-const chip = `${secondaryButtonClass} gap-1 px-2.5 py-1 text-xs`;
+const chip = `${secondaryButtonClass} gap-1.5`;
 
 function SocialCard({ link, accounts }: { link: SocialLink; accounts: Map<Channel, string | null> }) {
   const p = platforms[link.platform];
@@ -26,7 +26,7 @@ function SocialCard({ link, accounts }: { link: SocialLink; accounts: Map<Channe
   const external: readonly Shortcut[] = p.external;
 
   return (
-    <li className="rounded-lg border border-neutral-200 p-3">
+    <li className="rounded-xl border border-neutral-200 bg-surface p-3">
       <a
         href={link.url}
         target="_blank"
@@ -34,18 +34,18 @@ function SocialCard({ link, accounts }: { link: SocialLink; accounts: Map<Channe
         aria-label={`Open ${p.label} ${link.handle} in a new tab`}
         className="group flex items-center gap-3"
       >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-700">
           <SocialIcon platform={link.platform} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium group-hover:underline">{p.label}</span>
+          <span className="block text-sm font-semibold group-hover:underline">{p.label}</span>
           <span className="block truncate text-xs text-neutral-500">{link.handle}</span>
         </span>
         {channel && <Badge tone={isConnected ? "green" : "grey"}>{isConnected ? "Connected" : "Link only"}</Badge>}
         <ExternalLink className="h-4 w-4 shrink-0 text-neutral-400 group-hover:text-neutral-700" aria-hidden />
       </a>
 
-      <details className="mt-2 text-xs">
+      <details className="mt-2 text-sm">
         <summary className="cursor-pointer text-neutral-500 hover:text-neutral-900">
           {tools.length > 0 ? "What you can do" : "More"}
         </summary>
@@ -109,15 +109,11 @@ export async function Socials() {
   const accounts = new Map(rows.map((a) => [a.channel, a.username]));
 
   return (
-    <Card className="mt-6 space-y-3">
-      <div>
-        <h2 className="font-medium">Your socials</h2>
-        {links.length === 0 && (
-          <p className="text-xs text-neutral-500">
-            Add a link to each profile you have. The app works out which platform it is, so you can open them all from here.
-          </p>
-        )}
-      </div>
+    <section className="mt-10 space-y-3">
+      <SectionTitle
+        title="Your socials"
+        note={links.length === 0 ? "Add a link to each profile you have. The app works out which platform it is, so you can open them all from here." : undefined}
+      />
       {links.length > 0 && (
         <ul className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {links.map((l) => (
@@ -125,7 +121,9 @@ export async function Socials() {
           ))}
         </ul>
       )}
-      <SocialForm />
-    </Card>
+      <div className="max-w-xl">
+        <SocialForm />
+      </div>
+    </section>
   );
 }

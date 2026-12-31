@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { connection } from "next/server";
 import { LinkSpinner } from "@/components/pending";
-import { Card, Loading, PageTitle } from "@/components/ui";
+import { Card, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
 import { db } from "@/lib/db";
 import { monthLabel, nextMonths } from "@/lib/format";
@@ -101,40 +102,44 @@ async function Calendar({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Link href={`/calendar?m=${shiftMonth(month, -1)}`} className="rounded-md border border-neutral-300 bg-surface px-3 py-1.5 text-sm hover:bg-neutral-100">
-          <LinkSpinner>←</LinkSpinner>
+        <Link href={`/calendar?m=${shiftMonth(month, -1)}`} aria-label="Previous month" title="Previous month" className={`${secondaryButtonClass} w-10 px-0`}>
+          <LinkSpinner>
+            <ChevronLeft className="h-4 w-4" aria-hidden />
+          </LinkSpinner>
         </Link>
-        <h2 className="min-w-40 text-center font-medium">{monthLabel(month)}</h2>
-        <Link href={`/calendar?m=${shiftMonth(month, 1)}`} className="rounded-md border border-neutral-300 bg-surface px-3 py-1.5 text-sm hover:bg-neutral-100">
-          <LinkSpinner>→</LinkSpinner>
+        <h2 className="min-w-44 text-center text-lg font-semibold">{monthLabel(month)}</h2>
+        <Link href={`/calendar?m=${shiftMonth(month, 1)}`} aria-label="Next month" title="Next month" className={`${secondaryButtonClass} w-10 px-0`}>
+          <LinkSpinner>
+            <ChevronRight className="h-4 w-4" aria-hidden />
+          </LinkSpinner>
         </Link>
         {month !== thisMonth && (
-          <Link href="/calendar" className="text-sm text-accent-strong hover:underline">
-            This month
-            <LinkSpinner className="ml-1.5 h-3 w-3 align-[-0.1em]" />
+          <Link href="/calendar" className={`relative ${secondaryButtonClass}`}>
+            Back to this month
+            <LinkSpinner />
           </Link>
         )}
-        <p className="ml-auto flex flex-wrap gap-3 text-xs text-neutral-600">
-          <span>🎉 event</span>
-          <span>📦 delivery due</span>
-          <span className="text-neutral-500">+n: leads with their event that day, not ordered yet</span>
+        <p className="ml-auto flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-600">
+          <span>🎉 The event</span>
+          <span>📦 Invite due</span>
+          <span>+2 leads: 2 people with an event that day who haven&apos;t ordered</span>
         </p>
       </div>
 
       {/* Phones: a list of the days that have something. */}
-      <Card className="space-y-3 p-4 md:hidden">
+      <Card className="space-y-4 md:hidden">
         {inMonth.filter((d) => byDay.has(key(d)) || leadsBy.has(key(d))).length === 0 && (
-          <p className="text-sm text-neutral-600">Nothing this month.</p>
+          <p className="text-sm text-neutral-600">No events or deliveries this month.</p>
         )}
         {inMonth
           .filter((d) => byDay.has(key(d)) || leadsBy.has(key(d)))
           .map((d) => (
             <div key={key(d)} className="space-y-1">
-              <p className={`text-xs font-medium ${key(d) === key(today) ? "text-accent" : "text-neutral-500"}`}>
+              <p className={`text-sm font-semibold ${key(d) === key(today) ? "text-accent" : "text-neutral-500"}`}>
                 {WEEKDAYS[(d.getUTCDay() + 6) % 7]} {d.getUTCDate()}
               </p>
               {(byDay.get(key(d)) ?? []).map((e) => (
-                <Link key={e.href + e.kind} href={e.href} className={`block rounded border px-2 py-1 text-sm ${e.tone}`}>
+                <Link key={e.href + e.kind} href={e.href} className={`block rounded-lg border px-3 py-2 text-sm ${e.tone}`}>
                   {e.text}
                 </Link>
               ))}
@@ -144,7 +149,7 @@ async function Calendar({ searchParams }: { searchParams: SearchParams }) {
       </Card>
 
       {/* Wider screens: the month grid, with the deliveries due each week on the right. */}
-      <div className="hidden overflow-hidden rounded-lg border border-neutral-200 bg-surface md:block">
+      <div className="hidden overflow-hidden rounded-xl border border-neutral-200 bg-surface md:block">
         <div className="grid grid-cols-[repeat(7,minmax(0,1fr))_4.5rem] border-b border-neutral-200 bg-neutral-50 text-xs text-neutral-500">
           {WEEKDAYS.map((w) => (
             <div key={w} className={`px-2 py-1.5 ${w === "Sun" ? "text-neutral-400" : ""}`}>
@@ -165,14 +170,14 @@ async function Calendar({ searchParams }: { searchParams: SearchParams }) {
                 return (
                   <div
                     key={key(d)}
-                    className={`min-h-24 space-y-1 border-r border-neutral-100 p-1.5 ${outside ? "bg-neutral-50/70" : ""} ${
+                    className={`min-h-26 space-y-1 border-r border-neutral-100 p-1.5 ${outside ? "bg-neutral-50/70" : ""} ${
                       d.getUTCDay() === 0 ? "bg-neutral-50" : ""
                     }`}
                   >
                     <p
                       className={`text-xs ${
                         isToday
-                          ? "inline-flex h-5 w-5 items-center justify-center rounded-full bg-red-700 font-medium text-white"
+                          ? "inline-flex h-6 w-6 items-center justify-center rounded-full bg-red-700 font-semibold text-white"
                           : outside
                             ? "text-neutral-300"
                             : "text-neutral-500"
@@ -185,12 +190,12 @@ async function Calendar({ searchParams }: { searchParams: SearchParams }) {
                         key={e.href + e.kind}
                         href={e.href}
                         title={e.text}
-                        className={`block truncate rounded border px-1 text-[11px] leading-5 ${e.tone}`}
+                        className={`block truncate rounded-md border px-1.5 text-xs leading-6 ${e.tone}`}
                       >
                         {e.text}
                       </Link>
                     ))}
-                    {lead && <p className="text-[11px] text-neutral-500">+{lead} lead{lead === 1 ? "" : "s"}</p>}
+                    {lead && <p className="text-xs text-neutral-500">+{lead} lead{lead === 1 ? "" : "s"}</p>}
                   </div>
                 );
               })}
@@ -209,7 +214,7 @@ export default function CalendarPage({ searchParams }: { searchParams: SearchPar
   return (
     <div className="w-full">
       <PageTitle title="Calendar" help={help.calendar} />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading shape="calendar" />}>
         <Calendar searchParams={searchParams} />
       </Suspense>
     </div>

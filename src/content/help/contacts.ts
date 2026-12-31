@@ -3,6 +3,7 @@ import type { ScreenHelp } from "./types";
 export const contacts: ScreenHelp = {
   id: "contacts",
   title: "Contacts",
+  intro: "Everyone who has commented, messaged or tapped a button.",
   whatThisIs:
     "Everyone who has ever commented, messaged or tapped a button, on any channel, with their tags, whether they follow you on Instagram, how many times they commented, and when they last messaged.",
   whyItMatters:

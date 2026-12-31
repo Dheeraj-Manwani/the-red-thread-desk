@@ -8,8 +8,9 @@ import { db } from "@/lib/db";
 import { LANGUAGES } from "@/lib/fulfilment";
 import { orderLabel } from "@/lib/orders";
 import { storageMode } from "@/lib/storage";
+import { ThreadLoader } from "@/components/loading";
 
-export const metadata: Metadata = { title: "Invite details · Red Thread", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Invite details, Red Thread", robots: { index: false, follow: false } };
 
 type Params = Promise<{ token: string }>;
 
@@ -27,8 +28,8 @@ async function Form({ params }: { params: Params }) {
 
   if (order.stage === "DELIVERED") {
     return (
-      <p className="rounded-2xl border border-red-100 bg-surface p-5 text-center text-sm text-neutral-700 shadow-sm">
-        Your invite for order {orderLabel(order)} has been delivered. For any change, message us in the chat. 💌
+      <p className="rounded-xl border border-neutral-200 bg-surface p-5 text-base">
+        Your invite for order {orderLabel(order)} has been delivered. For any change, message us in the chat.
       </p>
     );
   }
@@ -60,7 +61,7 @@ async function Form({ params }: { params: Params }) {
 export default function DetailsPage({ params }: { params: Params }) {
   return (
     <PublicShell title="Your invite details" subtitle="A few details so we can design your invite. About 5 minutes.">
-      <Suspense fallback={<div className="h-64" />}>
+      <Suspense fallback={<ThreadLoader label="Opening your form" />}>
         <Form params={params} />
       </Suspense>
     </PublicShell>

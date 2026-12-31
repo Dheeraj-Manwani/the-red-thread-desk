@@ -34,7 +34,7 @@ const daily = [
 ];
 
 const weekly = [
-  { what: "Content: which videos brought paid orders? Group new posts into creatives, then plan next week's videos around the winners.", href: "/content" },
+  { what: "Content: which videos brought paid orders? Sort new posts into videos, then plan next week's videos around the winners.", href: "/content" },
   { what: "Comment log: find words people use that your keywords miss.", href: "/comments" },
   { what: "Catalogue and packages: anything new to show, anything to hide?", href: "/catalogue" },
   ...(comingLater.broadcasts
@@ -44,10 +44,10 @@ const weekly = [
 ];
 
 const setup = [
-  { what: "Connect Instagram, Facebook and WhatsApp, and subscribe to webhooks.", href: "/settings" },
+  { what: "Connect Instagram, Facebook and WhatsApp, and turn on their messages (webhooks).", href: "/settings" },
   { what: "Add your packages with prices.", href: "/packages" },
   { what: "Sync designs from the Red Thread site.", href: "/catalogue" },
-  { what: "Build a first flow: greet → designs or packages → event date → payment link.", href: "/flows" },
+  { what: "Build a first flow: greet them, show designs or packages, ask the event date, send the payment link.", href: "/flows" },
   { what: "Create a Default comment automation per channel, then one for each reel with a call to action.", href: "/triggers" },
   { what: "Add ice breakers for new chats.", href: "/ice-breakers" },
   { what: "Put your link-in-bio page in your Instagram bio and YouTube channel, and pick a default flow for codes.", href: "/content/codes" },
@@ -58,7 +58,7 @@ const setup = [
 
 function Steps({ items }: { items: { what: string; href: string }[] }) {
   return (
-    <ol className="list-decimal space-y-1.5 pl-5 text-sm">
+    <ol className="list-decimal space-y-2.5 pl-5 text-sm marker:font-semibold marker:text-neutral-500">
       {items.map((i) => (
         <li key={i.what}>
           <Link href={i.href} className="hover:text-accent hover:underline">
@@ -76,7 +76,7 @@ export default function StartPage() {
     <>
       <PageTitle title="Start here" help={help.start} />
       <div className="space-y-6">
-        <Card className="space-y-2 text-sm leading-relaxed">
+        <Card className="max-w-3xl space-y-2">
           <p>
             Red Thread finds customers through short videos on Instagram, Facebook and YouTube. People comment
             or message, the bot answers instantly and guides them to designs and a payment link, and you step in for
@@ -84,34 +84,33 @@ export default function StartPage() {
             the Content screen shows which videos they came from.
           </p>
           <p>
-            Every screen has an <span className="font-serif font-semibold italic">i</span> next to its title. Press it
-            for what the screen is for and what to do there.
+            Every screen has a question mark next to its title. Press it for what the screen is for and what to do there.
           </p>
         </Card>
 
         <div className="grid gap-4 md:grid-cols-2">
           <Card className="space-y-3">
-            <h2 className="font-semibold">Every day</h2>
+            <h2 className="text-lg leading-snug font-semibold">Every day</h2>
             <Steps items={daily} />
           </Card>
           <Card className="space-y-3">
-            <h2 className="font-semibold">Every week</h2>
+            <h2 className="text-lg leading-snug font-semibold">Every week</h2>
             <Steps items={weekly} />
           </Card>
         </div>
 
         <Card className="space-y-3">
-          <h2 className="font-semibold">Setting up, in this order</h2>
+          <h2 className="text-lg leading-snug font-semibold">Setting up, in this order</h2>
           <Steps items={setup} />
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="font-semibold">The screens</h2>
+          <h2 className="text-lg leading-snug font-semibold">The screens</h2>
           <dl className="divide-y divide-neutral-100 text-sm">
             {screens.map((s) => (
               <div key={s.href} className="grid gap-1 py-2.5 sm:grid-cols-[10rem_1fr] sm:gap-4">
                 <dt>
-                  <Link href={s.href} className="font-medium text-accent hover:underline">
+                  <Link href={s.href} className="font-medium text-accent-strong hover:underline">
                     {s.help.title}
                   </Link>
                 </dt>
@@ -125,12 +124,12 @@ export default function StartPage() {
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="font-semibold">Glossary</h2>
-          <dl className="space-y-2.5 text-sm">
+          <h2 className="text-lg leading-snug font-semibold">Glossary</h2>
+          <dl className="grid gap-x-8 gap-y-4 text-sm md:grid-cols-2">
             {terms.map((t) => (
               <div key={t.term}>
                 <dt className="font-medium">
-                  {t.term} <span className="text-xs font-normal text-neutral-500">· {t.screen}</span>
+                  {t.term} <span className="text-xs font-normal text-neutral-500">({t.screen})</span>
                 </dt>
                 <dd className="text-neutral-700">{t.meaning}</dd>
               </div>

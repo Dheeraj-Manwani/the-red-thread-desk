@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { deleteIceBreaker, republishIceBreakers, saveIceBreaker } from "@/app/actions";
-import { buttonClass, Card, Field, inputClass, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
+import { buttonClass, Card, dangerButtonClass, Field, inputClass, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
 import type { Channel, IceBreaker } from "@/generated/prisma/client";
 import { channelLabel } from "@/lib/channels";
@@ -16,7 +16,7 @@ function IceBreakerFields({ channel, item, flows }: { channel: Channel; item?: I
     <>
       {item && <input type="hidden" name="id" value={item.id} />}
       <input type="hidden" name="channel" value={channel} />
-      <div className="grid gap-3 sm:grid-cols-[1fr_5rem]">
+      <div className="grid gap-3 sm:grid-cols-[1fr_6rem]">
         <Field label="Question" hint="80 characters max. Shown as a button on a new chat.">
           <input
             name="question"
@@ -27,11 +27,11 @@ function IceBreakerFields({ channel, item, flows }: { channel: Channel; item?: I
             placeholder="What packages do you have?"
           />
         </Field>
-        <Field label="Order">
+        <Field label="Position">
           <input name="position" type="number" min={0} defaultValue={item?.position ?? 0} className={inputClass} />
         </Field>
       </div>
-      <Field label="Flow" hint="Run a flow when tapped, instead of the reply and link below.">
+      <Field label="Start a flow" hint="Runs instead of the reply and link below.">
         <select name="flowId" defaultValue={item?.flowId ?? ""} className={inputClass}>
           <option value="">None: send the reply</option>
           {flows.map((f) => (
@@ -56,29 +56,34 @@ async function ChannelSection({ channel, flows }: { channel: Channel; flows: Flo
   return (
     <Card className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-medium">{channelLabel[channel]}</h2>
+        <h2 className="text-lg leading-snug font-semibold">{channelLabel[channel]}</h2>
         <ActionForm action={republishIceBreakers}>
           <input type="hidden" name="channel" value={channel} />
           <SubmitButton className={secondaryButtonClass}>Publish again</SubmitButton>
         </ActionForm>
       </div>
-      {items.length === 0 && <p className="text-sm text-neutral-500">None yet.</p>}
+      {items.length === 0 && <p className="text-sm text-neutral-500">No questions yet. Add the one people ask you most.</p>}
       {items.map((item) => (
-        <details key={item.id} className="rounded-md border border-neutral-200 p-3">
+        <details key={item.id} className="rounded-lg border border-neutral-200 p-3">
           <summary className="cursor-pointer text-sm font-medium">{item.question}</summary>
           <ActionForm action={saveIceBreaker} className="mt-3 space-y-3">
             <IceBreakerFields channel={channel} item={item} flows={flows} />
-            <SubmitButton className={buttonClass}>Save</SubmitButton>
+            <SubmitButton className={buttonClass}>Save and publish</SubmitButton>
           </ActionForm>
           <ActionForm action={deleteIceBreaker} className="mt-2">
             <input type="hidden" name="id" value={item.id} />
-            <SubmitButton className={`${secondaryButtonClass} text-accent`}>Delete</SubmitButton>
+            <SubmitButton
+              className={dangerButtonClass}
+              confirm={{ title: "Delete this question?", body: "New chats stop showing it.", action: "Delete question" }}
+            >
+              Delete this question
+            </SubmitButton>
           </ActionForm>
         </details>
       ))}
       {items.length < MAX_ICE_BREAKERS && (
         <ActionForm action={saveIceBreaker} className="space-y-3 border-t border-neutral-100 pt-4">
-          <h3 className="text-sm font-medium">Add a question</h3>
+          <h3 className="text-base font-semibold">Add a question</h3>
           <IceBreakerFields channel={channel} flows={flows} />
           <SubmitButton className={buttonClass}>Add and publish</SubmitButton>
         </ActionForm>
@@ -92,10 +97,6 @@ async function IceBreakers() {
   const flows = await db.flow.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } });
   return (
     <div className="space-y-4">
-      <p className="text-sm text-neutral-600">
-        Up to {MAX_ICE_BREAKERS} questions per channel, shown when someone opens a new chat with you. Changes publish to Meta
-        when you save.
-      </p>
       <ChannelSection channel="INSTAGRAM" flows={flows} />
       <ChannelSection channel="FACEBOOK" flows={flows} />
       <ChannelSection channel="WHATSAPP" flows={flows} />
@@ -107,7 +108,7 @@ export default function IceBreakersPage() {
   return (
     <>
       <PageTitle title="Ice breakers" help={help.iceBreakers} />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading shape="form" />}>
         <IceBreakers />
       </Suspense>
     </>

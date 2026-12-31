@@ -3,6 +3,7 @@ import type { ScreenHelp } from "./types";
 export const iceBreakers: ScreenHelp = {
   id: "ice-breakers",
   title: "Ice breakers",
+  intro: "Up to four questions people can tap when they open a new chat with you. They go live when you save.",
   whatThisIs:
     "Up to four ready-made questions shown as buttons when someone opens a new chat with you on Instagram, Messenger or WhatsApp, like “What packages do you have?”. Tapping one sends a reply, a link or starts a flow.",
   whyItMatters:

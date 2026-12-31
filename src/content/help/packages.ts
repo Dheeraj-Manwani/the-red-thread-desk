@@ -3,8 +3,9 @@ import type { ScreenHelp } from "./types";
 export const packages: ScreenHelp = {
   id: "packages",
   title: "Packages",
+  intro: "What you sell and what it costs. Used in payment links and offers.",
   whatThisIs:
-    "Your fixed offers with a name, price and link (for example “Gold – ₹2,499”). Flows show them as buttons in the package picker and use their price for payment links.",
+    "Your fixed offers with a name, price and link (for example “Gold – ₹2,499”). Flows show the ones ticked “Offer it in chats” as buttons, and use their price for payment links.",
   whyItMatters:
     "Clear packages make choosing easy and speed up the sale. A customer who picks “Gold” can get a payment link for the right amount straight away, without waiting for you.",
   whatToDo: [

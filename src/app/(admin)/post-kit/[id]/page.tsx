@@ -3,8 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { deleteKitAction } from "@/app/post-kit-actions";
-import { InfoButton } from "@/components/info-button";
-import { Card, Loading, secondaryButtonClass } from "@/components/ui";
+import { Card, dangerButtonClass, Loading, Notice, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
 import type { PostPlatform } from "@/generated/prisma/client";
 import { aiConfigured } from "@/lib/ai";
@@ -63,18 +62,12 @@ async function Kit({ params, searchParams }: { params: Params; searchParams: Sea
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <Link href="/post-kit" className="text-sm text-neutral-600 hover:underline">
-          ← Post Kit
-        </Link>
-        <h1 className="text-xl font-semibold break-words">{kit.name}</h1>
-        <InfoButton help={help.postKit} />
-      </div>
+      <PageTitle title={kit.name} help={help.postKit} back={{ href: "/post-kit", label: "Post Kit" }} />
 
       {(sp.ai || sp.new) && (
-        <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+        <Notice>
           {sp.ai ? "AI wrote the texts. Read each one before you post: check names, prices and promises." : "Your texts are ready. Read and adjust each one before you post."}
-        </p>
+        </Notice>
       )}
 
       <Card className="flex flex-col gap-5 sm:flex-row">
@@ -86,7 +79,7 @@ async function Kit({ params, searchParams }: { params: Params; searchParams: Sea
             ) : (
               <video src={kit.videoUrl} controls playsInline preload="metadata" className="max-h-72 max-w-full rounded-lg bg-black" />
             )}
-            <a href={downloadUrl(kit.videoUrl)} download={kit.videoName ?? true} className={`${secondaryButtonClass} text-xs`}>
+            <a href={downloadUrl(kit.videoUrl)} download={kit.videoName ?? true} target="_blank" className={secondaryButtonClass}>
               Download the file
             </a>
           </div>
@@ -94,7 +87,7 @@ async function Kit({ params, searchParams }: { params: Params; searchParams: Sea
         <div className="min-w-0 flex-1 space-y-4">
           {left.length > 0 ? (
             <>
-              <ol className="list-decimal space-y-1 pl-5 text-sm text-neutral-700">
+              <ol className="list-decimal space-y-1.5 pl-5 text-sm marker:font-semibold text-neutral-700">
                 <li>Open all the upload pages. They open in this browser, so use the one where you&apos;re signed in.</li>
                 <li>Pick a platform&apos;s icon below. On its upload page, add the video file from your computer and paste the text.</li>
                 <li>Check it, press Post there, then come back, paste the link and press “I&apos;ve posted it”. The next platform opens.</li>
@@ -120,7 +113,16 @@ async function Kit({ params, searchParams }: { params: Params; searchParams: Sea
 
       <ActionForm action={deleteKitAction}>
         <input type="hidden" name="id" value={kit.id} />
-        <SubmitButton className="text-sm text-accent hover:underline">Delete this kit (posts you&apos;ve published and their codes keep working)</SubmitButton>
+        <SubmitButton
+          className={dangerButtonClass}
+          confirm={{
+            title: "Delete this kit?",
+            body: "Its texts go away. Posts you've already published, and their codes, keep working.",
+            action: "Delete kit",
+          }}
+        >
+          Delete this kit
+        </SubmitButton>
       </ActionForm>
     </div>
   );
@@ -128,7 +130,7 @@ async function Kit({ params, searchParams }: { params: Params; searchParams: Sea
 
 export default function PostKitDetailPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<Loading shape="detail" />}>
       <Kit params={params} searchParams={searchParams} />
     </Suspense>
   );

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { assignPost, createCreative, importRecentPosts } from "@/app/actions";
-import { Badge, buttonClass, Card, inputClass, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
+import { Badge, buttonClass, Card, inputClass, Loading, PageTitle, secondaryButtonClass, TabLink, Tabs } from "@/components/ui";
 import { help } from "@/content/help";
 import type { Channel } from "@/generated/prisma/client";
 import { channelLabel } from "@/lib/channels";
@@ -17,28 +17,28 @@ const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whol
 function FunnelCells({ f }: { f: Funnel }) {
   return (
     <>
-      <td className="px-3 py-2 text-right tabular-nums">{f.comments}</td>
-      <td className="px-3 py-2 text-right tabular-nums">{f.people}</td>
-      <td className="px-3 py-2 text-right tabular-nums">{f.orders}</td>
-      <td className="px-3 py-2 text-right tabular-nums">
+      <td className="num">{f.comments}</td>
+      <td className="num">{f.people}</td>
+      <td className="num">{f.orders}</td>
+      <td className="num">
         {f.paid}
         <span className="ml-1 text-xs text-neutral-500">{f.people ? pct(f.paid, f.people) : ""}</span>
       </td>
-      <td className="px-3 py-2 text-right font-medium tabular-nums">{inr(f.revenue)}</td>
+      <td className="num font-medium">{inr(f.revenue)}</td>
     </>
   );
 }
 
 function Head({ first }: { first: string }) {
   return (
-    <thead className="border-b border-neutral-200 text-neutral-500">
+    <thead>
       <tr>
-        <th className="px-3 py-2 text-left font-medium">{first}</th>
-        <th className="px-3 py-2 text-right font-medium">Comments</th>
-        <th className="px-3 py-2 text-right font-medium">People</th>
-        <th className="px-3 py-2 text-right font-medium">Orders</th>
-        <th className="px-3 py-2 text-right font-medium">Paid</th>
-        <th className="px-3 py-2 text-right font-medium">Revenue</th>
+        <th>{first}</th>
+        <th className="num">Comments</th>
+        <th className="num">People</th>
+        <th className="num">Orders</th>
+        <th className="num">Paid</th>
+        <th className="num">Revenue</th>
       </tr>
     </thead>
   );
@@ -78,18 +78,13 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        {WINDOWS.map((w) => (
-          <Link
-            key={w}
-            href={`/content?days=${w}`}
-            className={`relative rounded-md border px-3 py-1.5 ${
-              w === days ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
-            }`}
-          >
-            {w} days
-            <LinkSpinner />
-          </Link>
-        ))}
+        <Tabs label="Time window">
+          {WINDOWS.map((w) => (
+            <TabLink key={w} href={`/content?days=${w}`} active={w === days}>
+              Last {w} days
+            </TabLink>
+          ))}
+        </Tabs>
         <span className="ml-auto flex flex-wrap gap-2">
           <Link href="/content/codes" className={`relative ${secondaryButtonClass}`}>
             Codes and bio link
@@ -101,27 +96,27 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
         </span>
       </div>
 
-      <Card className="overflow-x-auto p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
-          <h2 className="font-medium">Creatives</h2>
+      <Card flush className="overflow-x-auto">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-2 sm:px-5">
+          <h2 className="text-lg leading-snug font-semibold">Your videos</h2>
           <ActionForm action={createCreative} className="flex gap-2">
-            <input name="name" placeholder="New creative name" className={`${inputClass} w-56`} />
-            <SubmitButton className={buttonClass}>Add</SubmitButton>
+            <input name="name" placeholder="Name a video" aria-label="Name of the video" className={`${inputClass} w-56!`} />
+            <SubmitButton className={buttonClass}>Add video</SubmitButton>
           </ActionForm>
         </div>
-        <table className="mt-3 w-full text-sm">
-          <Head first="Creative" />
+        <table className="data-table">
+          <Head first="Video" />
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-3 py-6 text-neutral-500">
-                  No creatives yet. Group the same video&apos;s posts below, or add one above.
+                <td colSpan={6} className="py-10! text-center text-neutral-500">
+                  No videos yet. Start one from a post below, or add one above.
                 </td>
               </tr>
             )}
             {rows.map(({ creative, posts: own, total, perChannel }) => (
-              <tr key={creative.id} className="border-b border-neutral-100 align-top last:border-0">
-                <td className="px-3 py-2">
+              <tr key={creative.id}>
+                <td>
                   <Link href={`/content/${creative.id}`} className="font-medium text-accent-strong hover:underline">
                     {creative.name}
                   </Link>
@@ -136,7 +131,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
                     <div className="mt-1 space-y-0.5 text-xs text-neutral-500">
                       {perChannel.map(({ channel, f }) => (
                         <p key={channel}>
-                          {channelLabel[channel]}: {peopleCount(f.people)} · {f.paid} paid · {inr(f.revenue)}
+                          {channelLabel[channel]}: {peopleCount(f.people)}, {f.paid} paid, {inr(f.revenue)}
                         </p>
                       ))}
                     </div>
@@ -149,31 +144,31 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
         </table>
       </Card>
 
-      <Card className="overflow-x-auto p-0">
-        <div className="px-4 pt-4">
-          <h2 className="font-medium">Posts not in a creative yet</h2>
-          <p className="text-xs text-neutral-500">
-            Posts appear here when their first comment arrives, or with “Import recent posts”. Put the same video&apos;s
-            posts from each platform in one creative.
+      <Card flush className="overflow-x-auto">
+        <div className="px-4 pt-4 pb-2 sm:px-5">
+          <h2 className="text-lg leading-snug font-semibold">Posts to sort</h2>
+          <p className="max-w-2xl text-sm text-neutral-500">
+            New posts land here. Put the same video&apos;s posts from Instagram, Facebook and YouTube together, so you see what
+            the video earned in total.
           </p>
         </div>
-        <table className="mt-3 w-full text-sm">
+        <table className="data-table">
           <Head first="Post" />
           <tbody>
             {loose.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-3 py-6 text-neutral-500">
+                <td colSpan={6} className="py-10! text-center text-neutral-500">
                   Nothing here. {posts.length === 0 && "Press “Import recent posts” to fetch your latest posts."}
                 </td>
               </tr>
             )}
             {loose.map((p) => (
-              <tr key={p.id} className="border-b border-neutral-100 align-top last:border-0">
-                <td className="px-3 py-2">
+              <tr key={p.id}>
+                <td>
                   <div className="flex gap-3">
                     {p.thumbnail && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.thumbnail} alt="" className="h-12 w-12 shrink-0 rounded object-cover" />
+                      <img src={p.thumbnail} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
                     )}
                     <div className="min-w-0 space-y-1">
                       <p className="break-words">
@@ -194,9 +189,9 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
                           <ActionForm action={assignPost} className="flex gap-1">
                             <input type="hidden" name="postId" value={p.id} />
                             <input type="hidden" name="back" value={`/content?days=${days}`} />
-                            <select name="creativeId" className={`${inputClass} w-44 py-1 text-xs`} defaultValue="">
+                            <select name="creativeId" className={`${inputClass} w-44!`} defaultValue="">
                               <option value="" disabled>
-                                Add to creative…
+                                Part of…
                               </option>
                               {creatives.map((c) => (
                                 <option key={c.id} value={c.id}>
@@ -204,12 +199,12 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
                                 </option>
                               ))}
                             </select>
-                            <SubmitButton className={`${secondaryButtonClass} py-1 text-xs`}>Add</SubmitButton>
+                            <SubmitButton className={secondaryButtonClass}>Add</SubmitButton>
                           </ActionForm>
                         )}
                         <ActionForm action={createCreative}>
                           <input type="hidden" name="postId" value={p.id} />
-                          <SubmitButton className={`${secondaryButtonClass} py-1 text-xs`}>New creative from this</SubmitButton>
+                          <SubmitButton className={secondaryButtonClass}>This is a new video</SubmitButton>
                         </ActionForm>
                       </div>
                     </div>
@@ -229,7 +224,7 @@ export default function ContentPage({ searchParams }: { searchParams: SearchPara
   return (
     <>
       <PageTitle title="Content" help={help.content} />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading shape="stats" />}>
         <Content searchParams={searchParams} />
       </Suspense>
     </>

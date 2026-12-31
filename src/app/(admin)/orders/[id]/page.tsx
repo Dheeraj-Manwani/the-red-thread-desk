@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Check } from "lucide-react";
 import { connection } from "next/server";
 import { sendOrderMessage } from "@/app/actions";
 import { DeliveryTab, DetailsTab, ProofsTab, QuoteTab } from "@/app/(admin)/orders/[id]/tabs";
-import { InfoButton } from "@/components/info-button";
-import { Badge, buttonClass, Card, inputClass, Loading, secondaryButtonClass } from "@/components/ui";
+import { Badge, buttonClass, Card, inputClass, Loading, Notice, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
 import { channelLabel } from "@/lib/channels";
 import { postTitle } from "@/lib/content";
@@ -18,6 +18,8 @@ import { cashfreeConfigured } from "@/lib/cashfree";
 import { getSetting } from "@/lib/settings";
 import { storageMode } from "@/lib/storage";
 import { ActionForm, LinkSpinner, SubmitButton } from "@/components/pending";
+
+const paymentLabel = { PAID: "Paid", UNPAID: "Not paid", EXPIRED: "Link expired", CANCELLED: "Payment cancelled" } as const;
 
 type SearchParams = Promise<Record<string, string | undefined>>;
 
@@ -34,6 +36,54 @@ const TABS = [
   ["delivery", "Delivery"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
+
+/**
+ * The four steps of an order, with the thread run as far as the work has got. Each step opens its own part of the
+ * page; a finished one has a tick.
+ */
+function Steps({ order, tab }: { order: { id: string; paymentStatus: string; detailsAt: Date | null; stage: string; proofs: { status: string }[] }; tab: Tab }) {
+  const delivered = order.stage === "DELIVERED";
+  const done: Record<Tab, boolean> = {
+    quote: order.paymentStatus === "PAID",
+    details: Boolean(order.detailsAt) || delivered,
+    proofs: order.proofs.some((p) => p.status === "APPROVED") || delivered,
+    delivery: delivered,
+  };
+  const changes = order.proofs[order.proofs.length - 1]?.status === "CHANGES";
+  return (
+    <nav aria-label="Steps of this order" className="grid grid-cols-4">
+      {TABS.map(([t, label], i) => (
+        <Link
+          key={t}
+          href={`/orders/${order.id}?tab=${t}`}
+          scroll={false}
+          aria-current={t === tab ? "step" : undefined}
+          className="group relative flex flex-col items-center gap-2 rounded-lg pt-1 pb-2 text-sm"
+        >
+          {i > 0 && (
+            <span
+              aria-hidden
+              className={`absolute top-[18px] right-[calc(50%+1.125rem)] h-1 w-[calc(100%-2.25rem)] ${done[TABS[i - 1][0]] ? "thread-x" : "bg-neutral-300"}`}
+            />
+          )}
+          <span
+            className={`relative flex h-8 w-8 items-center justify-center rounded-full border-2 ${
+              done[t] ? "border-kumkum bg-kumkum text-white" : "border-neutral-400 bg-neutral-50 text-neutral-500 group-hover:border-neutral-600"
+            } ${t === tab ? "ring-3 ring-haldi" : ""}`}
+          >
+            <LinkSpinner className="h-4 w-4">
+              {done[t] ? <Check className="h-4 w-4" aria-label="Done" /> : <span className="text-xs font-semibold tabular-nums">{i + 1}</span>}
+            </LinkSpinner>
+          </span>
+          <span className={`text-center ${t === tab ? "font-semibold" : "text-neutral-600 group-hover:text-neutral-900"}`}>
+            {label}
+            {t === "proofs" && changes && !done.proofs && <span className="block text-xs font-medium text-accent">Changes asked</span>}
+          </span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 /** The tab that needs you now: quote until paid, then details, then proofs, then delivery. */
 function defaultTab(o: { paymentStatus: string; detailsAt: Date | null; stage: string; proofs: { status: string }[] }): Tab {
@@ -81,41 +131,26 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
       ? statusMessages[sp.preset].replace("{order}", orderLabel(order)).replace("{form}", formUrl(order) || "(the form link appears once the order is paid)")
       : "";
   const storage = storageMode();
-  const latestProof = order.proofs[order.proofs.length - 1];
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="min-w-0 space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/orders" className="text-sm text-neutral-600 hover:underline">
-            ← Orders
-          </Link>
-          <h1 className="text-lg font-semibold">{orderLabel(order)}</h1>
-          <InfoButton help={help.order} />
+        <PageTitle
+          title={order.title}
+          help={help.order}
+          back={{ href: "/orders", label: "Orders" }}
+        />
+        <div className="-mt-5 flex flex-wrap items-center gap-2 text-sm text-neutral-500">
+          <span>
+            {orderLabel(order)} for {displayName(order.contact)}, ₹{order.amountInr.toLocaleString("en-IN")}
+          </span>
           <Badge tone={order.paymentStatus === "PAID" ? "green" : order.paymentStatus === "UNPAID" ? "grey" : "red"}>
-            {order.paymentStatus.toLowerCase()}
+            {paymentLabel[order.paymentStatus]}
           </Badge>
-          <Badge>{stageLabels[order.stage]}</Badge>
           {track && track.key !== "delivered" && <Badge tone={track.tone}>{track.label}</Badge>}
           {rush && <Badge tone={rush.tooLate ? "red" : "amber"}>Rush</Badge>}
         </div>
-        <nav className="flex gap-1 overflow-x-auto border-b border-neutral-200 text-sm" aria-label="Order sections">
-          {TABS.map(([t, label]) => (
-            <Link
-              key={t}
-              href={`/orders/${order.id}?tab=${t}`}
-              aria-current={t === tab ? "page" : undefined}
-              className={`relative -mb-px border-b-2 px-3 py-2 whitespace-nowrap ${
-                t === tab ? "border-red-700 font-medium text-accent-strong" : "border-transparent text-neutral-600 hover:text-neutral-900"
-              }`}
-            >
-              {label}
-              {t === "proofs" && order.proofs.length > 0 && <span className="text-neutral-400"> {order.proofs.length}</span>}
-              {t === "proofs" && latestProof?.status === "CHANGES" && <span className="text-accent"> •</span>}
-              <LinkSpinner />
-            </Link>
-          ))}
-        </nav>
+        <Steps order={order} tab={tab} />
 
         {tab === "quote" && (
           <QuoteTab order={order} rush={rush} defaultDays={defaultDays} canMessage={canMessage} canCharge={cashfreeConfigured()} />
@@ -127,10 +162,11 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
         {tab === "delivery" && <DeliveryTab order={order} storage={storage} canMessage={canMessage} />}
 
         <Card className="space-y-3">
-          <h2 className="font-medium">Message the customer</h2>
+          <h2 className="text-lg leading-snug font-semibold">Message the customer</h2>
           {canMessage ? (
             <>
-              <div className="flex flex-wrap gap-2 text-xs">
+              <p className="text-sm text-neutral-500">Pick a ready-made message, or write your own.</p>
+              <div className="flex flex-wrap gap-2">
                 {Object.keys(presetLabels).map((k) => (
                   <Link key={k} href={`/orders/${order.id}?tab=${tab}&preset=${k}`} className={`relative ${secondaryButtonClass}`}>
                     {presetLabels[k]}
@@ -153,20 +189,18 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
               </ActionForm>
             </>
           ) : (
-            <p className="text-sm text-amber-800">
-              The 24 h window is closed (last message {formatDateTime(order.contact.lastInboundAt)}). Message them from
-              the {channelLabel[order.channel]} app, or wait for them to write.
-            </p>
+            <Notice tone="warning">
+              You can only message someone within 24 hours of their last message{order.contact.lastInboundAt ? ` (${formatDateTime(order.contact.lastInboundAt)})` : ""}. Message
+              them from the {channelLabel[order.channel]} app, or wait for them to write.
+            </Notice>
           )}
         </Card>
       </div>
 
       <aside className="space-y-3">
         <Card className="space-y-1 text-sm">
-          <h2 className="font-medium">Order</h2>
-          <p>
-            {order.title} · ₹{order.amountInr.toLocaleString("en-IN")}
-          </p>
+          <h2 className="text-lg leading-snug font-semibold">At a glance</h2>
+          <p className="text-neutral-600">Stage: {stageLabels[order.stage]}</p>
           {order.design?.previewUrl && (
             <a href={order.design.previewUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline">
               Design preview
@@ -185,7 +219,7 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
                 href={order.post.creative ? `/content/${order.post.creative.id}` : "/content"}
                 className="text-accent-strong hover:underline"
               >
-                {order.post.code?.code} · {order.post.creative?.name ?? postTitle(order.post)}
+                {order.post.code?.code}: {order.post.creative?.name ?? postTitle(order.post)}
               </Link>
             ) : order.touch?.kind === "AD" ? (
               `an ad${order.touch.detail ? ` (${order.touch.detail})` : ""}`
@@ -198,7 +232,7 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
         </Card>
 
         <Card className="space-y-1 text-sm">
-          <h2 className="font-medium">Customer</h2>
+          <h2 className="text-lg leading-snug font-semibold">Customer</h2>
           <Link href={`/inbox/${order.contactId}`} className="font-medium hover:underline">
             {displayName(order.contact)}
           </Link>
@@ -211,7 +245,7 @@ async function OrderDetail({ params, searchParams }: { params: Promise<{ id: str
 
 export default function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<Loading shape="detail" />}>
       <OrderDetail params={params} searchParams={searchParams} />
     </Suspense>
   );

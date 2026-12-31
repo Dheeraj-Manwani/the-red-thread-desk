@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { AutoRefresh } from "@/app/(admin)/inbox/auto-refresh";
 import { ChannelIcon } from "@/components/channel-icon";
 import { FilterForm, FormSpinner, LinkSpinner } from "@/components/pending";
-import { Badge, Card, inputClass, Loading, PageTitle } from "@/components/ui";
+import { Badge, Card, Empty, inputClass, Loading, PageTitle, TabLink, Tabs } from "@/components/ui";
 import { help } from "@/content/help";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -51,36 +51,41 @@ async function Conversations({ searchParams }: { searchParams: SearchParams }) {
     <div className="space-y-4">
       <AutoRefresh />
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        {(Object.keys(views) as View[]).map((v) => (
-          <Link
-            key={v}
-            href={`/inbox?view=${v}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
-            className={`relative rounded-md border px-3 py-1.5 ${
-              v === view ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
-            }`}
-          >
-            {views[v]}
-            <LinkSpinner />
-          </Link>
-        ))}
-        <FilterForm action="/inbox" className="ml-auto flex items-center gap-2">
+        <Tabs label="Which chats">
+          {(Object.keys(views) as View[]).map((v) => (
+            <TabLink key={v} href={`/inbox?view=${v}${q ? `&q=${encodeURIComponent(q)}` : ""}`} active={v === view}>
+              {views[v]}
+            </TabLink>
+          ))}
+        </Tabs>
+        <FilterForm action="/inbox" className="ml-auto flex w-full items-center gap-2 sm:w-auto">
           <FormSpinner />
           <input type="hidden" name="view" value={view} />
-          <input name="q" defaultValue={q} placeholder="Search name" className={`${inputClass} w-48`} />
+          <input name="q" defaultValue={q} type="search" placeholder="Find a name, then Enter" aria-label="Find a name" className={`${inputClass} sm:w-56`} />
         </FilterForm>
       </div>
 
-      <Card className="divide-y divide-neutral-100 p-0">
-        {contacts.length === 0 && <p className="px-4 py-6 text-sm text-neutral-500">No conversations here.</p>}
+      {contacts.length === 0 && (
+        <Empty title={q ? `No chat with “${q}”` : view === "all" ? "No chats yet" : "Nothing here right now"}>
+          {q
+            ? "Check the spelling, or look under All."
+            : view === "waiting"
+              ? "Nobody has asked for you. People land here when they tap “Talk to a person”."
+              : view === "unread"
+                ? "You've read everything."
+                : "Chats show up here as soon as someone messages you or answers the bot."}
+        </Empty>
+      )}
+      <Card flush className={`divide-y divide-neutral-100 overflow-hidden ${contacts.length === 0 ? "hidden" : ""}`}>
         {contacts.map((c) => {
           const last = c.messages[0];
           const unread = isUnread(c);
           return (
-            <Link key={c.id} href={`/inbox/${c.id}`} className="flex items-start gap-3 px-4 py-3 hover:bg-neutral-50">
+            <Link key={c.id} href={`/inbox/${c.id}`} className="relative flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-neutral-100/60">
               <span className="relative">
                 <ChannelIcon channel={c.channel} />
                 {unread && (
-                  <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-red-600">
+                  <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-surface bg-haldi">
                     <span className="sr-only">Unread</span>
                   </span>
                 )}
@@ -88,18 +93,19 @@ async function Conversations({ searchParams }: { searchParams: SearchParams }) {
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={unread ? "font-semibold" : "font-medium"}>{displayName(c)}</span>
-                  {c.handoffAskedAt && <Badge tone="red">wants you</Badge>}
-                  {!c.handoffAskedAt && inHandoff(c, now) && <Badge tone="amber">bot paused</Badge>}
-                  {!replyWindowOpen(c, now) && <Badge>24 h window closed</Badge>}
-                  <span className="ml-auto text-xs text-neutral-400">{formatDateTime(c.lastMessageAt)}</span>
+                  {c.handoffAskedAt && <Badge tone="red">Asked for you</Badge>}
+                  {!c.handoffAskedAt && inHandoff(c, now) && <Badge tone="amber">You&apos;re answering</Badge>}
+                  {!replyWindowOpen(c, now) && <Badge>Can&apos;t reply now</Badge>}
+                  <span className="ml-auto text-xs text-neutral-500">{formatDateTime(c.lastMessageAt)}</span>
                 </div>
                 {last && (
-                  <p className="truncate text-sm text-neutral-600">
+                  <p className={`truncate text-sm ${unread ? "text-neutral-900" : "text-neutral-500"}`}>
                     {last.direction === "OUT" ? (last.source === "BOT" ? "Bot: " : "You: ") : ""}
                     {last.text}
                   </p>
                 )}
               </div>
+              <LinkSpinner className="absolute right-4 bottom-3.5 h-3.5 w-3.5 text-neutral-500" />
             </Link>
           );
         })}

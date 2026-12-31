@@ -3,8 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { assignPost, deleteCreative, updateCreative } from "@/app/actions";
-import { InfoButton } from "@/components/info-button";
-import { Badge, buttonClass, Card, Field, inputClass, Loading, secondaryButtonClass } from "@/components/ui";
+import { Badge, buttonClass, Card, dangerButtonClass, Field, inputClass, Loading, PageTitle, secondaryButtonClass, Stat, TabLink, Tabs } from "@/components/ui";
 import { help } from "@/content/help";
 import type { Channel } from "@/generated/prisma/client";
 import { channelLabel } from "@/lib/channels";
@@ -13,7 +12,7 @@ import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { displayName } from "@/lib/inbox";
 import { orderLabel, stageLabels } from "@/lib/orders";
-import { ActionForm, LinkSpinner, SubmitButton } from "@/components/pending";
+import { ActionForm, SubmitButton } from "@/components/pending";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<{ days?: string; saved?: string }>;
@@ -62,51 +61,32 @@ async function Creative({ params, searchParams }: { params: Params; searchParams
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <Link href="/content" className="text-sm text-neutral-600 hover:underline">
-          ← Content
-        </Link>
-        <h1 className="text-xl font-semibold">{creative.name}</h1>
-        <InfoButton help={help.creative} />
-      </div>
+      <PageTitle title={creative.name} help={help.creative} back={{ href: "/content", label: "Content" }} />
 
-      <div className="flex flex-wrap gap-2 text-sm">
-        {WINDOWS.map((w) => (
-          <Link
-            key={w}
-            href={`/content/${creative.id}?days=${w}`}
-            className={`relative rounded-md border px-3 py-1.5 ${
-              w === days ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
-            }`}
-          >
-            {w} days
-            <LinkSpinner />
-          </Link>
-        ))}
-      </div>
-
-      <Card className="space-y-3">
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
-          {steps.map(([label, n]) => (
-            <div key={label}>
-              <p className="text-xs text-neutral-500">{label}</p>
-              <p className="text-xl font-semibold tabular-nums">{n}</p>
-            </div>
+        <Tabs label="Time window">
+          {WINDOWS.map((w) => (
+            <TabLink key={w} href={`/content/${creative.id}?days=${w}`} active={w === days}>
+              Last {w} days
+            </TabLink>
           ))}
-          <div>
-            <p className="text-xs text-neutral-500">Revenue</p>
-            <p className="text-xl font-semibold tabular-nums">{inr(total.revenue)}</p>
-          </div>
+        </Tabs>
+
+      <Card className="space-y-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 xl:grid-cols-6">
+          {steps.map(([label, n]) => (
+            <Stat key={label} label={label} value={n} />
+          ))}
+          <Stat label="Revenue" value={inr(total.revenue)} />
         </div>
         {channels.length > 1 && (
-          <table className="w-full text-sm">
-            <thead className="text-neutral-500">
+          <table className="data-table">
+            <thead>
               <tr>
-                <th className="py-1 text-left font-medium">Platform</th>
-                <th className="py-1 text-right font-medium">Comments</th>
-                <th className="py-1 text-right font-medium">People</th>
-                <th className="py-1 text-right font-medium">Paid</th>
-                <th className="py-1 text-right font-medium">Revenue</th>
+                <th>Platform</th>
+                <th className="num">Comments</th>
+                <th className="num">People</th>
+                <th className="num">Paid</th>
+                <th className="num">Revenue</th>
               </tr>
             </thead>
             <tbody>
@@ -116,12 +96,12 @@ async function Creative({ params, searchParams }: { params: Params; searchParams
                   peopleByCreative.get(`${creative.id}:${ch}`) ?? 0,
                 );
                 return (
-                  <tr key={ch} className="border-t border-neutral-100">
-                    <td className="py-1">{channelLabel[ch]}</td>
-                    <td className="py-1 text-right tabular-nums">{f.comments}</td>
-                    <td className="py-1 text-right tabular-nums">{f.people}</td>
-                    <td className="py-1 text-right tabular-nums">{f.paid}</td>
-                    <td className="py-1 text-right tabular-nums">{inr(f.revenue)}</td>
+                  <tr key={ch}>
+                    <td>{channelLabel[ch]}</td>
+                    <td className="num">{f.comments}</td>
+                    <td className="num">{f.people}</td>
+                    <td className="num">{f.paid}</td>
+                    <td className="num">{inr(f.revenue)}</td>
                   </tr>
                 );
               })}
@@ -132,13 +112,13 @@ async function Creative({ params, searchParams }: { params: Params; searchParams
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="space-y-3">
-          <h2 className="font-medium">Posts</h2>
+          <h2 className="text-lg leading-snug font-semibold">Posts</h2>
           {creative.posts.length === 0 && <p className="text-sm text-neutral-500">No posts yet. Add one below.</p>}
           {creative.posts.map((p) => (
             <div key={p.id} className="flex items-start gap-3 border-t border-neutral-100 pt-3 text-sm first:border-0 first:pt-0">
               {p.thumbnail && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={p.thumbnail} alt="" className="h-12 w-12 shrink-0 rounded object-cover" />
+                <img src={p.thumbnail} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
               )}
               <div className="min-w-0 flex-1">
                 <p className="break-words">
@@ -154,7 +134,7 @@ async function Creative({ params, searchParams }: { params: Params; searchParams
                   <Badge>{channelLabel[p.channel]}</Badge>
                   <Badge tone="amber">{p.code?.code}</Badge>
                   <span className="text-xs text-neutral-500">
-                    {peopleCount(funnel(p.id).people)} · {inr(funnel(p.id).revenue)}
+                    {peopleCount(funnel(p.id).people)}, {inr(funnel(p.id).revenue)}
                   </span>
                 </p>
               </div>
@@ -162,7 +142,7 @@ async function Creative({ params, searchParams }: { params: Params; searchParams
                 <input type="hidden" name="postId" value={p.id} />
                 <input type="hidden" name="creativeId" value="" />
                 <input type="hidden" name="back" value={`/content/${creative.id}`} />
-                <SubmitButton className={`${secondaryButtonClass} py-1 text-xs`}>Remove</SubmitButton>
+                <SubmitButton className={secondaryButtonClass}>Remove</SubmitButton>
               </ActionForm>
             </div>
           ))}
@@ -170,13 +150,13 @@ async function Creative({ params, searchParams }: { params: Params; searchParams
             <ActionForm action={assignPost} className="flex gap-2 border-t border-neutral-100 pt-3">
               <input type="hidden" name="creativeId" value={creative.id} />
               <input type="hidden" name="back" value={`/content/${creative.id}`} />
-              <select name="postId" className={`${inputClass} py-1.5`} defaultValue="" required>
+              <select name="postId" className={inputClass} defaultValue="" required>
                 <option value="" disabled>
                   Add a post…
                 </option>
                 {loose.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {channelLabel[p.channel]} · {p.code?.code} · {postTitle(p)}
+                    {channelLabel[p.channel]} {p.code?.code}: {postTitle(p)}
                   </option>
                 ))}
               </select>
@@ -200,14 +180,19 @@ async function Creative({ params, searchParams }: { params: Params; searchParams
           </ActionForm>
           <ActionForm action={deleteCreative} className="border-t border-neutral-100 pt-3">
             <input type="hidden" name="id" value={creative.id} />
-            <SubmitButton className="text-sm text-accent hover:underline">Delete creative (its posts and numbers stay)</SubmitButton>
+            <SubmitButton
+              className={dangerButtonClass}
+              confirm={{ title: `Delete “${creative.name}”?`, body: "Its posts and their numbers stay on Content.", action: "Delete video" }}
+            >
+              Delete this video
+            </SubmitButton>
           </ActionForm>
         </Card>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="space-y-2">
-          <h2 className="font-medium">People it brought ({days} days)</h2>
+          <h2 className="text-lg leading-snug font-semibold">People it brought ({days} days)</h2>
           {people.length === 0 && <p className="text-sm text-neutral-500">Nobody yet.</p>}
           {people.map((t) => (
             <p key={t.personId} className="flex flex-wrap items-center gap-2 text-sm">
@@ -220,7 +205,7 @@ async function Creative({ params, searchParams }: { params: Params; searchParams
           ))}
         </Card>
         <Card className="space-y-2">
-          <h2 className="font-medium">Orders credited to it</h2>
+          <h2 className="text-lg leading-snug font-semibold">Orders from it</h2>
           {orders.length === 0 && <p className="text-sm text-neutral-500">None yet.</p>}
           {orders.map((o) => (
             <p key={o.id} className="flex flex-wrap items-center gap-2 text-sm">
@@ -240,7 +225,7 @@ async function Creative({ params, searchParams }: { params: Params; searchParams
 
 export default function CreativePage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<Loading shape="detail" />}>
       <Creative params={params} searchParams={searchParams} />
     </Suspense>
   );

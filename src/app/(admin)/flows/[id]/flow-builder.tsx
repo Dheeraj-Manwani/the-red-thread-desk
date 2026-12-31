@@ -2,6 +2,7 @@
 
 import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { Plus, X } from "lucide-react";
 import {
   addEdge,
   Background,
@@ -19,7 +20,7 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import { saveFlow } from "@/app/actions";
-import { buttonClass, inputClass, secondaryButtonClass } from "@/components/ui";
+import { buttonClass, dangerButtonClass, inputClass, Notice, secondaryButtonClass } from "@/components/ui";
 import { useIsDark } from "@/components/use-dark";
 import {
   BUTTON_TITLE_LIMIT,
@@ -41,19 +42,21 @@ type BuilderNode = Node<NodeData[NodeType], NodeType>;
 
 const newId = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 
+/** Quiet boxes, with colour only where it says something: green takes money, yellow hands over to you. */
+const plain = "border-neutral-300 bg-surface";
 const tone: Record<NodeType, string> = {
   start: "border-neutral-400 bg-neutral-100",
-  message: "border-red-300 bg-surface",
-  question: "border-sky-300 bg-surface",
-  packages: "border-amber-300 bg-surface",
-  followGate: "border-fuchsia-300 bg-surface",
-  link: "border-green-300 bg-surface",
-  tag: "border-neutral-300 bg-surface",
-  condition: "border-indigo-300 bg-surface",
-  handoff: "border-orange-400 bg-orange-50",
-  designs: "border-pink-300 bg-surface",
-  optIn: "border-lime-400 bg-lime-50",
-  payment: "border-emerald-400 bg-emerald-50",
+  message: plain,
+  question: plain,
+  packages: plain,
+  followGate: plain,
+  link: plain,
+  tag: plain,
+  condition: plain,
+  designs: plain,
+  optIn: plain,
+  payment: "border-green-600 bg-green-50",
+  handoff: "border-haldi bg-amber-50",
 };
 
 function summary(node: FlowNode): string {
@@ -82,7 +85,7 @@ function summary(node: FlowNode): string {
       }
       return "Follows us?";
     case "handoff":
-      return `${node.data.text}\n(bot pauses for 24 h, you get a notification)`;
+      return `${node.data.text}\n(the bot pauses for 24 hours and you get an alert)`;
     case "optIn":
       return `${node.data.text}\n[${node.data.yesTitle}] [${node.data.noTitle}]`;
     case "designs":
@@ -103,13 +106,13 @@ function StepNode({ id, type, data, selected }: NodeProps<BuilderNode>) {
   useEffect(() => updateInternals(id), [id, key, updateInternals]);
 
   return (
-    <div className={`w-56 rounded-lg border-2 text-xs shadow-sm ${tone[type]} ${selected ? "ring-2 ring-red-500" : ""}`}>
+    <div className={`w-56 rounded-xl border-2 text-xs ${tone[type]} ${selected ? "border-kumkum!" : ""}`}>
       {type !== "start" && <Handle type="target" position={Position.Left} />}
-      <div className="border-b border-neutral-200 px-3 py-1.5 font-semibold">{nodeLabels[type]}</div>
-      <p className="line-clamp-3 px-3 py-2 whitespace-pre-line text-neutral-700">{summary(node)}</p>
+      <div className="px-3 pt-2.5 text-sm font-semibold">{nodeLabels[type]}</div>
+      <p className="line-clamp-3 px-3 pt-1 pb-2 whitespace-pre-line text-neutral-700">{summary(node)}</p>
       <div className="space-y-1 pb-2">
         {handles.map((h) => (
-          <div key={h.id} className="relative pr-4 text-right text-[11px] text-neutral-500">
+          <div key={h.id} className="relative pr-4 text-right text-xs text-neutral-500">
             {h.label}
             <Handle type="source" position={Position.Right} id={h.id} />
           </div>
@@ -122,7 +125,7 @@ function StepNode({ id, type, data, selected }: NodeProps<BuilderNode>) {
 const nodeTypes = Object.fromEntries((Object.keys(nodeLabels) as NodeType[]).map((t) => [t, StepNode]));
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <span className="mb-1 block text-xs font-medium text-neutral-600">{children}</span>;
+  return <span className="mb-1.5 block text-sm font-medium">{children}</span>;
 }
 
 function csv(value: string) {
@@ -147,7 +150,7 @@ function Editor({
 }) {
   const vars = (
     <p className="text-xs text-neutral-500">
-      Variables: {"{username}"}, {"{package}"}, {"{package_price}"}, or any answer field such as {"{event_date}"}.
+      Filled in for each person: {"{username}"}, {"{package}"}, {"{package_price}"}, or any answer you saved, such as {"{event_date}"}.
     </p>
   );
   let body: React.ReactNode = null;
@@ -184,9 +187,10 @@ function Editor({
                 <button
                   type="button"
                   className={secondaryButtonClass}
+                  aria-label={`Remove button ${b.title}`}
                   onClick={() => update({ buttons: d.buttons.filter((_, j) => j !== i) })}
                 >
-                  ✕
+                  <X className="h-4 w-4" aria-hidden />
                 </button>
               </div>
             ))}
@@ -330,7 +334,7 @@ function Editor({
             ))}
           </datalist>
           <label className="block">
-            <Label>Add tags (comma-separated)</Label>
+            <Label>Add tags, with commas between</Label>
             <input
               className={inputClass}
               list="known-tags"
@@ -451,7 +455,7 @@ function Editor({
           </label>
         </div>
         <p className="text-xs text-neutral-500">
-          Shows up to 10 catalogue designs marked “in carousel”. Buy picks one; a Payment link step after it can charge
+          Shows up to 10 catalogue designs marked “Shown in chats”. Buy picks one; a Payment link step after it can charge
           the design&apos;s price.
         </p>
       </>
@@ -482,7 +486,7 @@ function Editor({
         {d.amount === "fixed" && (
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <Label>Amount (₹)</Label>
+              <Label>Price in ₹</Label>
               <input
                 className={inputClass}
                 type="number"
@@ -492,7 +496,7 @@ function Editor({
               />
             </label>
             <label className="block">
-              <Label>For</Label>
+              <Label>What it&apos;s for</Label>
               <input className={inputClass} value={d.description} onChange={(e) => update({ description: e.target.value })} />
             </label>
           </div>
@@ -506,7 +510,7 @@ function Editor({
           <input className={inputClass} value={d.expiredText} onChange={(e) => update({ expiredText: e.target.value })} />
         </label>
         <p className="text-xs text-neutral-500">
-          Creates an order and a Cashfree link (asking for their mobile number if it isn’t known), then waits. “paid” continues when Cashfree confirms; put the detail
+          Creates an order and a Cashfree link (asking for their mobile number if it isn’t known), then waits. “paid” continues once they pay; put the detail
           questions (couple_names, event_date, venue, maps_link, photos) after it and they are saved on the order.
         </p>
       </>
@@ -531,10 +535,10 @@ function Editor({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h3 className="font-medium">{nodeLabels[node.type]}</h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-base font-semibold">{nodeLabels[node.type]}</h3>
         {node.type !== "start" && (
-          <button type="button" className={`${secondaryButtonClass} text-accent`} onClick={remove}>
+          <button type="button" className={dangerButtonClass} onClick={remove}>
             Delete step
           </button>
         )}
@@ -634,7 +638,7 @@ export function FlowBuilder({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <input
-          className={`${inputClass} max-w-xs`}
+          className={`${inputClass} max-w-xs text-base font-semibold`}
           value={name}
           onChange={(e) => setName(e.target.value)}
           aria-label="Flow name"
@@ -645,15 +649,18 @@ export function FlowBuilder({
         </button>
       </div>
       {(result?.problems.length ? result.problems : problems).length > 0 && (
-        <ul className="list-inside list-disc text-sm text-amber-800">
+        <Notice tone="warning">
+          <p className="font-semibold">Fix before saving</p>
+          <ul className="list-inside list-disc">
           {(result?.problems.length ? result.problems : problems).map((p) => (
             <li key={p}>{p}</li>
           ))}
-        </ul>
+          </ul>
+        </Notice>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-[1fr_20rem]">
-        <div className="h-[70vh] overflow-hidden rounded-lg border border-neutral-200 bg-surface">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="h-[70vh] overflow-hidden rounded-xl border border-neutral-200 bg-surface">
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -672,14 +679,15 @@ export function FlowBuilder({
             <Controls showInteractive={false} />
             <Panel position="top-left" className="flex flex-wrap gap-1">
               {addable.map((t) => (
-                <button key={t} type="button" className={`${secondaryButtonClass} text-xs`} onClick={() => addNode(t)}>
-                  + {nodeLabels[t]}
+                <button key={t} type="button" className={secondaryButtonClass} onClick={() => addNode(t)}>
+                  <Plus className="h-3.5 w-3.5" aria-hidden />
+                  {nodeLabels[t]}
                 </button>
               ))}
             </Panel>
           </ReactFlow>
         </div>
-        <aside className="rounded-lg border border-neutral-200 bg-surface p-4">
+        <aside className="rounded-xl border border-neutral-200 bg-surface p-4">
           {selected ? (
             <Editor
               key={selected.id}
@@ -690,10 +698,15 @@ export function FlowBuilder({
               tags={tags}
             />
           ) : (
-            <p className="text-sm text-neutral-500">
-              Click a step to edit it. Drag from an output dot to another step&apos;s left dot to connect them. Select
-              and press Backspace to delete.
-            </p>
+            <div className="space-y-2 text-sm text-neutral-600">
+              <h3 className="text-base font-semibold text-neutral-900">How to build it</h3>
+              <ol className="list-decimal space-y-1.5 pl-5">
+                <li>Add a step with the buttons on the canvas.</li>
+                <li>Drag from the dot on a step&apos;s right to the dot on the next step&apos;s left.</li>
+                <li>Click a step to change what it says.</li>
+                <li>Press Save flow.</li>
+              </ol>
+            </div>
           )}
         </aside>
       </div>

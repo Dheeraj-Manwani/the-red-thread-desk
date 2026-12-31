@@ -25,8 +25,8 @@ async function EditTrigger({ params }: { params: Promise<{ id: string }> }) {
 export default function EditTriggerPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
-      <PageTitle title="Edit automation" help={help.automationEdit} />
-      <Suspense fallback={<Loading />}>
+      <PageTitle title="Edit automation" help={help.automationEdit} back={{ href: "/triggers", label: "Automations" }} />
+      <Suspense fallback={<Loading shape="form" />}>
         <EditTrigger params={params} />
       </Suspense>
     </>

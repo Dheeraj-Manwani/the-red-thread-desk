@@ -3,22 +3,23 @@ import type { ScreenHelp } from "./types";
 export const content: ScreenHelp = {
   id: "content",
   title: "Content",
+  intro: "Which videos bring paying customers. Make more like the ones that do.",
   whatThisIs:
-    "Which videos bring paying customers. Each creative is one video idea, grouping its posts on every platform (the Reel, the Facebook post, later the Short), with its numbers: comments, people, orders, paid orders and revenue.",
+    "Which videos bring paying customers. Each video in the list groups its posts on every platform (the Reel, the Facebook post, the Short), with its numbers: comments, people, orders, paid orders and revenue.",
   whyItMatters:
     "Posting takes time. This screen tells you which ideas actually turn into money, so you can make more like them and stop making the ones that only get likes. A video with 20 comments and 3 paid orders beats one with 200 comments and none.",
   whatToDo: [
     "Press “Import recent posts” to fetch your latest Instagram and Facebook posts (posts with comments also appear on their own). YouTube Shorts arrive when you press Refresh on the YouTube screen.",
-    "Under “Posts not in a creative yet”, press “New creative from this” for a video, then add the same video's posts from the other platforms to it.",
-    "Pick a time window (7, 30 or 90 days) and read the creatives from the top: they're sorted by revenue.",
+    "Under “Posts to sort”, press “This is a new video”, then use “Part of…” to add the same video's posts from the other platforms to it.",
+    "Pick a time window (7, 30 or 90 days) and read the videos from the top: they're sorted by revenue.",
     "Look at the Paid column's percentage (paid orders out of people). A low one means people are interested but something in the chat or price stops them.",
-    "Open a creative to see each platform separately, the people it brought and the orders credited to it.",
+    "Open a video to see each platform separately, the people it brought and the orders from it.",
     "Use “Codes and bio link” for the link to put in your bio and for codes on flyers or ads.",
   ],
-  whenToCome: "Once a week, before planning next week's videos. Group new posts into creatives right after posting.",
+  whenToCome: "Once a week, before planning next week's videos. Sort new posts into videos right after posting.",
   terms: [
     {
-      term: "Creative",
+      term: "Video",
       meaning:
         "One video idea, however many platforms it's posted on. Grouping posts this way shows whether the idea works, not just one upload.",
     },
@@ -44,7 +45,7 @@ export const content: ScreenHelp = {
     },
   ],
   mistakes: [
-    "Leaving posts ungrouped. A creative's numbers only add up the posts you've put in it.",
+    "Leaving posts ungrouped. A video's numbers only add up the posts you've put in it.",
     "Judging a video after a day. Wait a week or two: Reels keep bringing people for a while.",
     "Counting someone who messaged you directly (no comment, no code). They show in Orders, but not here, because nothing says which video they saw. Codes fix that.",
   ],
@@ -57,23 +58,23 @@ export const content: ScreenHelp = {
 
 export const creative: ScreenHelp = {
   id: "creative",
-  title: "Creative",
+  title: "One video",
   whatThisIs:
-    "One video idea in detail: its numbers overall and per platform, its posts, the people it brought, and the orders credited to it. Plus your notes about the video.",
+    "One video idea in detail: its numbers overall and per platform, its posts, the people it brought, and the orders from it. Plus your notes about the video.",
   whyItMatters:
     "Seeing the same video side by side on Instagram and Facebook (and YouTube later) shows where your buyers actually are, so you know where to post first and where to spend on ads.",
   whatToDo: [
     "Add the same video's post from each platform with “Add a post…”, and remove anything that doesn't belong.",
     "Compare platforms in the table: which one brings people who pay, not just comments?",
-    "Open people from “People it brought” to see their chats, and orders from “Orders credited to it”.",
+    "Open people from “People it brought” to see their chats, and orders from “Orders from it”.",
     "Write notes: the hook, the song, the design shown, what you'd change. Next time you'll know what worked.",
   ],
   whenToCome: "After posting a video on each platform, and when reviewing the week.",
   terms: [
-    { term: "Bio taps", meaning: "Taps on the link-in-bio page buttons that carried one of this creative's codes." },
+    { term: "Bio taps", meaning: "Taps on the link-in-bio page buttons that carried one of this video's codes." },
     { term: "Paid", meaning: "Orders credited to it (created in the window) that are now paid." },
   ],
-  mistakes: ["Putting different videos in one creative. Then you can't tell which one worked."],
+  mistakes: ["Putting two different videos together. Then you can't tell which one worked."],
   related: [
     { href: "/content", label: "All content" },
     { href: "/content/codes", label: "Codes and bio link" },
@@ -83,6 +84,7 @@ export const creative: ScreenHelp = {
 export const codes: ScreenHelp = {
   id: "codes",
   title: "Codes and bio link",
+  intro: "Short codes that tell you where a customer came from.",
   whatThisIs:
     "Short codes like IG7 or YT42 that people send you on WhatsApp, so the app knows where they came from. Every post gets one automatically; your link-in-bio page has BIO; you can add your own for flyers, ads or collaborations.",
   whyItMatters:

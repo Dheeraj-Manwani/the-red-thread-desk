@@ -3,6 +3,7 @@ import type { ScreenHelp } from "./types";
 export const start: ScreenHelp = {
   id: "start",
   title: "Start here",
+  intro: "What each screen is for, and what to do each day.",
   whatThisIs:
     "A guide to running Red Thread with this app: what each screen is for, the daily and weekly routine, the order to set things up in, and every business term used in the app.",
   whyItMatters:

@@ -14,7 +14,7 @@ export const conversation: ScreenHelp = {
     "Open “Tags” to add some (for example “wedding-feb” or “custom”) so you can find and message similar people later.",
     "If they said in chat that they want offers on WhatsApp, open “About them” and press “They agreed in chat: opt in”. Only opted-in people get broadcasts.",
     "When you're done, press “Hand back to bot” at the top so automations work for them again.",
-    "Check the Lead card: Hot, Warm, Cold, Customer or Lost, and why. Under the reply box, snooze them if you'll get back later, or mark them lost (with a reason) if it's a no. Follow-ups are stopped from the Lead card.",
+    "Check the Lead card: Hot, Warm, Cold, Customer or Lost, and why. Under the reply box, press “Hide from Today” if you'll get back later, or “Mark as lost” (with a reason) if it's a no. Follow-ups are stopped from the Lead card.",
     "Open “Journey” to see which post, code or ad brought them. If the same person also wrote to you on another channel and the app didn't join them (different or no phone number), pick their other chat under “Same person as…”.",
   ],
   whenToCome: "Whenever someone in the Inbox needs you.",

@@ -3,6 +3,7 @@ import type { ScreenHelp } from "./types";
 export const broadcasts: ScreenHelp = {
   id: "broadcasts",
   title: "WhatsApp broadcasts",
+  intro: "One WhatsApp message to many people who agreed to hear from you.",
   whatThisIs:
     "Send one WhatsApp message to many opted-in contacts at once, using a template Meta has approved. Also where you create those templates and see how each broadcast did (sent, delivered, read, failed).",
   whyItMatters:

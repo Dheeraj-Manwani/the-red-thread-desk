@@ -3,16 +3,17 @@ import type { ScreenHelp } from "./types";
 export const youtube: ScreenHelp = {
   id: "youtube",
   title: "YouTube",
+  intro: "Your Shorts and their comments. Nothing is fetched until you press Refresh YouTube.",
   whatThisIs:
     "Your YouTube Shorts and their comments. YouTube has no private messages, so the app replies publicly to people who ask about prices and points them to WhatsApp with the Short's code. Nothing is read until you press Refresh YouTube.",
   whyItMatters:
     "Shorts reach people who don't follow you yet. A quick, friendly reply to “price?” turns a viewer into a WhatsApp chat, and the code (YT7) tells you which Short brought them, so Content shows whether YouTube is worth your time.",
   whatToDo: [
-    "Once: connect your channel with Connect YouTube, and create a YouTube comments automation (Automations → New → YouTube comments) with keywords like price, kitn*, rate.",
+    "Once: connect your channel with Connect YouTube, and create a YouTube comments automation (on Automations, press “New automation” and choose YouTube comments) with keywords like price, kitn*, rate.",
     "Press Refresh YouTube after posting a Short, and once or twice a day. It reads your latest uploads and only the comments that are new since last time.",
     "Under “Replies to review”, read each comment and its suggested reply. Edit the reply if needed, untick the ones you don't want, then press “Send ticked replies”. Skip removes one without replying.",
     "Reply by hand to any other comment under “Recent comments”.",
-    "Make sure your channel page has your link-in-bio link (Content → Codes and bio link), because replies tell people to tap it.",
+    "Make sure your channel page has your link-in-bio link (it's on Content, under “Codes and bio link”), because replies tell people to tap it.",
     "Watch the quota bar. Refreshing is cheap; replies cost 50 units each.",
   ],
   whenToCome: "After you post a Short, and once or twice a day while it's getting views.",

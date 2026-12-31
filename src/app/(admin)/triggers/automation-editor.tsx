@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { Check, X } from "lucide-react";
 import { saveTrigger } from "@/app/actions";
-import { buttonClass, Card, Field, inputClass } from "@/components/ui";
+import { buttonClass, Card, Field, inputClass, Notice } from "@/components/ui";
 import type { Channel, TriggerKind } from "@/generated/prisma/client";
 import { isCatchAll } from "@/lib/engine/triggers";
 import { lines, list } from "@/lib/matching";
@@ -67,8 +67,8 @@ export function AutomationEditor(props: Props) {
 function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
   return (
     <Card className="space-y-4">
-      <h2 className="flex items-center gap-2.5 font-medium">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-700 text-xs text-white" aria-hidden>
+      <h2 className="flex items-center gap-3 text-lg leading-snug font-semibold">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-kumkum text-sm text-white tabular-nums" aria-hidden>
           {number}
         </span>
         {title}
@@ -82,9 +82,9 @@ function Step({ number, title, children }: { number: number; title: string; chil
 function Choice({ name, value, checked, onChange, title, hint }: { name: string; value: string; checked: boolean; onChange: () => void; title: string; hint: string }) {
   return (
     <label
-      className={`flex cursor-pointer items-start gap-2 rounded-lg border-2 px-3 py-2 text-sm has-focus-visible:ring-3 has-focus-visible:ring-red-500/40 ${checked ? "border-red-600 bg-neutral-100" : "border-neutral-200"}`}
+      className={`flex cursor-pointer items-start gap-2 rounded-lg border-2 px-3 py-2 text-sm has-focus-visible:ring-3 has-focus-visible:ring-red-500/40 ${checked ? "border-kumkum bg-neutral-100" : "border-neutral-200"}`}
     >
-      <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className="mt-0.5 accent-red-700" />
+      <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className="mt-0.5" />
       <span>
         <span className="block font-medium">{title}</span>
         <span className="block text-xs text-neutral-500">{hint}</span>
@@ -97,7 +97,7 @@ function Bubble({ mine, children }: { mine?: boolean; children: ReactNode }) {
   return (
     <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
       <p
-        className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs whitespace-pre-wrap break-words ${mine ? "bg-red-700 text-white" : "border border-neutral-200 bg-surface"}`}
+        className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs whitespace-pre-wrap break-words ${mine ? "rounded-br-sm bg-green-100" : "rounded-bl-sm border border-neutral-300 bg-surface"}`}
       >
         {children}
       </p>
@@ -107,11 +107,11 @@ function Bubble({ mine, children }: { mine?: boolean; children: ReactNode }) {
 
 const TapButton = ({ children }: { children: ReactNode }) => (
   <div className="flex justify-end">
-    <span className="rounded-full border border-red-600 px-3 py-1 text-xs font-medium text-accent-strong">{children}</span>
+    <span className="rounded-lg border border-neutral-400 px-3 py-1 text-xs font-medium">{children}</span>
   </div>
 );
 
-const Caption = ({ children }: { children: ReactNode }) => <p className="text-center text-[11px] text-neutral-500">{children}</p>;
+const Caption = ({ children }: { children: ReactNode }) => <p className="text-center text-xs text-neutral-500">{children}</p>;
 
 function Editor({ initial, channel, kind, media, mediaError, flows, intentOptions, ai, onSave }: Props & { onSave: (sent: boolean) => void }) {
   const isDm = kind === "DM_KEYWORD";
@@ -203,7 +203,11 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
             </div>
             {/* Hidden, not removed: the ticks are kept if you change your mind. */}
             <div hidden={scope !== "POSTS"} className="space-y-2">
-              {mediaError && <p className="text-sm text-amber-700">Could not load your {video}s: {mediaError}</p>}
+              {mediaError && (
+                <Notice tone="warning">
+                  Couldn&apos;t load your {video}s: {mediaError}
+                </Notice>
+              )}
               {media.length > 0 && (
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                   {media.map((m) => {
@@ -212,7 +216,7 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
                       <label
                         key={m.id}
                         title={m.caption}
-                        className={`relative block cursor-pointer overflow-hidden rounded-lg border-2 text-[11px] has-focus-visible:ring-3 has-focus-visible:ring-red-500/40 ${on ? "border-red-600" : "border-transparent"}`}
+                        className={`relative block cursor-pointer overflow-hidden rounded-lg border-2 text-xs has-focus-visible:ring-3 has-focus-visible:ring-red-500/40 ${on ? "border-kumkum" : "border-transparent"}`}
                       >
                         <input
                           type="checkbox"
@@ -232,10 +236,10 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
                           </span>
                         )}
                         <span className="block truncate px-1 py-0.5 text-neutral-500">
-                          {m.label} · {m.date}
+                          {m.label}, {m.date}
                         </span>
                         {on && (
-                          <span className="absolute top-1 right-1 rounded-full bg-red-700 p-0.5 text-white" aria-hidden>
+                          <span className="absolute top-1 right-1 rounded-full bg-kumkum p-0.5 text-white" aria-hidden>
                             <Check className="h-3.5 w-3.5" />
                           </span>
                         )}
@@ -267,7 +271,7 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
         >
           <label className="flex cursor-pointer items-start justify-between gap-3">
             <span>
-              <span className="block text-sm font-medium">Catch all</span>
+              <span className="block text-sm font-medium">Answer everything (catch all)</span>
               <span id="catch-all-hint" className="block text-xs text-neutral-500">
                 {isDm
                   ? "Answer any message that no other automation, AI intent or ongoing conversation took."
@@ -282,22 +286,22 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
               name="catchAll"
               checked={catchAll}
               onChange={(e) => setCatchAll(e.target.checked)}
-              aria-label="Catch all"
+              aria-label="Answer everything (catch all)"
               aria-describedby="catch-all-hint"
               className="peer sr-only"
             />
             <span
               aria-hidden
-              className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-neutral-300 transition-colors peer-checked:bg-red-700 peer-focus-visible:ring-3 peer-focus-visible:ring-red-500/40 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5"
+              className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-neutral-300 transition-colors peer-checked:bg-green-700 peer-focus-visible:ring-3 peer-focus-visible:ring-red-500/40 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5"
             />
           </label>
           {catchAll ? (
             (isDm || isStory || isYouTube) && (
-              <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <Notice tone="warning">
                 {isYouTube
                   ? "Every new comment gets a reply, complaints included. Keep your review on, and list words to skip under More options."
                   : "This also answers messages meant for you, like complaints or “congrats!”. List words to skip under More options."}
-              </p>
+              </Notice>
             )
           ) : (
             <>
@@ -310,7 +314,7 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
                         type="button"
                         onClick={() => setKeywords((now) => now.filter((x) => x !== k))}
                         aria-label={`Remove ${k}`}
-                        className="flex items-center gap-1 rounded-full border border-neutral-300 bg-neutral-100 py-1 pr-2 pl-3 text-sm hover:border-red-500"
+                        className="flex items-center gap-1 rounded-md border border-neutral-300 bg-neutral-100 py-1 pr-2 pl-3 text-sm hover:border-red-500"
                       >
                         {k} <X className="h-3.5 w-3.5 text-neutral-500" aria-hidden />
                       </button>
@@ -352,7 +356,7 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
                   ))}
                 </div>
                 <p className="text-xs text-neutral-500">
-                  {ai ? "Used only when no word matched. Each check costs a little AI money." : "AI is off: set ANTHROPIC_API_KEY to use this."}
+                  {ai ? "Used only when no word matched. Each check costs a little AI money." : "AI is off, so these do nothing for now. See Settings."}
                 </p>
               </fieldset>
             )}
@@ -379,9 +383,9 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" name="autoReply" defaultChecked={initial.autoReply} className="mt-1" />
                 <span>
-                  Post replies on Refresh without my review
+                  Send replies when I press Refresh, without checking them
                   <span className="block text-xs text-neutral-500">
-                    Off: replies wait on the YouTube screen until you send them. Each reply uses 50 quota units.
+                    Off: replies wait on the YouTube screen until you send them.
                   </span>
                 </span>
               </label>
@@ -447,7 +451,7 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
         </Step>
 
         <details open={advancedOpen} className="rounded-xl border border-neutral-200 bg-surface p-4 sm:p-5">
-          <summary className="cursor-pointer text-sm font-medium">More options</summary>
+          <summary className="cursor-pointer text-base font-semibold">More options</summary>
           <div className="mt-4 space-y-4">
             {!isComment && catchAll && <input type="hidden" name="scope" value="DEFAULT" />}
             {!isComment && !catchAll && (
@@ -475,7 +479,7 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
             </Field>
             {!catchAll && (
               <Field label="Priority" hint="Only matters when two automations match the same thing: the higher number wins.">
-                <input name="priority" type="number" min={-100} max={100} defaultValue={initial.priority} className={`${inputClass} w-28`} />
+                <input name="priority" type="number" min={-100} max={100} defaultValue={initial.priority} className={`${inputClass} w-28!`} />
               </Field>
             )}
           </div>
@@ -484,7 +488,7 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
 
       <aside className="space-y-4 lg:sticky lg:top-6">
         <Card className="space-y-2 bg-neutral-50">
-          <h2 className="text-sm font-medium">What they&apos;ll see</h2>
+          <h2 className="text-lg leading-snug font-semibold">What they&apos;ll see</h2>
           {isComment ? (
             <>
               <Caption>Comment on your {video}</Caption>
@@ -533,7 +537,7 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
         </Card>
       </aside>
 
-      <Card className="space-y-3 lg:col-start-1">
+      <Card className="space-y-4 lg:col-start-1">
         <Field label="Name this automation" hint="Only you see it.">
           <input
             name="name"
@@ -548,9 +552,9 @@ function Editor({ initial, channel, kind, media, mediaError, flows, intentOption
           Turn it on
         </label>
         {problem && (
-          <p role="alert" className="text-sm text-accent">
-            {problem}
-          </p>
+          <div role="alert">
+            <Notice tone="error">{problem}</Notice>
+          </div>
         )}
         <SubmitButton className={buttonClass}>Save automation</SubmitButton>
       </Card>

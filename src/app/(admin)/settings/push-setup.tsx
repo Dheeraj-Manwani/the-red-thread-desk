@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { removePushSubscription, savePushSubscription, sendTestPush } from "@/app/actions";
 import { Spinner } from "@/components/pending";
 import { settle, toast } from "@/components/toast";
-import { secondaryButtonClass } from "@/components/ui";
+import { Notice, secondaryButtonClass } from "@/components/ui";
 
 function urlBase64ToUint8Array(base64: string) {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4);
@@ -92,32 +92,32 @@ export function PushSetup({ publicKey }: { publicKey: string }) {
       const res = await settle(sendTestPush);
       if ("error" in res) return;
       if (res.sent) toast(`Sent to ${res.sent} device${res.sent === 1 ? "" : "s"}.`);
-      else toast("Nothing sent: no devices, or push isn't configured.", "error");
+      else toast("Nothing sent. Turn alerts on for a device first.", "error");
     });
   }
 
   return (
     <div className="space-y-2 text-sm">
       {state === "loading" && <p className="text-neutral-500">Checking this browser…</p>}
-      {state === "unsupported" && <p className="text-neutral-600">This browser can&apos;t do push notifications.</p>}
+      {state === "unsupported" && <p className="text-neutral-600">This browser can&apos;t show alerts.</p>}
       {state === "ios-install" && (
         <p className="text-neutral-600">
-          On iPhone, push only works from the installed app: tap Share, then “Add to Home Screen”, open it from there and
+          On iPhone, alerts only work from the installed app: tap Share, then “Add to Home Screen”, open it from there and
           come back to Settings.
         </p>
       )}
       {state === "denied" && (
-        <p className="text-amber-700">Notifications are blocked for this site. Allow them in the browser&apos;s site settings.</p>
+        <Notice tone="warning">Notifications are blocked for this site. Allow them in the browser&apos;s site settings.</Notice>
       )}
       {state === "off" && (
         <button type="button" className={secondaryButtonClass} onClick={enable} disabled={busy}>
           {spinner("enable")}
-          Turn on notifications for this device
+          Turn on alerts on this device
         </button>
       )}
       {state === "on" && (
         <div className="flex flex-wrap gap-2">
-          <span className="self-center text-green-700">On for this device.</span>
+          <span className="self-center text-green-700">On for this device</span>
           <button type="button" className={secondaryButtonClass} onClick={test} disabled={busy}>
             {spinner("test")}
             Send a test

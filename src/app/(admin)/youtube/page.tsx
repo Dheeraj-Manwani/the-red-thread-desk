@@ -8,7 +8,7 @@ import {
   sendYouTubeReplies,
   skipYouTubeReply,
 } from "@/app/actions";
-import { Badge, buttonClass, Card, inputClass, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
+import { Badge, buttonClass, Card, dangerButtonClass, inputClass, Loading, Notice, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
 import { contentFunnels, peopleCount, postTitle } from "@/lib/content";
 import { db } from "@/lib/db";
@@ -28,19 +28,10 @@ const connectErrors: Record<string, string> = {
   access_denied: "You cancelled on Google's screen.",
 };
 
-function Notice({ tone, children }: { tone: "green" | "red" | "amber"; children: React.ReactNode }) {
-  const tones = {
-    green: "border-green-200 bg-green-50 text-green-800",
-    red: "border-red-200 bg-red-50 text-accent-strong",
-    amber: "border-amber-200 bg-amber-50 text-amber-900",
-  };
-  return <div className={`rounded-md border px-3 py-2 text-sm ${tones[tone]}`}>{children}</div>;
-}
-
 function Setup() {
   return (
     <Card className="space-y-3 text-sm">
-      <h2 className="font-medium">Set up YouTube (once)</h2>
+      <h2 className="text-lg leading-snug font-semibold">Set up YouTube (once)</h2>
       <ol className="list-decimal space-y-1.5 pl-5 text-neutral-700">
         <li>
           In Google Cloud Console, create a project and enable <b>YouTube Data API v3</b>.
@@ -51,8 +42,8 @@ function Setup() {
           when you connect: that&apos;s expected for your own channel.
         </li>
         <li>
-          Credentials → Create OAuth client ID → Web application. Authorised redirect URI:{" "}
-          <code className="rounded bg-neutral-100 px-1">{redirectUri()}</code>
+          Open Credentials, press Create OAuth client ID and choose Web application. Authorised redirect URI:{" "}
+          <code className="rounded bg-neutral-100 px-1 break-all">{redirectUri()}</code>
         </li>
         <li>
           Put the client ID and secret in .env as GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, restart, and come back
@@ -72,9 +63,9 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
   const banners = (
     <>
       {sp.connected && (
-        <Notice tone="green">YouTube connected. Press Refresh YouTube to read your latest Shorts and comments.</Notice>
+        <Notice>YouTube connected. Press Refresh YouTube to read your latest Shorts and comments.</Notice>
       )}
-      {sp.error && <Notice tone="red">{connectErrors[sp.error] ?? sp.error}</Notice>}
+      {sp.error && <Notice tone="error">{connectErrors[sp.error] ?? sp.error}</Notice>}
     </>
   );
 
@@ -83,7 +74,7 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
       <div className="space-y-4">
         {banners}
         <Card className="space-y-3 text-sm">
-          <h2 className="font-medium">Connect your channel</h2>
+          <h2 className="text-lg leading-snug font-semibold">Connect your channel</h2>
           <p className="text-neutral-600">
             Sign in with the Google account that owns the Red Thread YouTube channel and allow managing comments.
             Nothing is read until you press Refresh.
@@ -134,10 +125,10 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
     <div className="space-y-6">
       {banners}
       {sp.refreshed && last && (
-        <Notice tone={last.newComments || last.newVideos ? "green" : "amber"}>
+        <Notice>
           {last.newVideos} new {last.newVideos === 1 ? "video" : "videos"}, {last.newComments} new{" "}
           {last.newComments === 1 ? "comment" : "comments"}, {last.matched} {last.matched === 1 ? "looks" : "look"} like
-          buyers{last.autoSent ? `, ${last.autoSent} replied automatically` : ""}. Used {last.units} units.
+          buyers{last.autoSent ? `, ${last.autoSent} replied automatically` : ""}.
           {last.fallback && " (Read your recent videos one by one: the channel-wide comment list wasn't available.)"}
         </Notice>
       )}
@@ -145,10 +136,10 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-0 flex-1">
-            <h2 className="font-medium">{account.username}</h2>
+            <h2 className="text-lg leading-snug font-semibold">{account.username}</h2>
             <p className="text-xs text-neutral-500">
-              {last ? `Last refreshed ${formatDateTime(new Date(last.at))}` : "Not refreshed yet"} · a refresh uses
-              about 2–7 units
+              {last ? `Last refreshed ${formatDateTime(new Date(last.at))}` : "Not refreshed yet"}. New
+              comments show up when you press Refresh.
             </p>
           </div>
           <ActionForm action={refreshYouTubeAction}>
@@ -158,12 +149,12 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
         <div className="space-y-1">
           <div className="flex justify-between text-xs text-neutral-600">
             <span>
-              Today: {quota.used.toLocaleString("en-IN")} of {quota.limit.toLocaleString("en-IN")} units used
+              YouTube allowance used today: {pct}%
             </span>
             <span>Resets {formatDateTime(quota.resetsAt)}</span>
           </div>
           <div
-            className="h-2 overflow-hidden rounded-full bg-neutral-100"
+            className="h-1.5 overflow-hidden rounded-full bg-neutral-200"
             role="meter"
             aria-valuenow={quota.used}
             aria-valuemin={0}
@@ -171,18 +162,18 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
             aria-label="YouTube quota used today"
           >
             <div
-              className={`h-full ${pct > 85 ? "bg-red-600" : pct > 60 ? "bg-amber-500" : "bg-green-600"}`}
+              className={`h-full ${pct > 85 ? "bg-red-600" : pct > 60 ? "bg-haldi" : "bg-green-600"}`}
               style={{ width: `${pct}%` }}
             />
           </div>
           <p className="text-xs text-neutral-500">
-            Each reply uses {UNITS.reply} units: enough left for {canSend.toLocaleString("en-IN")} more today.
+            Enough left for {canSend.toLocaleString("en-IN")} more {canSend === 1 ? "reply" : "replies"} today.
           </p>
         </div>
       </Card>
 
       <Card className="space-y-3">
-        <h2 className="font-medium">Replies to review ({pending.length})</h2>
+        <h2 className="text-lg leading-snug font-semibold">Replies to check {pending.length > 0 && <Badge tone="amber">{pending.length}</Badge>}</h2>
         {pending.length === 0 ? (
           <p className="text-sm text-neutral-500">
             Nothing waiting. Press Refresh YouTube to read new comments; matches from your YouTube automations appear
@@ -214,15 +205,16 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
                         rel="noreferrer"
                         className="text-xs text-accent-strong hover:underline"
                       >
-                        {video.code?.code} · {postTitle(video)}
+                        {video.code?.code}: {postTitle(video)}
                       </a>
                     )}
                     {c.trigger && <Badge>{c.trigger.name}</Badge>}
                   </div>
-                  <p className="rounded bg-neutral-50 px-3 py-2 text-neutral-800">“{c.text}”</p>
+                  <p className="rounded-lg bg-neutral-100 px-3 py-2">“{c.text}”</p>
                   <textarea
                     name={`text_${c.id}`}
                     defaultValue={c.replyDraft ?? ""}
+                    aria-label={`Reply to ${c.fromUsername}`}
                     rows={2}
                     maxLength={1000}
                     className={inputClass}
@@ -230,40 +222,40 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
                   {c.error && <p className="text-xs text-accent">Last try failed: {c.error}</p>}
                   <SubmitButton
                     action={skipYouTubeReply.bind(null, c.id)}
-                    className="text-xs text-neutral-500 hover:text-accent hover:underline"
+                    className="text-sm text-neutral-500 hover:text-accent hover:underline"
                   >
-                    Skip (no reply)
+                    Don&apos;t reply to this one
                   </SubmitButton>
                 </div>
               );
             })}
             <div className="flex flex-wrap items-center gap-3 border-t border-neutral-100 pt-3">
               <SubmitButton className={buttonClass}>Send ticked replies</SubmitButton>
-              <span className="text-xs text-neutral-500">
-                {UNITS.reply} units each · all {pending.length} would use{" "}
-                {(pending.length * UNITS.reply).toLocaleString("en-IN")} of {quota.left.toLocaleString("en-IN")} left
-                {pending.length > canSend && ` · only the first ${canSend} would go today`}
-              </span>
+              {pending.length > canSend && (
+                <span className="text-xs text-neutral-500">
+                  YouTube&apos;s daily allowance covers the first {canSend} today. Send the rest tomorrow.
+                </span>
+              )}
             </div>
           </ActionForm>
         )}
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card className="space-y-2">
-          <h2 className="font-medium">Recent comments</h2>
+          <h2 className="text-lg leading-snug font-semibold">Recent comments</h2>
           {recent.length === 0 && <p className="text-sm text-neutral-500">None yet.</p>}
           {recent.map((c) => {
             const video = videos.get(c.mediaId);
             const status = c.publicReplyId
-              ? { tone: "green" as const, label: "replied" }
+              ? { tone: "green" as const, label: "Replied" }
               : c.skipReason === "skipped"
-                ? { tone: "grey" as const, label: "skipped" }
+                ? { tone: "grey" as const, label: "Skipped" }
                 : c.skipReason === "already_replied"
-                  ? { tone: "grey" as const, label: "already replied before" }
+                  ? { tone: "grey" as const, label: "Already replied before" }
                   : c.replyDraft
-                    ? { tone: "amber" as const, label: "waiting for review" }
-                    : { tone: "grey" as const, label: "no match" };
+                    ? { tone: "amber" as const, label: "Waiting for you" }
+                    : { tone: "grey" as const, label: "No automation matched" };
             return (
               <div key={c.id} className="space-y-1 border-t border-neutral-100 pt-2 text-sm first:border-0 first:pt-0">
                 <p className="flex flex-wrap items-center gap-2">
@@ -273,24 +265,25 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
                   <Badge tone={status.tone}>{status.label}</Badge>
                   <span className="text-xs text-neutral-500">
                     {formatDateTime(c.createdAt)}
-                    {video ? ` · ${video.code?.code}` : ""}
+                    {video ? `, on ${video.code?.code}` : ""}
                   </span>
                 </p>
                 <p className="break-words text-neutral-800">{c.text}</p>
                 {c.publicReplyId && c.replyDraft && <p className="text-xs text-neutral-500">You: {c.replyDraft}</p>}
                 {!c.publicReplyId && (
                   <details>
-                    <summary className="cursor-pointer text-xs text-accent-strong">Reply ({UNITS.reply} units)</summary>
+                    <summary className="cursor-pointer text-sm font-medium text-accent-strong">Reply</summary>
                     <ActionForm action={replyYouTubeComment} className="mt-1 flex gap-2">
                       <input type="hidden" name="id" value={c.id} />
                       <input
                         name="text"
+                        aria-label={`Reply to ${c.fromUsername}`}
                         required
                         maxLength={1000}
                         defaultValue={c.replyDraft ?? ""}
-                        className={`${inputClass} py-1`}
+                        className={inputClass}
                       />
-                      <SubmitButton className={`${secondaryButtonClass} py-1`}>Reply</SubmitButton>
+                      <SubmitButton className={secondaryButtonClass}>Reply</SubmitButton>
                     </ActionForm>
                   </details>
                 )}
@@ -300,30 +293,35 @@ async function YouTube({ searchParams }: { searchParams: SearchParams }) {
         </Card>
 
         <Card className="space-y-2">
-          <h2 className="font-medium">Your latest uploads</h2>
+          <h2 className="text-lg leading-snug font-semibold">Your latest uploads</h2>
           {shorts.length === 0 && <p className="text-sm text-neutral-500">Press Refresh YouTube to read them.</p>}
           {shorts.map((p) => (
             <div key={p.id} className="flex gap-2 text-sm">
               {p.thumbnail && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={p.thumbnail} alt="" className="h-12 w-12 shrink-0 rounded object-cover" />
+                <img src={p.thumbnail} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
               )}
               <div className="min-w-0">
                 <a href={p.url ?? "#"} target="_blank" rel="noreferrer" className="line-clamp-2 hover:underline">
                   {postTitle(p)}
                 </a>
                 <p className="text-xs text-neutral-500">
-                  <span className="font-mono font-semibold text-neutral-700">{p.code?.code}</span> ·{" "}
-                  {p.label ?? "Video"} · {peopleCount(funnels.byPost.get(p.id)?.people ?? 0)} (30 days)
+                  <span className="font-semibold text-neutral-700">{p.code?.code}</span>, {p.label ?? "Video"},{" "}
+                  {peopleCount(funnels.byPost.get(p.id)?.people ?? 0)} in 30 days
                 </p>
               </div>
             </div>
           ))}
-          <Link href="/content" className="text-sm underline">
+          <Link href="/content" className="block text-sm font-medium text-accent-strong hover:underline">
             Group them with your Reels on Content
           </Link>
           <ActionForm action={disconnectYouTube} className="border-t border-neutral-100 pt-2">
-            <SubmitButton className="text-xs text-neutral-500 hover:text-accent hover:underline">Disconnect YouTube</SubmitButton>
+            <SubmitButton
+              className={dangerButtonClass}
+              confirm={{ title: "Disconnect YouTube?", body: "The app stops reading comments until you connect again. Nothing on YouTube changes.", action: "Disconnect" }}
+            >
+              Disconnect YouTube
+            </SubmitButton>
           </ActionForm>
         </Card>
       </div>

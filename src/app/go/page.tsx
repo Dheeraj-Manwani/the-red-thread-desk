@@ -5,9 +5,11 @@ import { PendingAnchor } from "@/components/pending";
 import { resolveBioCode } from "@/lib/bio";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
+import { ThreadLoader } from "@/components/loading";
+import { publicButton, PublicShell } from "@/components/public-shell";
 
 export const metadata: Metadata = {
-  title: "Red Thread · Digital invitations",
+  title: "Red Thread, digital invitations",
   description: "Wedding and occasion e-invites, designed for you. Chat with us on WhatsApp.",
 };
 
@@ -43,57 +45,59 @@ async function Bio({ searchParams }: { searchParams: SearchParams }) {
         {hasWhatsApp ? (
           <PendingAnchor
             href={`/go/wa?${q}`}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-red-700 px-5 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+            className={publicButton}
           >
             <WhatsAppIcon />
             Chat with us on WhatsApp
           </PendingAnchor>
         ) : (
-          <p className="rounded-xl border border-red-100 bg-surface px-4 py-3 text-center text-sm text-neutral-600">
+          <p className="rounded-lg border border-neutral-200 bg-surface px-4 py-3 text-center text-sm text-neutral-600">
             WhatsApp chat is coming soon.
           </p>
         )}
         {hasSite && (
           <PendingAnchor
             href={`/go/site?${q}`}
-            className="flex w-full items-center justify-center rounded-full border border-red-200 bg-surface px-5 py-3 text-base font-medium text-accent-strong transition hover:bg-red-50"
+            className="flex w-full items-center justify-center min-h-12 rounded-lg border border-neutral-300 bg-surface px-5 py-3 text-base font-medium transition-colors hover:border-neutral-400 hover:bg-neutral-100"
           >
             See all designs on our site
           </PendingAnchor>
         )}
-        <p className="text-center text-xs text-neutral-500">
-          Delivered on WhatsApp · Custom designs in 3–5 working days
+        <p className="text-sm text-neutral-600">
+          Sent to you on WhatsApp. Custom designs take 3 to 5 working days.
         </p>
       </div>
 
       {designs.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-center text-sm font-medium tracking-wide text-accent-strong/70 uppercase">A few of our designs</h2>
+          <div>
+            <h2 className="text-xl font-semibold">A few of our designs</h2>
+            {hasWhatsApp && <p className="text-sm text-neutral-600">Tap one to ask about it on WhatsApp.</p>}
+          </div>
           <div className="grid grid-cols-2 gap-3">
             {designs.map((d) => (
               <PendingAnchor
                 overlay
                 key={d.id}
                 href={hasWhatsApp ? `/go/wa?${q}&d=${encodeURIComponent(d.id)}` : "#"}
-                className="group block overflow-hidden rounded-xl border border-red-100 bg-surface shadow-sm"
+                className="group block overflow-hidden rounded-xl border border-neutral-200 bg-surface transition-colors hover:border-neutral-400"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={d.imageUrl!}
                   alt={d.name}
                   loading="lazy"
-                  className="aspect-[4/5] w-full object-cover transition group-hover:scale-[1.02]"
+                  className="aspect-[4/5] w-full object-cover"
                 />
                 <div className="px-3 py-2">
                   <p className="truncate text-sm font-medium text-neutral-900">{d.name}</p>
                   <p className="text-xs text-neutral-500">
-                    {[d.occasion, d.priceInr ? `₹${d.priceInr.toLocaleString("en-IN")}` : null].filter(Boolean).join(" · ")}
+                    {[d.occasion, d.priceInr ? `₹${d.priceInr.toLocaleString("en-IN")}` : null].filter(Boolean).join(", ")}
                   </p>
                 </div>
               </PendingAnchor>
             ))}
           </div>
-          {hasWhatsApp && <p className="text-center text-xs text-neutral-500">Tap a design to ask about it on WhatsApp.</p>}
         </section>
       )}
     </div>
@@ -103,19 +107,10 @@ async function Bio({ searchParams }: { searchParams: SearchParams }) {
 /** Public link-in-bio page. /go?c=YT42 carries a post's code through to WhatsApp. */
 export default function BioPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-red-50 via-white to-white">
-      <main className="mx-auto max-w-md px-4 pt-12 pb-16">
-        <header className="mb-8 space-y-2 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-700 text-xl font-semibold text-white shadow-sm">
-            RT
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Red Thread</h1>
-          <p className="text-sm text-neutral-600">Digital wedding and occasion invitations, designed for you.</p>
-        </header>
-        <Suspense fallback={<div className="h-40" />}>
-          <Bio searchParams={searchParams} />
-        </Suspense>
-      </main>
-    </div>
+    <PublicShell title="Invitations for your wedding, made for you" subtitle="Video and digital invites for weddings and family occasions.">
+      <Suspense fallback={<ThreadLoader label="Fetching our designs" />}>
+        <Bio searchParams={searchParams} />
+      </Suspense>
+    </PublicShell>
   );
 }

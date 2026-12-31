@@ -3,6 +3,7 @@ import type { ScreenHelp } from "./types";
 export const orders: ScreenHelp = {
   id: "orders",
   title: "Orders",
+  intro: "Each custom order, from first interest to delivery. Drag a card to move it on.",
   whatThisIs:
     "Every order from chat, from first interest to delivery, as a board with one column per stage (or as a list). Ready-made templates bought on the Red Thread site don't appear here; these are the orders handled in chat.",
   whyItMatters:

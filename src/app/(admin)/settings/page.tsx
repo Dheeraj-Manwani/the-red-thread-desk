@@ -5,7 +5,7 @@ import { AlertTriangle, CheckCircle2, MinusCircle, XCircle } from "lucide-react"
 import { reloadToken, subscribeWebhooks } from "@/app/actions";
 import { saveDeliveryDays } from "@/app/order-actions";
 import { setupScreens } from "@/components/setup-screens";
-import { Card, inputClass, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
+import { Badge, Card, inputClass, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
 import { getAccount } from "@/lib/account";
 import { channelLabel } from "@/lib/channels";
@@ -36,10 +36,10 @@ type Check = {
 };
 
 const stateLook = {
-  ok: { icon: CheckCircle2, color: "text-green-700", label: "Ready" },
-  warn: { icon: AlertTriangle, color: "text-amber-700", label: "Check this" },
-  missing: { icon: XCircle, color: "text-accent", label: "Missing" },
-  off: { icon: MinusCircle, color: "text-neutral-400", label: "Optional, not set up" },
+  ok: { icon: CheckCircle2, color: "text-green-700", label: "Ready", tone: "green" },
+  warn: { icon: AlertTriangle, color: "text-amber-700", label: "Check this", tone: "amber" },
+  missing: { icon: XCircle, color: "text-accent", label: "Needed", tone: "red" },
+  off: { icon: MinusCircle, color: "text-neutral-400", label: "Optional", tone: "grey" },
 } as const;
 
 const Code = ({ children }: { children: ReactNode }) => <code className="rounded bg-neutral-100 px-1 break-all">{children}</code>;
@@ -309,20 +309,21 @@ async function aiCheck(): Promise<Check> {
 }
 
 function CheckRow({ check }: { check: Check }) {
-  const { icon: Icon, color, label } = stateLook[check.state];
+  const { icon: Icon, color, label, tone } = stateLook[check.state];
   return (
-    <li className="flex gap-3 py-3">
+    <li className="flex gap-3 py-4">
       <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${color}`} aria-hidden />
       <div className="min-w-0 flex-1 space-y-1">
-        <h3 className="font-medium">
-          {check.title} <span className="sr-only">({label})</span>
+        <h3 className="text-base font-semibold">
+          {check.title}{" "}
+          {check.state === "ok" ? <span className="sr-only">({label})</span> : <Badge tone={tone}>{label}</Badge>}
         </h3>
         <p className="text-sm break-words text-neutral-600">{check.status}</p>
         {check.action && <div className="pt-1">{check.action}</div>}
         {check.how && (
-          <details className="text-xs">
-            <summary className="cursor-pointer text-accent-strong">{check.state === "ok" ? "Details" : "How to set it up"}</summary>
-            <div className="mt-2 space-y-1 text-neutral-700">{check.how}</div>
+          <details className="text-sm">
+            <summary className="w-fit cursor-pointer font-medium text-accent-strong">{check.state === "ok" ? "Details" : "How to set it up"}</summary>
+            <div className="mt-2 space-y-1.5 rounded-lg bg-neutral-50 p-3 text-xs text-neutral-700">{check.how}</div>
           </details>
         )}
       </div>
@@ -334,12 +335,12 @@ async function FulfilmentCard() {
   const days = await getSetting("deliveryDays");
   return (
     <Card className="space-y-3 text-sm">
-      <h2 className="font-medium">Custom orders</h2>
+      <h2 className="text-lg leading-snug font-semibold">Custom orders</h2>
       <ActionForm action={saveDeliveryDays} className="flex flex-wrap items-end gap-2">
         <label className="space-y-1">
           <span className="block font-medium">Delivery time</span>
           <span className="flex items-center gap-2">
-            <input name="deliveryDays" type="number" min={1} max={60} required defaultValue={days} className={`${inputClass} w-20`} />
+            <input name="deliveryDays" type="number" min={1} max={60} required defaultValue={days} className={`${inputClass} w-20!`} />
             business days after the details are in (Sundays off)
           </span>
         </label>
@@ -376,21 +377,21 @@ async function Checklist() {
   return (
     <div className="space-y-4">
       <Card className="space-y-2">
-        <h2 className="font-medium">
+        <h2 className="text-lg leading-snug font-semibold">
           {left.length === 0 ? "Ready for customers" : `${ready} of ${essentials.length} essentials ready`}
         </h2>
-        <div className="h-2 overflow-hidden rounded-full bg-neutral-100" aria-hidden>
-          <div className="h-full rounded-full bg-red-700" style={{ width: `${(ready / essentials.length) * 100}%` }} />
+        <div className="h-1 overflow-hidden rounded-full bg-neutral-200" aria-hidden>
+          <div className="thread-x h-full" style={{ width: `${(ready / essentials.length) * 100}%` }} />
         </div>
         {left.length > 0 && <p className="text-sm text-neutral-600">Still to do: {left.join(", ")}.</p>}
-        <p className="text-xs text-neutral-500">
+        <p className="text-sm text-neutral-500">
           Keys go in the .env file on this computer, or in Vercel &gt; Settings &gt; Environment Variables for the live app.
           Restart or redeploy after a change.
         </p>
       </Card>
       {groups.map((g) => (
         <Card key={g.title} className="pb-1 sm:pb-2">
-          <h2 className="text-sm font-semibold text-neutral-500">{g.title}</h2>
+          <h2 className="text-lg leading-snug font-semibold">{g.title}</h2>
           <ul className="divide-y divide-neutral-100">
             {g.checks.map((c) => (
               <CheckRow key={c.title} check={c} />
@@ -405,12 +406,12 @@ async function Checklist() {
 
 function SetupCard() {
   return (
-    <Card className="mb-4 space-y-2">
-      <h2 className="font-medium">Set up your shop and chat</h2>
+    <Card className="mb-4 space-y-3">
+      <h2 className="text-lg leading-snug font-semibold">Set up your shop and chat</h2>
       <ul className="grid gap-2 sm:grid-cols-3">
         {setupScreens.map(({ href, label, hint, icon: Icon }) => (
           <li key={href}>
-            <Link href={href} className="flex h-full gap-3 rounded-lg border border-neutral-200 p-3 text-sm hover:bg-neutral-100">
+            <Link href={href} className="flex h-full gap-3 relative rounded-lg border border-neutral-200 p-3 text-sm transition-colors hover:border-neutral-400 hover:bg-neutral-50">
               <Icon className="h-5 w-5 shrink-0 text-neutral-500" aria-hidden />
               <span>
                 <span className="block font-medium">{label}</span>
@@ -429,7 +430,7 @@ export default function SettingsPage() {
     <>
       <PageTitle title="Settings" help={help.settings} />
       <SetupCard />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading shape="cards" />}>
         <Checklist />
       </Suspense>
     </>

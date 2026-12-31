@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { X } from "lucide-react";
 import { connection } from "next/server";
 import {
   addContactTag,
@@ -22,8 +23,9 @@ import {
 import { AutoRefresh } from "@/app/(admin)/inbox/auto-refresh";
 import { Section } from "@/app/(admin)/inbox/section";
 import { createQuoteAction } from "@/app/order-actions";
+import { ChannelIcon } from "@/components/channel-icon";
 import { InfoButton } from "@/components/info-button";
-import { Badge, buttonClass, Card, inputClass, Loading, secondaryButtonClass } from "@/components/ui";
+import { BackLink, Badge, buttonClass, Card, Field, inputClass, Loading, Notice, secondaryButtonClass } from "@/components/ui";
 import { help } from "@/content/help";
 import { channelLabel } from "@/lib/channels";
 import { postTitle } from "@/lib/content";
@@ -123,71 +125,88 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <AutoRefresh />
       <div className="min-w-0 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/inbox" className="text-sm text-neutral-600 hover:underline">
-            ← Inbox
-          </Link>
-          <h1 className="text-lg font-semibold">{displayName(contact)}</h1>
-          <InfoButton help={help.conversation} />
-          <Badge>{channelLabel[contact.channel]}</Badge>
-          {contact.handoffAskedAt && <Badge tone="red">asked for you</Badge>}
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            {paused ? (
-              <>
-                <Badge tone="amber">bot paused until {formatDateTime(contact.handoffUntil)}</Badge>
-                <ActionForm action={handBack}>
-                  <input type="hidden" name="contactId" value={contact.id} />
-                  <SubmitButton className={secondaryButtonClass}>Hand back to bot</SubmitButton>
-                </ActionForm>
-              </>
-            ) : (
-              <>
-                <Badge tone="green">bot on</Badge>
-                <ActionForm action={takeOver}>
-                  <input type="hidden" name="contactId" value={contact.id} />
-                  <SubmitButton className={secondaryButtonClass} title="Automations and flows stop messaging this person">
-                    Take over ({HANDOFF_HOURS} h)
-                  </SubmitButton>
-                </ActionForm>
-              </>
-            )}
+        <BackLink href="/inbox" label="Inbox" />
+        <div className="flex items-center gap-3">
+          <ChannelIcon channel={contact.channel} className="h-10 w-10" />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5">
+              <h1 className="truncate text-xl font-semibold">{displayName(contact)}</h1>
+              <InfoButton help={help.conversation} />
+            </div>
+            <p className="text-sm text-neutral-500">{channelLabel[contact.channel]}</p>
           </div>
         </div>
 
+        {/* Who is answering right now, and the way to change it. */}
+        <div
+          className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-4 py-2.5 text-sm ${
+            paused || contact.handoffAskedAt ? "bg-amber-100 text-amber-900" : "bg-green-100 text-green-900"
+          }`}
+        >
+          <p className="min-w-0 flex-1 basis-56">
+            {paused ? (
+              <>
+                <span className="font-semibold">You&apos;re answering.</span> The bot is paused until {formatDateTime(contact.handoffUntil)}.
+              </>
+            ) : contact.handoffAskedAt ? (
+              <>
+                <span className="font-semibold">They asked for you.</span> Reply below and the bot steps back.
+              </>
+            ) : (
+              <>
+                <span className="font-semibold">The bot is answering.</span> Take over to write to them yourself.
+              </>
+            )}
+          </p>
+          {paused ? (
+            <ActionForm action={handBack}>
+              <input type="hidden" name="contactId" value={contact.id} />
+              <SubmitButton className={secondaryButtonClass}>Hand back to bot</SubmitButton>
+            </ActionForm>
+          ) : (
+            <ActionForm action={takeOver}>
+              <input type="hidden" name="contactId" value={contact.id} />
+              <SubmitButton className={secondaryButtonClass} title="Automations and flows stop messaging this person">
+                Take over for {HANDOFF_HOURS} hours
+              </SubmitButton>
+            </ActionForm>
+          )}
+        </div>
+
         {/* Reversed on the outside so the chat opens at the newest message. */}
-        <Card className="flex max-h-[45vh] flex-col-reverse overflow-y-auto sm:max-h-[55vh]">
-          <div className="space-y-2">
+        <Card className="flex max-h-[48vh] flex-col-reverse overflow-y-auto sm:max-h-[56vh]">
+          <div className="space-y-2.5">
             {items.length === 0 && <p className="text-sm text-neutral-500">No messages yet.</p>}
             {items.map((item) =>
               item.kind === "comment" ? (
                 <div key={`c-${item.id}`} className="text-center text-xs text-neutral-500">
                   Commented “{item.text}” on post {item.mediaId}
-                  {item.automation ? ` · automation: ${item.automation}` : ""} · {formatDateTime(item.at)}
+                  {item.automation ? `, answered by “${item.automation}”` : ""}. {formatDateTime(item.at)}
                 </div>
               ) : (
                 <div key={item.id} className={`flex ${item.out ? "justify-end" : "justify-start"}`}>
                   <div
-                    className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${
+                    className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm sm:max-w-[75%] ${
                       item.out
                         ? item.source === "BOT"
-                          ? "bg-neutral-100 text-neutral-800"
-                          : "bg-red-700 text-white"
-                        : "border border-neutral-200 bg-surface"
+                          ? "rounded-br-sm bg-neutral-100"
+                          : "rounded-br-sm bg-green-100"
+                        : "rounded-bl-sm border border-neutral-300 bg-surface"
                     }`}
                   >
                     <p className="whitespace-pre-wrap break-words">{item.text}</p>
                     {item.buttons.length > 0 && (
-                      <p className="mt-1 flex flex-wrap gap-1">
+                      <p className="mt-1.5 flex flex-wrap gap-1">
                         {item.buttons.map((b) => (
-                          <span key={b} className="rounded-full border border-current/30 px-2 text-[11px]">
+                          <span key={b} className="rounded-md border border-neutral-400 px-2 text-xs">
                             {b}
                           </span>
                         ))}
                       </p>
                     )}
-                    <p className={`mt-1 text-[10px] ${item.out && item.source !== "BOT" ? "text-red-100" : "text-neutral-400"}`}>
+                    <p className="mt-1 text-xs text-neutral-500">
                       {sourceLabel[item.source]}
-                      {sourceLabel[item.source] ? " · " : ""}
+                      {sourceLabel[item.source] ? ", " : ""}
                       {formatDateTime(item.at)}
                     </p>
                   </div>
@@ -198,64 +217,68 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
         </Card>
 
         {canReply ? (
-          <ActionForm action={sendReply} className="space-y-2">
+          <ActionForm action={sendReply} className="space-y-2 rounded-xl border border-neutral-200 bg-surface p-3">
             <input type="hidden" name="contactId" value={contact.id} />
-            <textarea name="text" rows={3} required maxLength={1000} className={inputClass} placeholder="Write a reply…" aria-label="Your reply" />
-            <div className="flex items-center gap-3">
-              <SubmitButton className={buttonClass}>Send</SubmitButton>
-              <span className="text-xs text-neutral-500">Replying pauses the bot for {HANDOFF_HOURS} h.</span>
+            <textarea name="text" rows={3} required maxLength={1000} className={inputClass} placeholder={`Write to ${displayName(contact)}`} aria-label="Your reply" />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs text-neutral-500">When you reply, the bot stays quiet for {HANDOFF_HOURS} hours.</span>
+              <SubmitButton className={`${buttonClass} ml-auto min-w-24`}>Send</SubmitButton>
             </div>
           </ActionForm>
         ) : contact.channel === "YOUTUBE" ? (
-          <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          <Notice tone="warning">
+          <p>
             YouTube has no private messages. Reply to their comment on the{" "}
             <Link href="/youtube" className="underline">
               YouTube screen
             </Link>
             , and ask them to WhatsApp you the Short&apos;s code so the conversation can continue there.
           </p>
+          </Notice>
         ) : (
-          <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          <Notice tone="warning">
+          <p>
             Meta only allows replies within 24 hours of the person&apos;s last message
             {contact.lastInboundAt ? ` (last: ${formatDateTime(contact.lastInboundAt)})` : ""}. Reply from the{" "}
             {channelLabel[contact.channel]} app, or wait for them to message again.
           </p>
+          </Notice>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
           {snoozed ? (
             <ActionForm action={unsnoozeContact}>
               <input type="hidden" name="contactId" value={contact.id} />
-              <span className="text-xs text-neutral-500">Snoozed until {formatDateTime(snoozed)} </span>
-              <SubmitButton className="text-xs text-accent-strong hover:underline">Unsnooze</SubmitButton>
+              <span className="text-neutral-600">Hidden from Today until {formatDateTime(snoozed)}. </span>
+              <SubmitButton className="font-medium text-accent-strong hover:underline">Show now</SubmitButton>
             </ActionForm>
           ) : (
-            <ActionForm action={snoozeContact} className="flex gap-1">
+            <ActionForm action={snoozeContact} className="flex items-center gap-2">
               <input type="hidden" name="contactId" value={contact.id} />
-              <select name="days" defaultValue="1" className={`${inputClass} w-24 py-1 text-xs`} aria-label="Snooze for">
+              <select name="days" defaultValue="1" className={`${inputClass} w-auto!`} aria-label="Hide from Today for">
                 <option value="1">1 day</option>
                 <option value="3">3 days</option>
                 <option value="7">1 week</option>
               </select>
-              <SubmitButton className={`${secondaryButtonClass} py-1 text-xs`}>Snooze</SubmitButton>
+              <SubmitButton className={secondaryButtonClass}>Hide from Today</SubmitButton>
             </ActionForm>
           )}
           {contact.lostAt ? (
             <ActionForm action={unmarkLost}>
               <input type="hidden" name="contactId" value={contact.id} />
-              <SubmitButton className={`${secondaryButtonClass} py-1 text-xs`}>Not lost</SubmitButton>
+              <SubmitButton className={secondaryButtonClass}>Not lost after all</SubmitButton>
             </ActionForm>
           ) : (
-            <ActionForm action={markLost} className="flex gap-1">
+            <ActionForm action={markLost} className="flex items-center gap-2">
               <input type="hidden" name="contactId" value={contact.id} />
-              <select name="reason" defaultValue="no_reply" className={`${inputClass} w-36 py-1 text-xs`} aria-label="Why lost">
+              <select name="reason" defaultValue="no_reply" className={`${inputClass} w-auto!`} aria-label="Why they won't buy">
                 {Object.entries(LOST_REASONS).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
                   </option>
                 ))}
               </select>
-              <SubmitButton className={`${secondaryButtonClass} py-1 text-xs whitespace-nowrap`}>Mark lost</SubmitButton>
+              <SubmitButton className={`${secondaryButtonClass} whitespace-nowrap`}>Mark as lost</SubmitButton>
             </ActionForm>
           )}
         </div>
@@ -265,47 +288,54 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
             <ActionForm action={sendPaymentLink} className="space-y-2">
               <input type="hidden" name="contactId" value={contact.id} />
               <select name="packageId" defaultValue="" className={inputClass} aria-label="Package">
-                <option value="">Custom amount ↓</option>
+                <option value="">Another amount (fill in below)</option>
                 {packages.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} · ₹{p.priceInr.toLocaleString("en-IN")}
+                    {p.name}, ₹{p.priceInr.toLocaleString("en-IN")}
                   </option>
                 ))}
               </select>
               <div className="grid grid-cols-[1fr_6rem] gap-2">
-                <input name="title" placeholder="For (custom)" maxLength={80} className={inputClass} />
-                <input name="amountInr" type="number" min={1} placeholder="₹" className={inputClass} />
+                <input name="title" placeholder="What it's for" aria-label="What it's for" maxLength={80} className={inputClass} />
+                <input name="amountInr" type="number" min={1} placeholder="₹" aria-label="Amount in rupees" className={inputClass} />
               </div>
               {!paymentPhone(contact) && (
                 <input name="phone" type="tel" required placeholder="Their mobile number" aria-label="Mobile number" className={inputClass} />
               )}
-              <SubmitButton className={secondaryButtonClass}>Send payment link</SubmitButton>
+              <SubmitButton className={buttonClass}>Send payment link</SubmitButton>
             </ActionForm>
           </Section>
         )}
         {contact.channel !== "YOUTUBE" && (
           <Section id={`${contact.id} Make a custom quote`} title="Make a custom quote">
-            <ActionForm action={createQuoteAction} className="space-y-2">
+            <ActionForm action={createQuoteAction} className="space-y-3">
               <input type="hidden" name="contactId" value={contact.id} />
-              <input name="title" required maxLength={80} placeholder="For (e.g. Custom video invite)" className={inputClass} />
-              <input name="amountInr" type="number" min={1} required placeholder="Price ₹" className={inputClass} />
-              <textarea name="scope" rows={2} maxLength={1000} placeholder="What's included" className={inputClass} />
-              <label className="block text-xs text-neutral-600">
-                Event date
-                <input name="eventDate" type="date" defaultValue={contact.eventDate?.toISOString().slice(0, 10) ?? ""} className={inputClass} />
-              </label>
-              <SubmitButton className={secondaryButtonClass}>Save quote</SubmitButton>
+              <Field label="What it's for">
+                <input name="title" required maxLength={80} placeholder="Custom video invite" className={inputClass} />
+              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Price in ₹">
+                  <input name="amountInr" type="number" min={1} required className={inputClass} />
+                </Field>
+                <Field label="Event date">
+                  <input name="eventDate" type="date" defaultValue={contact.eventDate?.toISOString().slice(0, 10) ?? ""} className={inputClass} />
+                </Field>
+              </div>
+              <Field label="What's included">
+                <textarea name="scope" rows={2} maxLength={1000} placeholder="Names, venue, 3 photos, music" className={inputClass} />
+              </Field>
+              <SubmitButton className={buttonClass}>Save quote</SubmitButton>
               <p className="text-xs text-neutral-500">Opens the order, where you check for rush and send the payment link.</p>
             </ActionForm>
           </Section>
         )}
-        {!canCharge && <p className="text-xs text-neutral-500">Add Cashfree keys in .env to send payment links.</p>}
+        {!canCharge && <p className="text-xs text-neutral-500">To send payment links from here, Cashfree has to be connected first.</p>}
       </div>
 
       <aside className="min-w-0 space-y-3">
         <Card className="space-y-2 text-sm">
           <div className="flex items-center gap-2">
-            <h2 className="font-medium">Lead</h2>
+            <h2 className="font-semibold">How close to buying</h2>
             <Badge tone={leadTones[lead.status]}>{leadLabels[lead.status]}</Badge>
           </div>
           <p className="text-neutral-600">{lead.why}</p>
@@ -324,18 +354,19 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
               <input type="hidden" name="id" value={t.id} />
               <input type="hidden" name="back" value={`/inbox/${contact.id}`} />
               <p className="text-amber-800">To do: {t.text}</p>
-              <SubmitButton className={`${secondaryButtonClass} py-1 text-xs`}>Done</SubmitButton>
+              <SubmitButton className={secondaryButtonClass}>Done</SubmitButton>
             </ActionForm>
           ))}
         </Card>
 
         {/* Kept in view: it stops you asking them the same thing twice. */}
         {fields.length > 0 && (
-          <Card className="space-y-1 text-sm">
-            <h2 className="font-medium">Answers</h2>
+          <Card className="space-y-1.5 text-sm">
+            <h2 className="font-semibold">What they told us</h2>
             {fields.map(([k, v]) => (
               <p key={k} className="break-words">
-                <span className="text-neutral-500">{k}:</span> {String(v)}
+                <span className="block text-xs text-neutral-500 first-letter:uppercase">{k.replaceAll("_", " ")}</span>
+                {String(v)}
               </p>
             ))}
           </Card>
@@ -350,11 +381,12 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
           {contact.orders.length === 0 && <p className="text-neutral-500">None yet.</p>}
           {contact.orders.map((o) => (
             <p key={o.id}>
-              <Link href={`/orders/${o.id}`} className="hover:underline">
-                {orderLabel(o)}
-              </Link>{" "}
-              · {o.title} · ₹{o.amountInr.toLocaleString("en-IN")} ·{" "}
-              <span className={o.paymentStatus === "PAID" ? "text-green-700" : "text-neutral-500"}>
+              <Link href={`/orders/${o.id}`} className="font-medium hover:underline">
+                {o.title}
+              </Link>
+              <br />
+              {orderLabel(o)}, ₹{o.amountInr.toLocaleString("en-IN")},{" "}
+              <span className={o.paymentStatus === "PAID" ? "font-medium text-green-700" : "text-neutral-500"}>
                 {o.paymentStatus === "PAID" ? "paid" : stageLabels[o.stage].toLowerCase()}
               </span>
             </p>
@@ -367,8 +399,8 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
               <ActionForm key={tag.id} action={removeContactTag} className="inline">
                 <input type="hidden" name="contactId" value={contact.id} />
                 <input type="hidden" name="tagId" value={tag.id} />
-                <SubmitButton className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs hover:bg-neutral-100" title="Remove">
-                  {tag.name} ✕
+                <SubmitButton className="inline-flex items-center gap-1 rounded-md bg-neutral-100 px-2 py-1 text-xs font-medium hover:bg-red-50 hover:text-accent-strong" title={`Remove ${tag.name}`}>
+                  {tag.name} <X className="h-3 w-3" aria-hidden />
                 </SubmitButton>
               </ActionForm>
             ))}
@@ -391,7 +423,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
               {t.kind === "AD" && <>Came from an ad{t.detail ? `: ${t.detail}` : ""} </>}
               {t.post && (
                 <Link href={t.post.creativeId ? `/content/${t.post.creativeId}` : "/content"} className="text-accent-strong hover:underline">
-                  {t.kind === "COMMENT" && t.post.code ? `${t.post.code.code} · ` : ""}
+                  {t.kind === "COMMENT" && t.post.code ? `${t.post.code.code}: ` : ""}
                   {postTitle(t.post)}
                 </Link>
               )}
@@ -419,24 +451,24 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
                 Same person as…
               </label>
               <div className="flex gap-1">
-                <select id="join-other" name="otherId" defaultValue="" required className={`${inputClass} py-1 text-xs`}>
+                <select id="join-other" name="otherId" defaultValue="" required className={`${inputClass}`}>
                   <option value="" disabled>
                     Pick their other chat
                   </option>
                   {joinable.map((j) => (
                     <option key={j.id} value={j.id}>
-                      {channelLabel[j.channel]} · {displayName(j)}
+                      {channelLabel[j.channel]}: {displayName(j)}
                     </option>
                   ))}
                 </select>
-                <SubmitButton className={`${secondaryButtonClass} py-1 text-xs`}>Join</SubmitButton>
+                <SubmitButton className={secondaryButtonClass}>Join</SubmitButton>
               </div>
             </ActionForm>
           )}
         </Section>
 
         <Section id={`${contact.id} About them`} title="About them" note={contact.phone ? `+${contact.phone}` : undefined}>
-          <p>Follower: {contact.isFollower === null ? "unknown" : contact.isFollower ? "yes" : "no"}</p>
+          <p>Follows you: {contact.isFollower === null ? "unknown" : contact.isFollower ? "yes" : "no"}</p>
           <p>Automatic messages: {contact.optedOut ? "off (sent STOP)" : "on"}</p>
           {contact.phone && <p>Phone: +{contact.phone}</p>}
           {contact.channel === "WHATSAPP" && (
@@ -446,7 +478,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
               <p>
                 WhatsApp offers: {contact.marketingOptInAt ? `opted in ${formatDateTime(contact.marketingOptInAt)}` : "not opted in"}
               </p>
-              <SubmitButton className={`${secondaryButtonClass} mt-1 text-xs`}>
+              <SubmitButton className={`${secondaryButtonClass} mt-1`}>
                 {contact.marketingOptInAt ? "Remove opt-in" : "They agreed in chat: opt in"}
               </SubmitButton>
             </ActionForm>
@@ -461,7 +493,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
               ))}
               {contact.links.map((l) => (
                 <p key={l.id} className="truncate">
-                  Link {l.clicks ? `clicked ${l.clicks}×` : "not clicked"} · {l.url}
+                  Link {l.clicks ? `clicked ${l.clicks}×` : "not clicked"}: {l.url}
                 </p>
               ))}
             </div>
@@ -474,7 +506,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
 
 export default function ThreadPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<Loading shape="chat" />}>
       <Thread params={params} />
     </Suspense>
   );

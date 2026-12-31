@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Badge, Card, Loading, PageTitle } from "@/components/ui";
+import { Badge, Card, Loading, PageTitle, Stat } from "@/components/ui";
 import { help } from "@/content/help";
 import { aiConfigured, aiSpendThisMonth } from "@/lib/ai";
 import { waSpendThisMonth } from "@/lib/broadcasts";
@@ -18,14 +18,12 @@ function startOfTodayIst() {
   return new Date(`${ist}T00:00:00+05:30`);
 }
 
-function Stat({ label, value, href }: { label: string; value: string | number; href?: string }) {
-  const inner = (
-    <Card className="h-full">
-      <div className="text-sm text-neutral-500">{label}</div>
-      <div className="mt-1 text-2xl font-semibold">{value}</div>
-    </Card>
+function StatLink({ label, value, href }: { label: string; value: string | number; href: string }) {
+  return (
+    <Link href={href} className="relative -m-2 rounded-lg p-2 transition-colors hover:bg-neutral-100">
+      <Stat label={label} value={value} />
+    </Link>
   );
-  return href ? <Link href={href}>{inner}</Link> : inner;
 }
 
 /** Top 3 creatives (or ungrouped posts) by revenue, then people, since `since`. */
@@ -83,26 +81,26 @@ async function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-2">
-        <h2 className="text-sm font-medium text-neutral-500">Today</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-          <Stat label="Comments" value={comments} href="/comments" />
-          <Stat label="DMs received" value={dmsIn} href="/inbox" />
-          <Stat label="New leads" value={newLeads} href="/contacts" />
-          <Stat label="Payments" value={paidToday._count} href="/orders" />
-          <Stat label="Revenue" value={rupees(paidToday._sum.amountInr ?? 0)} href="/orders" />
+      <Card className="space-y-5">
+        <h2 className="text-lg leading-snug font-semibold">So far today</h2>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 xl:grid-cols-5">
+          <StatLink label="Comments" value={comments} href="/comments" />
+          <StatLink label="Messages in" value={dmsIn} href="/inbox" />
+          <StatLink label="New people" value={newLeads} href="/contacts" />
+          <StatLink label="Payments" value={paidToday._count} href="/orders" />
+          <StatLink label="Money in" value={rupees(paidToday._sum.amountInr ?? 0)} href="/orders" />
         </div>
-        <p className="text-sm text-neutral-600">
-          Last 7 days: {paidWeek._count} payments, {rupees(paidWeek._sum.amountInr ?? 0)}.{" "}
-          <Link className="underline" href="/stats">
-            Analytics
+        <p className="border-t border-neutral-100 pt-4 text-sm text-neutral-600">
+          In the last 7 days: {paidWeek._count} {paidWeek._count === 1 ? "payment" : "payments"}, {rupees(paidWeek._sum.amountInr ?? 0)}.{" "}
+          <Link className="font-medium text-accent-strong hover:underline" href="/stats">
+            See the stats
           </Link>
         </p>
-      </section>
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="space-y-2">
-          <h2 className="font-medium">Waiting for you</h2>
+          <h2 className="text-lg leading-snug font-semibold">Waiting for you</h2>
           {handoffs.length === 0 && <p className="text-sm text-neutral-500">Nobody has asked for you.</p>}
           {handoffs.map((c) => (
             <Link key={c.id} href={`/inbox/${c.id}`} className="flex items-center gap-2 text-sm hover:underline">
@@ -114,19 +112,19 @@ async function Dashboard() {
         </Card>
 
         <Card className="space-y-2">
-          <h2 className="font-medium">24 h windows closing soon</h2>
-          {closing.length === 0 && <p className="text-sm text-neutral-500">None in the next 4 hours.</p>}
+          <h2 className="text-lg leading-snug font-semibold">Reply soon, or you can&apos;t</h2>
+          {closing.length === 0 && <p className="text-sm text-neutral-500">No chat closes in the next 4 hours.</p>}
           {closing.map((c) => (
             <Link key={c.id} href={`/inbox/${c.id}`} className="flex items-center gap-2 text-sm hover:underline">
               <Badge tone="amber">{channelLabel[c.channel]}</Badge>
               {displayName(c)}
-              <span className="ml-auto text-xs text-neutral-500">last message {formatDateTime(c.lastInboundAt)}</span>
+              <span className="ml-auto text-xs text-neutral-500">wrote {formatDateTime(c.lastInboundAt)}</span>
             </Link>
           ))}
         </Card>
 
         <Card className="space-y-2">
-          <h2 className="font-medium">Best content this week</h2>
+          <h2 className="text-lg leading-snug font-semibold">Best content this week</h2>
           {topPosts.length === 0 && <p className="text-sm text-neutral-500">No comments or codes this week.</p>}
           {topPosts.map((p) => (
             <p key={p.key} className="text-sm">
@@ -137,30 +135,32 @@ async function Dashboard() {
               ) : (
                 <span className="font-medium">{p.name}</span>
               )}{" "}
-              · {peopleCount(p.f.people)} · {p.f.paid} paid · {inr(p.f.revenue)}
+              <span className="block text-neutral-500">
+                {peopleCount(p.f.people)}, {p.f.paid} paid, {inr(p.f.revenue)}
+              </span>
             </p>
           ))}
           <p className="text-xs text-neutral-500">
             New people by platform:{" "}
             {newByChannel.length === 0
               ? "none"
-              : newByChannel.map((c) => `${channelLabel[c.channel]} ${c._count._all}`).join(" · ")}
+              : newByChannel.map((c) => `${channelLabel[c.channel]} ${c._count._all}`).join(", ")}
           </p>
-          <Link className="text-sm underline" href="/content">
-            Content
+          <Link className="text-sm font-medium text-accent-strong hover:underline" href="/content">
+            See all content
           </Link>
         </Card>
 
         <Card className="space-y-1 text-sm">
-          <h2 className="font-medium">Spend this month</h2>
-          <p>WhatsApp templates: about {rupees(waSpend)} incl. GST (estimate from broadcasts sent)</p>
+          <h2 className="text-lg leading-snug font-semibold">Spend this month</h2>
+          <p>WhatsApp broadcasts: about {rupees(waSpend)}, with GST</p>
           <p>
-            AI intent:{" "}
-            {ai ? `$${ai.costUsd.toFixed(2)} over ${ai.calls} messages` : "off (set ANTHROPIC_API_KEY to turn it on)"}
+            AI reading messages:{" "}
+            {ai ? `$${ai.costUsd.toFixed(2)} over ${ai.calls} messages` : "off, so nothing"}
           </p>
           {failed > 0 && (
             <p className="text-accent">
-              {failed} webhook events failed this week. See the{" "}
+              {failed} {failed === 1 ? "comment or message" : "comments or messages"} didn&apos;t go through this week. See the{" "}
               <Link className="underline" href="/comments">
                 comment log
               </Link>
@@ -177,7 +177,7 @@ export default function DashboardPage() {
   return (
     <>
       <PageTitle title="Dashboard" help={help.dashboard} />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading shape="stats" />}>
         <Dashboard />
       </Suspense>
     </>

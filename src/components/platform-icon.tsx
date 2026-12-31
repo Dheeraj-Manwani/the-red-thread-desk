@@ -55,6 +55,6 @@ export function PlatformIcon({ platform, className = "" }: { platform: PostPlatf
 
 /** A square button or label holding an icon with its name under it. Add the border colour. */
 export const platformTileClass =
-  "relative flex w-full flex-col items-center gap-1 rounded-xl border-2 px-0.5 py-2 text-center text-[11px] leading-tight transition-colors hover:bg-neutral-100";
+  "relative flex w-full flex-col items-center gap-1 rounded-xl border-2 px-0.5 py-2 text-center text-xs leading-tight transition-colors hover:bg-neutral-100";
 
 export const platformGridClass = "grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-1";

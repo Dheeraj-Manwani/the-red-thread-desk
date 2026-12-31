@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Check, Upload } from "lucide-react";
 import { upload } from "@vercel/blob/client";
 
 export type UploadedFile = { url: string; name: string; contentType: string; size: number };
@@ -47,6 +48,8 @@ async function shrink(file: File): Promise<File> {
 export function FileUpload({ endpoint, mode, kind, name, accept, label, multiple, maxFiles = 10, shrinkImages, className }: Props) {
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  /** How far the current file is, 0–100. Empty when the upload can't tell. */
+  const [percent, setPercent] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const guard = useRef<HTMLInputElement>(null);
 
@@ -61,7 +64,7 @@ export function FileUpload({ endpoint, mode, kind, name, accept, label, multiple
         handleUploadUrl: endpoint,
         clientPayload: JSON.stringify({ kind }),
         multipart: file.size > 20 * 1024 * 1024,
-        onUploadProgress: ({ percentage }) => setBusy(`Uploading ${file.name}: ${Math.round(percentage)}%`),
+        onUploadProgress: ({ percentage }) => setPercent(Math.round(percentage)),
       });
       return { url: blob.url, name: file.name, contentType: blob.contentType, size: file.size };
     }
@@ -82,7 +85,8 @@ export function FileUpload({ endpoint, mode, kind, name, accept, label, multiple
     if (chosen.length < list.length) setError(`Up to ${maxFiles} files.`);
     const done: UploadedFile[] = [];
     for (const [i, original] of chosen.entries()) {
-      setBusy(`Uploading ${i + 1} of ${chosen.length}…`);
+      setBusy(chosen.length > 1 ? `Uploading ${i + 1} of ${chosen.length}: ${original.name}` : `Uploading ${original.name}`);
+      setPercent(null);
       try {
         const file = shrinkImages ? await shrink(original) : original;
         done.push(await send(file));
@@ -97,7 +101,11 @@ export function FileUpload({ endpoint, mode, kind, name, accept, label, multiple
   return (
     <div className={`space-y-2 ${className ?? ""}`}>
       <input type="hidden" name={name} value={JSON.stringify(files)} />
-      <label className="inline-flex cursor-pointer items-center justify-center rounded-md border border-dashed border-neutral-400 bg-surface px-3 py-2 text-sm hover:bg-neutral-50">
+      <label
+        aria-busy={Boolean(busy)}
+        className="flex min-h-14 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-400 bg-surface px-4 py-3 text-sm font-medium transition-colors hover:border-neutral-500 hover:bg-neutral-100 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent aria-busy:cursor-progress! aria-busy:opacity-60"
+      >
+        <Upload className="h-4 w-4 text-neutral-500" aria-hidden />
         {label}
         <input
           type="file"
@@ -114,14 +122,33 @@ export function FileUpload({ endpoint, mode, kind, name, accept, label, multiple
       {/* Blocks sending the form while a file is still uploading. */}
       {/* Not readOnly: read-only inputs skip validation, and this one must fail it while busy. */}
       <input ref={guard} aria-hidden tabIndex={-1} className="sr-only" value={busy ?? "ok"} onChange={() => {}} />
-      {busy && <p className="text-xs text-neutral-600">{busy}</p>}
-      {error && <p className="text-xs text-accent">{error}</p>}
+      {busy && (
+        <div className="space-y-1.5" role="status">
+          <p className="flex justify-between gap-3 text-xs text-neutral-600">
+            <span className="truncate">{busy}</span>
+            {percent !== null && <span className="tabular-nums">{percent}%</span>}
+          </p>
+          <span aria-hidden className="block h-1 overflow-hidden rounded-full bg-neutral-200">
+            {percent === null ? (
+              <span className="thread-run block h-full w-1/3 rounded-full" />
+            ) : (
+              <span className="thread-x block h-full rounded-full transition-[width]" style={{ width: `${percent}%` }} />
+            )}
+          </span>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-accent">
+          {error}
+        </p>
+      )}
       {files.length > 0 && (
-        <ul className="space-y-1 text-xs">
+        <ul className="space-y-1.5 text-sm">
           {files.map((f) => (
             <li key={f.url} className="flex items-center gap-2">
-              <span className="truncate text-neutral-700">✓ {f.name}</span>
-              <span className="text-neutral-400">{(f.size / 1024 / 1024).toFixed(1)} MB</span>
+              <Check className="h-4 w-4 shrink-0 text-green-700" aria-hidden />
+              <span className="truncate">{f.name}</span>
+              <span className="shrink-0 text-xs text-neutral-500">{(f.size / 1024 / 1024).toFixed(1)} MB</span>
               <button
                 type="button"
                 onClick={() => setFiles((prev) => prev.filter((x) => x.url !== f.url))}

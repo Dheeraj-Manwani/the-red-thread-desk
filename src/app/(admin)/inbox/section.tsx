@@ -12,9 +12,9 @@ export function Section({ id, title, note, open = false, children }: { id: strin
     <details
       open={opened.get(id) ?? open}
       onToggle={(event) => opened.set(id, event.currentTarget.open)}
-      className="group rounded-xl border border-neutral-200 bg-surface text-sm shadow-sm"
+      className="group rounded-xl border border-neutral-200 bg-surface text-sm"
     >
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-medium [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
         <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400 transition-transform group-open:rotate-90" aria-hidden />
         {title}
         {note && <span className="ml-auto min-w-0 truncate text-xs font-normal text-neutral-500">{note}</span>}

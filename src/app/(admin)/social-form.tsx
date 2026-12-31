@@ -5,7 +5,7 @@ import { addSocial, type SocialFormState } from "@/app/social-actions";
 import { SubmitButton } from "@/components/pending";
 import { settle } from "@/components/toast";
 import { SocialIcon } from "@/components/social-icon";
-import { buttonClass, inputClass } from "@/components/ui";
+import { inputClass, secondaryButtonClass } from "@/components/ui";
 import { parseSocial, platforms } from "@/lib/socials";
 
 /** Paste a link; shows which platform it was recognised as before you add it. */
@@ -36,7 +36,7 @@ export function SocialForm() {
           aria-describedby="social-status"
           className={inputClass}
         />
-        <SubmitButton className={`${buttonClass} shrink-0`} disabled={!url.trim()}>
+        <SubmitButton className={`${secondaryButtonClass} shrink-0`} disabled={!url.trim()}>
           Add link
         </SubmitButton>
       </div>
@@ -47,7 +47,7 @@ export function SocialForm() {
           parsed?.ok && (
             <>
               <SocialIcon platform={parsed.link.platform} className="h-3.5 w-3.5" />
-              {platforms[parsed.link.platform].label} · {parsed.link.handle}
+              {platforms[parsed.link.platform].label}: {parsed.link.handle}
             </>
           )
         )}

@@ -1,8 +1,6 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { connection } from "next/server";
-import { LinkSpinner } from "@/components/pending";
-import { Badge, Card, Loading, PageTitle } from "@/components/ui";
+import { Badge, Card, Loading, PageTitle, TabLink, Tabs } from "@/components/ui";
 import { help } from "@/content/help";
 import type { Channel } from "@/generated/prisma/client";
 import { channelLabel } from "@/lib/channels";
@@ -142,53 +140,47 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="space-y-6">
-      <nav className="flex gap-2 text-sm">
-        {WINDOWS.map((w) => (
-          <Link
-            key={w}
-            href={`/stats?days=${w}`}
-            className={`relative rounded-md border px-3 py-1.5 ${
-              w === days ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
-            }`}
-          >
-            {w} days
-            <LinkSpinner />
-          </Link>
-        ))}
-      </nav>
+        <Tabs label="Time window">
+          {WINDOWS.map((w) => (
+            <TabLink key={w} href={`/stats?days=${w}`} active={w === days}>
+              Last {w} days
+            </TabLink>
+          ))}
+        </Tabs>
 
-      <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+      <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
         <Card className="space-y-2">
-          <h2 className="font-medium">Funnel</h2>
+          <h2 className="text-lg leading-snug font-semibold">From comment to sale</h2>
           {funnel.map((step, i) => {
             const top = funnel[0].value || 1;
             return (
               <div key={step.label} className="flex items-center gap-3 text-sm">
                 <span className="w-28 shrink-0 text-neutral-600">{step.label}</span>
-                <div className="h-5 flex-1 rounded bg-neutral-100">
-                  <div className="h-5 rounded bg-red-700" style={{ width: `${Math.max(2, (step.value / top) * 100)}%` }} />
+                <div className="h-4 flex-1 rounded-sm bg-neutral-100">
+                  <div className="h-4 rounded-sm bg-kumkum" style={{ width: `${Math.max(2, (step.value / top) * 100)}%` }} />
                 </div>
-                <span className="w-24 shrink-0 text-right">
+                <span className="w-20 shrink-0 text-right tabular-nums">
                   {step.value}
                   {i > 0 && <span className="text-xs text-neutral-400"> {pct(step.value, funnel[i - 1].value)}</span>}
                 </span>
               </div>
             );
           })}
-          <p className="text-xs text-neutral-500">Each percentage is of the step above.</p>
+          <p className="text-xs text-neutral-500">Each percentage is how many made it from the step above.</p>
         </Card>
+        <div className="space-y-4">
         <Card className="space-y-1 text-sm">
-          <h2 className="font-medium">Revenue by channel</h2>
-          {revenueByChannel.length === 0 && <p className="text-neutral-500">No payments in this window.</p>}
+          <h2 className="text-lg leading-snug font-semibold">Money in, by app</h2>
+          {revenueByChannel.length === 0 && <p className="text-neutral-500">No payments in this time.</p>}
           {revenueByChannel.map((r) => (
             <p key={r.channel}>
-              {channelLabel[r.channel]}: ₹{(r._sum.amountInr ?? 0).toLocaleString("en-IN")} · {r._count._all} orders
+              {channelLabel[r.channel]}: ₹{(r._sum.amountInr ?? 0).toLocaleString("en-IN")} from {r._count._all} {r._count._all === 1 ? "order" : "orders"}
             </p>
           ))}
         </Card>
         <Card className="space-y-1 text-sm">
-          <h2 className="font-medium">Why leads were lost</h2>
-          {lostTotal === 0 && <p className="text-neutral-500">Nobody marked lost in this window.</p>}
+          <h2 className="text-lg leading-snug font-semibold">Why people didn&apos;t buy</h2>
+          {lostTotal === 0 && <p className="text-neutral-500">Nobody marked as lost in this time.</p>}
           {lost
             .sort((a, b) => b._count._all - a._count._all)
             .map((r) => (
@@ -198,26 +190,27 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
               </p>
             ))}
         </Card>
+        </div>
       </div>
 
-      <Card className="overflow-x-auto p-0">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-neutral-200 text-neutral-500">
+      <Card flush className="overflow-x-auto">
+        <table className="data-table">
+          <thead>
             <tr>
-              <th className="px-4 py-2 font-medium">Post</th>
-              <th className="px-4 py-2 text-right font-medium">Comments</th>
-              <th className="px-4 py-2 text-right font-medium">Matched</th>
-              <th className="px-4 py-2 text-right font-medium">DMs</th>
-              <th className="px-4 py-2 text-right font-medium">Links</th>
-              <th className="px-4 py-2 text-right font-medium">Follows gained</th>
-              <th className="px-4 py-2 text-right font-medium">Clicks</th>
-              <th className="px-4 py-2 text-right font-medium">Revenue (₹)</th>
+              <th>Post</th>
+              <th className="num">Comments</th>
+              <th className="num">Answered</th>
+              <th className="num">Messages</th>
+              <th className="num">Links</th>
+              <th className="num">New followers</th>
+              <th className="num">Clicks</th>
+              <th className="num">Revenue (₹)</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-4 py-6 text-neutral-500">
+                <td colSpan={8} className="py-10! text-center text-neutral-500">
                   No comments in the last {days} days.
                 </td>
               </tr>
@@ -225,19 +218,19 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
             {rows.map((r) => {
               const m = media.get(r.mediaId);
               return (
-                <tr key={`${r.channel}:${r.mediaId}`} className="border-b border-neutral-100 align-top last:border-0">
-                  <td className="px-4 py-2">
+                <tr key={`${r.channel}:${r.mediaId}`}>
+                  <td>
                     <div className="flex items-start gap-3">
                       {m?.thumbnail && (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={m.thumbnail} alt="" className="h-10 w-10 shrink-0 rounded object-cover" />
+                        <img src={m.thumbnail} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
                       )}
-                      <div className="space-y-1">
+                      <div className="min-w-48 space-y-1">
                         <Badge>{channelLabel[r.channel]}</Badge>
                         <p className="max-w-xs truncate">
                           {m?.permalink ? (
                             <a href={m.permalink} target="_blank" rel="noreferrer" className="hover:underline">
-                              {m.caption?.slice(0, 60) || `${m.label} · ${m.date}`}
+                              {m.caption?.slice(0, 60) || `${m.label}, ${m.date}`}
                             </a>
                           ) : (
                             <span className="text-neutral-500">{r.mediaId}</span>
@@ -246,15 +239,15 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-2 text-right">{r.comments}</td>
-                  <td className="px-4 py-2 text-right">{r.matched}</td>
-                  <td className="px-4 py-2 text-right">{r.dms}</td>
-                  <td className="px-4 py-2 text-right">{r.links}</td>
-                  <td className="px-4 py-2 text-right">{r.channel === "INSTAGRAM" ? r.follows : "—"}</td>
-                  <td className="px-4 py-2 text-right">
+                  <td className="num">{r.comments}</td>
+                  <td className="num">{r.matched}</td>
+                  <td className="num">{r.dms}</td>
+                  <td className="num">{r.links}</td>
+                  <td className="num">{r.channel === "INSTAGRAM" ? r.follows : "—"}</td>
+                  <td className="num">
                     {r.clicks} <span className="text-xs text-neutral-400">{pct(r.clicks, r.links)}</span>
                   </td>
-                  <td className="px-4 py-2 text-right">{r.revenue ? r.revenue.toLocaleString("en-IN") : "—"}</td>
+                  <td className="num">{r.revenue ? r.revenue.toLocaleString("en-IN") : "—"}</td>
                 </tr>
               );
             })}
@@ -264,18 +257,18 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card className="space-y-1 text-sm">
-          <h2 className="font-medium">Instagram story replies</h2>
+          <h2 className="text-lg leading-snug font-semibold">Instagram story replies</h2>
           <p>
-            {stories.sessions} replies matched · {stories.links} links sent · {stories.follows} follows gained ·{" "}
-            {stories.clicks} clicks
+            {stories.sessions} replies matched, {stories.links} links sent, {stories.follows} new followers, {stories.clicks}{" "}
+            clicks
           </p>
         </Card>
         <Card className="space-y-1 text-sm">
-          <h2 className="font-medium">Ice breakers</h2>
+          <h2 className="text-lg leading-snug font-semibold">Ice breakers</h2>
           {ice.length === 0 && <p className="text-neutral-500">No ice breaker links sent.</p>}
           {ice.map((i) => (
             <p key={i.id}>
-              {channelLabel[i.channel]} · {i.question}: {i.links} links · {i.clicks} clicks
+              {channelLabel[i.channel]}, “{i.question}”: {i.links} links, {i.clicks} clicks
             </p>
           ))}
         </Card>
@@ -292,7 +285,7 @@ export default function StatsPage({ searchParams }: { searchParams: SearchParams
   return (
     <>
       <PageTitle title="Per-post stats" help={help.stats} />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading shape="stats" />}>
         <Stats searchParams={searchParams} />
       </Suspense>
     </>

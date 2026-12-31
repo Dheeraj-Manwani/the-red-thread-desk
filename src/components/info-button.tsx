@@ -3,12 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
+import { CircleHelp, X } from "lucide-react";
 import type { ScreenHelp } from "@/content/help/types";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-1.5">
-      <h3 className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">{title}</h3>
+      <h3 className="text-base font-semibold">{title}</h3>
       {children}
     </section>
   );
@@ -24,23 +25,23 @@ export function InfoButton({ help }: { help: ScreenHelp }) {
       <Dialog.Trigger
         aria-label={`About this screen: ${help.title}`}
         title="About this screen"
-        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-surface font-serif text-sm font-semibold text-neutral-500 italic transition-colors hover:border-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
+        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-surface text-neutral-500 transition-colors hover:border-neutral-400 hover:text-neutral-900"
       >
-        i
+        <CircleHelp className="h-4 w-4" aria-hidden />
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-40 min-h-dvh bg-black/60 backdrop-blur-[2px] transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute" />
-        <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl border border-neutral-200 bg-surface text-neutral-900 shadow-2xl transition-[scale,opacity] duration-150 ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0">
+        <Dialog.Backdrop className="fixed inset-0 z-40 min-h-dvh bg-black/50 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute" />
+        <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl bg-surface text-neutral-900 shadow-pop transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
           <div className="flex items-start gap-3 border-b border-neutral-200 px-5 py-4">
             <div className="min-w-0 flex-1">
-              <Dialog.Title className="text-base font-semibold">{help.title}</Dialog.Title>
+              <Dialog.Title className="text-xl font-semibold">{help.title}</Dialog.Title>
               <Dialog.Description className="mt-1 text-sm text-neutral-600">{help.whatThisIs}</Dialog.Description>
             </div>
             <Dialog.Close
               aria-label="Close"
-              className="-mt-1 -mr-2 rounded-md px-2 py-1 text-lg leading-none text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+              className="-mt-1 -mr-2 rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
             >
-              ×
+              <X className="h-5 w-5" />
             </Dialog.Close>
           </div>
 
@@ -50,7 +51,7 @@ export function InfoButton({ help }: { help: ScreenHelp }) {
             </Section>
 
             <Section title="What to do here">
-              <ol className="list-decimal space-y-1 pl-5">
+              <ol className="list-decimal space-y-1.5 pl-5 marker:font-semibold marker:text-accent">
                 {help.whatToDo.map((step) => (
                   <li key={step}>{step}</li>
                 ))}
@@ -92,7 +93,7 @@ export function InfoButton({ help }: { help: ScreenHelp }) {
                       key={r.href}
                       href={r.href}
                       onClick={close}
-                      className="rounded-md border border-neutral-300 px-2.5 py-1 text-sm hover:bg-neutral-100"
+                      className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium hover:bg-neutral-100"
                     >
                       {r.label}
                     </Link>

@@ -3,13 +3,14 @@ import type { ScreenHelp } from "./types";
 export const automations: ScreenHelp = {
   id: "automations",
   title: "Automations",
+  intro: "When someone comments or messages a certain word, the bot replies for you.",
   whatThisIs:
     "Rules that make the bot act on its own: when someone comments a keyword on a post or reel, replies to a story, or sends a DM with certain words, the bot replies and sends a DM, a link or a flow.",
   whyItMatters:
     "This is the engine that turns views into leads while you sleep. A reel that says “comment PRICE” and replies in DM within seconds catches people while they're still interested.",
   whatToDo: [
     "Press “New automation” and pick the type (Instagram comments, story replies, Facebook comments, YouTube comments, or DM keywords per channel).",
-    "Check that each important post or reel is covered, either by its own automation or by a Default one.",
+    "Check that each important post or reel is covered, either by its own automation or by an “All the others” one.",
     "Turn off automations for offers that have ended.",
     "Delete ones you don't need any more. The comment log keeps the history.",
   ],
@@ -18,7 +19,7 @@ export const automations: ScreenHelp = {
     {
       term: "All the others (default)",
       meaning:
-        "Runs on any post that has no automation of its own, so no comment goes unanswered. Specific automations always win over the default.",
+        "Runs on any post that has no automation of its own, so no comment goes unanswered. Specific automations always win over this one.",
     },
     {
       term: "Follow gate",
@@ -47,6 +48,7 @@ export const automations: ScreenHelp = {
 export const automationNew: ScreenHelp = {
   id: "automation-new",
   title: "New automation",
+  intro: "Pick what the bot should watch for, then what it should send.",
   whatThisIs:
     "Set up one rule: which posts or messages it watches, which words trigger it, and what the bot sends back.",
   whyItMatters:
@@ -54,7 +56,7 @@ export const automationNew: ScreenHelp = {
   whatToDo: [
     "Pick the type at the top: Instagram comments, story replies, Facebook comments, YouTube comments, or DM keywords for Instagram, Messenger or WhatsApp.",
     "Step 1 (comments only): chosen posts, all posts, or “All the others” for posts with no automation of their own.",
-    "Words: type each one and press Enter. DM keywords and YouTube can also use AI, so it fires when someone asks in their own words (“kitne ka hai?”). Or turn on “Catch all” and skip the words.",
+    "Words: type each one and press Enter. DM keywords and YouTube can also use AI, so it fires when someone asks in their own words (“kitne ka hai?”). Or turn on “Answer everything (catch all)” and skip the words.",
     "What they get back: a short public reply under the comment, then a private message and a link. Or pick a flow (a full conversation). On Instagram you can ask them to follow you first. “What they'll see” shows it as they would.",
     "YouTube is different: there are no private messages, so you only write the reply under the comment ({code} becomes the Short's code). Replies wait on the YouTube screen unless you let them post on Refresh.",
     "Name it (“Wedding reel – Nov”) and save. “More options” holds the things you rarely need.",
@@ -63,7 +65,7 @@ export const automationNew: ScreenHelp = {
   terms: [
     { term: "{username}", meaning: "Replaced with the person's Instagram handle or name." },
     {
-      term: "Catch all",
+      term: "Answer everything (catch all)",
       meaning:
         "Answers whatever no other automation took. A DM or story catch-all can send a message with no link, and you still get notified about the DM.",
     },
@@ -82,7 +84,7 @@ export const automationNew: ScreenHelp = {
   mistakes: [
     "Buttons longer than 20 characters get cut off.",
     "Writing one public reply. Use three or four, so replies don't look copied and spammy.",
-    "Turning on “Catch all” without listing words to skip. It answers complaints and “congrats!” too.",
+    "Turning on “Answer everything” without listing words to skip. It answers complaints and “congrats!” too.",
   ],
   related: [
     { href: "/triggers", label: "All automations" },

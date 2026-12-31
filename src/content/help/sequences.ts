@@ -3,6 +3,7 @@ import type { ScreenHelp } from "./types";
 export const sequences: ScreenHelp = {
   id: "sequences",
   title: "Follow-ups",
+  intro: "Messages the bot sends when someone goes quiet.",
   whatThisIs:
     "Timed messages the bot sends when a lead goes quiet. “Interested, no order yet” starts when an automation or flow starts for someone; “Payment link not paid” starts when they get a payment link; “Paid, details form not filled” starts when they pay and stops once the form is in. All come switched off.",
   whyItMatters:
@@ -43,6 +44,7 @@ export const sequences: ScreenHelp = {
 export const sequence: ScreenHelp = {
   id: "sequence",
   title: "Edit follow-up",
+  intro: "How long to wait, and what the bot says at each step.",
   whatThisIs:
     "The steps of one follow-up sequence: how long to wait, what the bot says, and which WhatsApp template to use if Meta's 24-hour window has closed by then.",
   whyItMatters:

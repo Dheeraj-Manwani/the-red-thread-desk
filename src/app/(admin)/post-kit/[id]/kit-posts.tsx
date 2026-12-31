@@ -1,14 +1,15 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Check, Copy, ExternalLink } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import { kitPostAction, type KitFormState } from "@/app/post-kit-actions";
 import { SubmitButton } from "@/components/pending";
 import { settle } from "@/components/toast";
 import { PlatformIcon, platformGridClass, platformShortName, platformTileClass } from "@/components/platform-icon";
-import { Badge, buttonClass, Card, inputClass, secondaryButtonClass } from "@/components/ui";
+import { Badge, buttonClass, Card, inputClass, Notice, secondaryButtonClass } from "@/components/ui";
 import type { PostPlatform } from "@/generated/prisma/client";
 import { hasCode, PLATFORM_GROUPS, PLATFORMS } from "@/lib/post-platforms";
+import { CopyButton, CopyField } from "@/components/copy-field";
 
 export type KitPostView = {
   id: string;
@@ -27,31 +28,6 @@ export type KitPostView = {
   people: number;
   paid: number;
 };
-
-function CopyButton({ text, label }: { text: string; label: string }) {
-  const [state, setState] = useState<"idle" | "done" | "failed">("idle");
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  return (
-    <button
-      type="button"
-      className={`${secondaryButtonClass} gap-1.5 py-1 text-xs`}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          setState("done");
-        } catch {
-          setState("failed");
-        }
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => setState("idle"), 2500);
-      }}
-    >
-      {state === "done" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-      <span aria-live="polite">{state === "done" ? "Copied" : state === "failed" ? "Select it and press Ctrl+C" : label}</span>
-    </button>
-  );
-}
 
 /** Opens every upload page still to do. Browsers allow one tab per click until you allow pop-ups for the app. */
 export function OpenAll({ platforms }: { platforms: PostPlatform[] }) {
@@ -79,10 +55,10 @@ export function OpenAll({ platforms }: { platforms: PostPlatform[] }) {
       )}
       {phoneOnly.length > 0 && <p className="text-xs text-neutral-500">Post from your phone: {phoneOnly.join(", ")}.</p>}
       {blocked > 0 && (
-        <p role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+        <Notice tone="warning">
           Your browser blocked {blocked} {blocked === 1 ? "tab" : "tabs"}. Click the pop-up icon at the end of the address
           bar, choose “Always allow”, then press the button again. Or open them one by one below.
-        </p>
+        </Notice>
       )}
     </div>
   );
@@ -98,12 +74,12 @@ function PostedCard({ post }: { post: KitPostView }) {
     <Card className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <PlatformIcon platform={post.platform} />
-        <h3 className="font-medium">{info.label}</h3>
+        <h3 className="text-base font-semibold">{info.label}</h3>
         <Badge tone="amber">{post.code}</Badge>
         <Badge tone="green">Posted {post.postedAt}</Badge>
       </div>
       <p className="text-sm text-neutral-700">
-        {post.people} {post.people === 1 ? "person" : "people"} sent {post.code} · {post.paid} paid{" "}
+        {post.people} {post.people === 1 ? "person" : "people"} sent {post.code}, {post.paid} paid{" "}
         {post.paid === 1 ? "order" : "orders"}
       </p>
       {info.channel && (
@@ -122,7 +98,7 @@ function PostedCard({ post }: { post: KitPostView }) {
             <ExternalLink className="h-3.5 w-3.5" /> See the post
           </a>
         )}
-        <SubmitButton name="intent" value="undo" className="text-xs text-neutral-500 underline hover:text-accent">
+        <SubmitButton name="intent" value="undo" className="text-sm text-neutral-600 underline hover:text-accent">
           Undo “posted”
         </SubmitButton>
         {state.error && <span className="text-xs text-accent">{state.error}</span>}
@@ -149,17 +125,17 @@ function DraftCard({ post, ai, note }: { post: KitPostView; ai: boolean; note?: 
         <input type="hidden" name="id" value={post.id} />
         <div className="flex flex-wrap items-center gap-2">
           <PlatformIcon platform={post.platform} />
-          <h3 className="font-medium">{info.label}</h3>
+          <h3 className="text-base font-semibold">{info.label}</h3>
           <Badge tone="amber">{post.code}</Badge>
           {info.uploadUrl ? (
-            <a href={info.uploadUrl} target="_blank" rel="noreferrer" className={`${secondaryButtonClass} ml-auto gap-1.5 py-1 text-xs`}>
+            <a href={info.uploadUrl} target="_blank" rel="noreferrer" className={`${secondaryButtonClass} ml-auto gap-1.5`}>
               <ExternalLink className="h-3.5 w-3.5" /> Open upload page
             </a>
           ) : (
             <span className="ml-auto text-xs text-neutral-500">Phone app</span>
           )}
         </div>
-        <ol className="list-decimal space-y-1 pl-5 text-xs text-neutral-600">
+        <ol className="list-decimal space-y-1 pl-5 text-sm text-neutral-600">
           {info.steps.map((s) => (
             <li key={s}>{s}</li>
           ))}
@@ -167,9 +143,9 @@ function DraftCard({ post, ai, note }: { post: KitPostView; ai: boolean; note?: 
         {[info.warning, note].map(
           (text) =>
             text && (
-              <p key={text} className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <Notice key={text} tone="warning">
                 {text}
-              </p>
+              </Notice>
             ),
         )}
 
@@ -179,7 +155,7 @@ function DraftCard({ post, ai, note }: { post: KitPostView; ai: boolean; note?: 
               <label htmlFor={`title-${post.id}`} className="text-sm font-medium">
                 Title
               </label>
-              <CopyButton text={title} label="Copy title" />
+              <CopyButton value={title} label="Copy title" />
             </div>
             <input
               id={`title-${post.id}`}
@@ -196,7 +172,7 @@ function DraftCard({ post, ai, note }: { post: KitPostView; ai: boolean; note?: 
             <label htmlFor={`caption-${post.id}`} className="text-sm font-medium">
               {info.captionLabel}
             </label>
-            <CopyButton text={caption} label={`Copy ${info.captionLabel.toLowerCase()}`} />
+            <CopyButton value={caption} label={`Copy ${info.captionLabel.toLowerCase()}`} />
           </div>
           <textarea
             id={`caption-${post.id}`}
@@ -217,10 +193,7 @@ function DraftCard({ post, ai, note }: { post: KitPostView; ai: boolean; note?: 
           </p>
         </div>
         {info.linkBox && post.link && (
-          <div className="flex items-center gap-2">
-            <input readOnly value={post.link} aria-label="Link to add to the post" className={`${inputClass} py-1 font-mono text-xs`} />
-            <CopyButton text={post.link} label="Copy link" />
-          </div>
+          <CopyField value={post.link} label="Link to add to the post" />
         )}
 
         <div className="flex flex-wrap items-center gap-2">
@@ -232,9 +205,11 @@ function DraftCard({ post, ai, note }: { post: KitPostView; ai: boolean; note?: 
             value="redraft"
             pendingLabel={ai ? "Writing…" : undefined}
             className={secondaryButtonClass}
-            onClick={(e) => {
-              if (changed && !window.confirm("This replaces the text you've edited. Carry on?")) e.preventDefault();
-            }}
+            confirm={
+              changed
+                ? { title: "Replace your edits?", body: "The text you've changed here will be written over.", action: "Replace them" }
+                : undefined
+            }
           >
             {ai ? "Rewrite with AI" : "Reset to standard text"}
           </SubmitButton>
@@ -263,9 +238,7 @@ function DraftCard({ post, ai, note }: { post: KitPostView; ai: boolean; note?: 
           </SubmitButton>
         </div>
         {state.error && (
-          <p role="alert" className="text-sm text-accent">
-            {state.error}
-          </p>
+          <Notice tone="error">{state.error}</Notice>
         )}
       </form>
     </Card>
@@ -315,8 +288,8 @@ export function KitPosts({ posts, ai, notes }: { posts: KitPostView[]; ai: boole
               {done.length} of {posts.length} posted
             </span>
           </p>
-          <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100" aria-hidden>
-            <div className="h-full bg-green-600 transition-[width]" style={{ width: `${(done.length / posts.length) * 100}%` }} />
+          <div className="h-1 overflow-hidden rounded-full bg-neutral-200" aria-hidden>
+            <div className="thread-x h-full transition-[width]" style={{ width: `${(done.length / posts.length) * 100}%` }} />
           </div>
         </div>
         {Object.entries(PLATFORM_GROUPS).map(([group, title]) => {
@@ -332,7 +305,7 @@ export function KitPosts({ posts, ai, notes }: { posts: KitPostView[]; ai: boole
                     type="button"
                     aria-pressed={p.id === current.id}
                     aria-label={`${PLATFORMS[p.platform].label}, ${p.postedAt ? "posted" : "not posted"}`}
-                    className={`${platformTileClass} ${p.id === current.id ? "border-red-600 bg-neutral-100" : "border-transparent"}`}
+                    className={`${platformTileClass} ${p.id === current.id ? "border-kumkum bg-neutral-100 font-medium" : "border-transparent"}`}
                     onClick={() => {
                       setSelection({ id: p.id, posted: Boolean(p.postedAt), justPosted: false });
                       // On a phone the panel is below the icons.
@@ -341,7 +314,7 @@ export function KitPosts({ posts, ai, notes }: { posts: KitPostView[]; ai: boole
                   >
                     <PlatformIcon platform={p.platform} />
                     {p.postedAt && (
-                      <span className="absolute top-1 left-1/2 ml-2 rounded-full border border-green-200 bg-green-50 p-0.5 text-green-800" aria-hidden>
+                      <span className="absolute top-1 left-1/2 ml-2 rounded-full bg-green-700 p-0.5 text-surface" aria-hidden>
                         <Check className="h-3 w-3" />
                       </span>
                     )}
@@ -364,14 +337,14 @@ export function KitPosts({ posts, ai, notes }: { posts: KitPostView[]; ai: boole
 
       {done.length > 0 && (
         <Card className="space-y-2">
-          <h2 className="text-sm font-medium">Results so far</h2>
+          <h2 className="text-lg font-semibold">Results so far</h2>
           <ul className="divide-y divide-neutral-100 text-sm">
             {done.map((p) => (
               <li key={p.id} className="flex items-center gap-2 py-2">
                 <PlatformIcon platform={p.platform} className="scale-75" />
                 <span className="min-w-0 flex-1">{PLATFORMS[p.platform].label}</span>
                 <span className="text-right text-neutral-600 tabular-nums">
-                  {p.people} {p.people === 1 ? "person" : "people"} · {p.paid} paid
+                  {p.people} {p.people === 1 ? "person" : "people"}, {p.paid} paid
                 </span>
               </li>
             ))}

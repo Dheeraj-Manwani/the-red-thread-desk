@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Badge, Card, Loading, PageTitle } from "@/components/ui";
+import { Badge, Card, Empty, Loading, PageTitle } from "@/components/ui";
 import { help } from "@/content/help";
 import { aiConfigured, captionCostUsd } from "@/lib/ai";
 import { db } from "@/lib/db";
@@ -21,7 +21,7 @@ async function Kits() {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
       <Card className="space-y-4">
-        <h2 className="font-medium">New video to post</h2>
+        <h2 className="text-lg leading-snug font-semibold">New video to post</h2>
         <NewKitForm
           storage={storageMode()}
           aiCost={aiConfigured() ? `US$${captionCostUsd(DEFAULT_PLATFORMS.length).toFixed(2)}` : null}
@@ -29,8 +29,8 @@ async function Kits() {
         />
       </Card>
       <Card className="space-y-3">
-        <h2 className="font-medium">Your kits</h2>
-        {kits.length === 0 && <p className="text-sm text-neutral-500">None yet. Your first one will show here.</p>}
+        <h2 className="text-lg leading-snug font-semibold">Your kits</h2>
+        {kits.length === 0 && <Empty title="No kits yet">Fill in the form and your first kit shows up here.</Empty>}
         <ul className="divide-y divide-neutral-100">
           {kits.map((k) => {
             const posted = k.posts.filter((p) => p.postedAt).length;
@@ -45,11 +45,11 @@ async function Kits() {
                   </Badge>
                 </div>
                 <p className="text-xs text-neutral-500">
-                  {formatDateTime(k.createdAt)}
+                  Made {formatDateTime(k.createdAt)}.
                   {posted > 0 && posted < k.posts.length && (
                     <>
                       {" "}
-                      · Left:{" "}
+                      Still to post:{" "}
                       {k.posts.length - posted > 4
                         ? `${k.posts.length - posted} platforms`
                         : k.posts.filter((p) => !p.postedAt).map((p) => PLATFORMS[p.platform].label).join(", ")}
@@ -69,7 +69,7 @@ export default function PostKitPage() {
   return (
     <>
       <PageTitle title="Post Kit" help={help.postKits} />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading shape="form" />}>
         <Kits />
       </Suspense>
     </>

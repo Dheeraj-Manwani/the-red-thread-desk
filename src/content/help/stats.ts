@@ -3,13 +3,14 @@ import type { ScreenHelp } from "./types";
 export const stats: ScreenHelp = {
   id: "stats",
   title: "Per-post stats",
+  intro: "How each post did, from comment to payment.",
   whatThisIs:
-    "How each post and reel performed: comments, how many matched an automation, DMs sent, links sent, follows gained, link clicks and revenue. Plus the overall funnel, revenue by channel, story replies and ice breakers, for the last 7, 30 or 90 days.",
+    "How each post and reel performed: comments, how many matched an automation, DMs sent, links sent, follows gained, link clicks and revenue. Plus the steps from comment to sale, money in by app, story replies and ice breakers, for the last 7, 30 or 90 days.",
   whyItMatters:
     "This tells you what to post next. A reel with many comments but no payments needs a better flow; a reel with fewer comments but several payments is worth posting again or turning into an ad.",
   whatToDo: [
     "Pick a time window at the top (7, 30 or 90 days).",
-    "Read the funnel from left to right. Each percentage is of the step before, so the biggest drop shows where people lose interest.",
+    "Read “From comment to sale” from top to bottom. Each percentage is of the step before, so the biggest drop shows where people lose interest.",
     "In the posts table, look at the Revenue column before Comments. Copy what the top earners did.",
     "If a post has comments but few matched, its automation keywords are missing what people actually write.",
     "If DMs go out but few links are clicked, rewrite the DM or button text.",
@@ -18,9 +19,9 @@ export const stats: ScreenHelp = {
   whenToCome: "Once a week, before planning the next week's posts.",
   terms: [
     {
-      term: "Funnel",
+      term: "From comment to sale",
       meaning:
-        "The steps from first interest to payment: comments → DMs sent → links sent → links clicked → paid orders. Each step loses some people; the aim is to lose fewer.",
+        "The steps from first interest to payment: comments, DMs sent, links sent, links clicked, paid orders. Each step loses some people; the aim is to lose fewer.",
     },
     { term: "Matched", meaning: "Comments that triggered an automation." },
     { term: "Follows gained", meaning: "People who weren't following you and followed because of the follow gate." },

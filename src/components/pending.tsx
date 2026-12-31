@@ -4,6 +4,8 @@ import { createContext, useContext, useEffect, useId, useRef, useState, useTrans
 import { useFormStatus } from "react-dom";
 import { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
+import { AlertDialog } from "@base-ui/react/alert-dialog";
+import { useTopLoader } from "nextjs-toploader";
 import { settle } from "@/components/toast";
 import type { ActionResult } from "@/lib/result";
 
@@ -64,9 +66,13 @@ export function ActionForm({
   );
 }
 
-/** A GET filter or search form: changes the address without reloading the page, and shows that it's working. */
-export function FilterForm({ action, ...props }: Omit<ComponentProps<"form">, "action" | "method" | "onSubmit"> & { action: string }) {
+/**
+ * A GET filter or search form: changes the address without reloading the page, and shows that it's working. Picking
+ * something from a list applies it straight away; typed text waits for Enter or the button.
+ */
+export function FilterForm({ action, ...props }: Omit<ComponentProps<"form">, "action" | "method" | "onSubmit" | "onChange"> & { action: string }) {
   const router = useRouter();
+  const loader = useTopLoader();
   const [pending, startTransition] = useTransition();
   const [active, setActive] = useState<string | null>(null);
 
@@ -77,12 +83,20 @@ export function FilterForm({ action, ...props }: Omit<ComponentProps<"form">, "a
     const query = new URLSearchParams();
     for (const [key, value] of new FormData(event.currentTarget, submitter)) query.append(key, String(value));
     setActive(submitter?.dataset.submitId ?? null);
+    loader.start(); // Next's own address change ends it.
     startTransition(() => router.push(`${action}?${query}`));
   }
 
   return (
     <FormContext value={{ pending, active, choose: () => {} }}>
-      <form {...props} action={action} onSubmit={submit} />
+      <form
+        {...props}
+        action={action}
+        onSubmit={submit}
+        onChange={(event) => {
+          if (event.target instanceof HTMLSelectElement) event.currentTarget.requestSubmit();
+        }}
+      />
     </FormContext>
   );
 }
@@ -110,7 +124,8 @@ function Busy({ busy, children }: { busy: boolean; children: ReactNode }) {
 /**
  * The submit button for every form that runs a server action: inside ActionForm, or a plain `<form action>`.
  * Disabled while the form is sending; the one pressed shows a spinner. `pendingLabel` replaces the label for
- * slow jobs, `action` gives this button its own server action.
+ * slow jobs, `action` gives this button its own server action. `confirm` asks first, for anything that can't be
+ * undone: its `title` is the question, `body` what happens, `action` the words on the button that goes ahead.
  */
 export function SubmitButton({
   children,
@@ -118,38 +133,80 @@ export function SubmitButton({
   disabled,
   pendingLabel,
   action,
+  confirm,
   onClick,
   ...props
-}: Omit<ComponentProps<"button">, "formAction" | "type" | "action"> & { pendingLabel?: string; action?: Action }) {
+}: Omit<ComponentProps<"button">, "formAction" | "type" | "action" | "ref"> & {
+  pendingLabel?: string;
+  action?: Action;
+  confirm?: { title: string; body?: string; action: string; /** Words on the button that backs out. */ keep?: string };
+}) {
   const form = useContext(FormContext);
   const status = useFormStatus();
   const id = useId();
+  const button = useRef<HTMLButtonElement>(null);
+  const confirmed = useRef(false);
+  const [asking, setAsking] = useState(false);
   const pending = form ? form.pending : status.pending;
   const mine = pending && (form ? form.active === id : !props.name || status.data?.get(props.name) === props.value);
 
   return (
-    <button
-      {...props}
-      type="submit"
-      data-submit-id={id}
-      formAction={action && asAction(action)}
-      disabled={disabled || pending}
-      aria-busy={mine || undefined}
-      onClick={(event) => {
-        onClick?.(event);
-        if (!event.defaultPrevented) form?.choose(action);
-      }}
-      className={`relative aria-busy:cursor-progress! aria-busy:opacity-100! ${className}`}
-    >
-      {pendingLabel && mine ? (
-        <span className="inline-flex items-center gap-2">
-          <Spinner />
-          {pendingLabel}
-        </span>
-      ) : (
-        <Busy busy={mine}>{children}</Busy>
+    <>
+      <button
+        {...props}
+        ref={button}
+        type="submit"
+        data-submit-id={id}
+        formAction={action && asAction(action)}
+        disabled={disabled || pending}
+        aria-busy={mine || undefined}
+        onClick={(event) => {
+          if (confirm && !confirmed.current) {
+            event.preventDefault();
+            setAsking(true);
+            return;
+          }
+          confirmed.current = false;
+          onClick?.(event);
+          if (!event.defaultPrevented) form?.choose(action);
+        }}
+        className={`relative aria-busy:cursor-progress! aria-busy:opacity-100! ${className}`}
+      >
+        {pendingLabel && mine ? (
+          <span className="inline-flex items-center gap-2">
+            <Spinner />
+            {pendingLabel}
+          </span>
+        ) : (
+          <Busy busy={mine}>{children}</Busy>
+        )}
+      </button>
+      {confirm && (
+        <AlertDialog.Root open={asking} onOpenChange={setAsking}>
+          <AlertDialog.Portal>
+            <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-black/50 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+            <AlertDialog.Popup className="fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl bg-surface p-5 text-neutral-900 shadow-pop transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
+              <AlertDialog.Title className="text-lg leading-snug font-semibold">{confirm.title}</AlertDialog.Title>
+              {confirm.body && <AlertDialog.Description className="mt-1.5 text-sm text-neutral-600">{confirm.body}</AlertDialog.Description>}
+              <div className="mt-5 flex flex-wrap justify-end gap-2">
+                <AlertDialog.Close className="min-h-10 rounded-lg border border-neutral-300 px-4 text-sm font-medium hover:bg-neutral-100">{confirm.keep ?? "Keep it"}</AlertDialog.Close>
+                <button
+                  type="button"
+                  className="min-h-10 rounded-lg bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-800"
+                  onClick={() => {
+                    confirmed.current = true;
+                    setAsking(false);
+                    button.current?.click();
+                  }}
+                >
+                  {confirm.action}
+                </button>
+              </div>
+            </AlertDialog.Popup>
+          </AlertDialog.Portal>
+        </AlertDialog.Root>
       )}
-    </button>
+    </>
   );
 }
 

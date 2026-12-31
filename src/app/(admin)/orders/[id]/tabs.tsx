@@ -10,13 +10,14 @@ import {
   sendQuoteLink,
 } from "@/app/order-actions";
 import { FileUpload } from "@/components/file-upload";
-import { Badge, buttonClass, Card, Field, inputClass, secondaryButtonClass } from "@/components/ui";
+import { Badge, buttonClass, Card, Field, inputClass, Notice, secondaryButtonClass } from "@/components/ui";
 import type { Contact, Order, OrderFile, Proof } from "@/generated/prisma/client";
 import { formatDateTime, formatDay } from "@/lib/format";
 import { proofUrl, type Rush, type Track } from "@/lib/fulfilment";
 import { formUrl, paymentPhone, STAGES, stageLabels } from "@/lib/orders";
 import { fileKind, type StorageMode } from "@/lib/storage";
 import { ActionForm, SubmitButton } from "@/components/pending";
+import { CopyField } from "@/components/copy-field";
 
 export type FullOrder = Order & { contact: Contact; proofs: Proof[]; files: OrderFile[] };
 
@@ -25,24 +26,20 @@ const iso = (d: Date | null | undefined) => d?.toISOString().slice(0, 10) ?? "";
 function WindowNote({ canMessage }: { canMessage: boolean }) {
   if (canMessage) return null;
   return (
-    <p className="text-xs text-amber-800">
-      The 24-hour window is closed, so the app can&apos;t message them now. Copy the link and send it from the app, or
-      wait for them to write.
-    </p>
+    <Notice tone="warning">
+      It&apos;s been over 24 hours since they wrote, so the app can&apos;t message them now. Copy the link and send it
+      from the app you chat in, or wait for them to write.
+    </Notice>
   );
-}
-
-function CopyLink({ url }: { url: string }) {
-  return <input readOnly value={url} className={`${inputClass} font-mono text-xs`} aria-label="Link to copy" />;
 }
 
 export function RushCard({ rush }: { rush: Rush | null }) {
   if (!rush) return null;
   return (
-    <Card className={`space-y-1 text-sm ${rush.tooLate ? "border-red-300 bg-red-50" : "border-amber-300 bg-amber-50"}`}>
-      <p className="font-medium">{rush.tooLate ? "Rush: too late at the normal pace" : "Rush: tight before the event"}</p>
+    <Notice tone={rush.tooLate ? "error" : "warning"}>
+      <p className="font-semibold">{rush.tooLate ? "Too late at the normal pace" : "Tight before the event"}</p>
       <p>{rush.message}</p>
-    </Card>
+    </Notice>
   );
 }
 
@@ -66,11 +63,11 @@ export function QuoteTab({
     <div className="space-y-4">
       <RushCard rush={rush} />
       <Card className="space-y-4">
-        <h2 className="font-medium">Quote</h2>
+        <h2 className="text-lg leading-snug font-semibold">Quote</h2>
         {paid ? (
           <div className="space-y-1 text-sm">
             <p>
-              {order.title} · ₹{order.amountInr.toLocaleString("en-IN")} · paid {formatDateTime(order.paidAt)}
+              {order.title}, ₹{order.amountInr.toLocaleString("en-IN")}, paid {formatDateTime(order.paidAt)}
             </p>
             {order.scope && <p className="whitespace-pre-wrap text-neutral-700">Includes: {order.scope}</p>}
             <p className="text-neutral-600">
@@ -82,10 +79,10 @@ export function QuoteTab({
           <ActionForm action={saveQuote} className="space-y-4">
             <input type="hidden" name="id" value={order.id} />
             <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
-              <Field label="For">
+              <Field label="What it's for">
                 <input name="title" required maxLength={80} defaultValue={order.title} className={inputClass} />
               </Field>
-              <Field label="Amount (₹)" hint={linkOut ? "A link for this amount is out. Locked." : undefined}>
+              <Field label="Price in ₹" hint={linkOut ? "Locked: a payment link for this amount is out." : undefined}>
                 <input
                   name="amountInr"
                   type="number"
@@ -122,16 +119,16 @@ export function QuoteTab({
       </Card>
 
       <Card className="space-y-3 text-sm">
-        <h2 className="font-medium">Payment</h2>
+        <h2 className="text-lg leading-snug font-semibold">Payment</h2>
         {order.paymentLinkUrl && (
-          <p className="break-all">
-            <a href={order.paymentLinkUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline">
-              {order.paymentLinkUrl}
-            </a>{" "}
-            <Badge tone={paid ? "green" : order.paymentStatus === "UNPAID" ? "grey" : "red"}>
-              {order.paymentStatus.toLowerCase()}
-            </Badge>
-          </p>
+          <>
+            <p>
+              <Badge tone={paid ? "green" : order.paymentStatus === "UNPAID" ? "grey" : "red"}>
+                {paid ? "Paid" : order.paymentStatus === "UNPAID" ? "Not paid yet" : "This link no longer works"}
+              </Badge>
+            </p>
+            {!paid && <CopyField value={order.paymentLinkUrl} label="Payment link" />}
+          </>
         )}
         {!paid && (
           <div className="flex flex-wrap gap-2">
@@ -148,12 +145,12 @@ export function QuoteTab({
             )}
             <ActionForm action={markOrderPaid}>
               <input type="hidden" name="id" value={order.id} />
-              <SubmitButton className={secondaryButtonClass}>Mark paid (outside Cashfree)</SubmitButton>
+              <SubmitButton className={secondaryButtonClass}>They paid another way</SubmitButton>
             </ActionForm>
           </div>
         )}
         {!paid && !order.paymentLinkId && <WindowNote canMessage={canMessage} />}
-        {!canCharge && !paid && <p className="text-xs text-neutral-500">Add Cashfree keys in .env to send payment links.</p>}
+        {!canCharge && !paid && <p className="text-xs text-neutral-500">To send payment links from here, Cashfree has to be connected first.</p>}
       </Card>
     </div>
   );
@@ -182,7 +179,7 @@ export function DetailsTab({
   return (
     <div className="space-y-4">
       <Card className="space-y-3 text-sm">
-        <h2 className="font-medium">Details form</h2>
+        <h2 className="text-lg leading-snug font-semibold">Details form</h2>
         {!paid && !link ? (
           <p className="text-neutral-600">The form link is made when the order is paid, and sent to them by itself.</p>
         ) : (
@@ -196,7 +193,7 @@ export function DetailsTab({
                 <Badge tone="red">Not sent yet</Badge>
               )}
             </p>
-            {link && <CopyLink url={link} />}
+            {link && <CopyField value={link} label="Details form link" />}
             <div className="flex flex-wrap gap-2">
               <ActionForm action={sendFormAction}>
                 <input type="hidden" name="id" value={order.id} />
@@ -207,7 +204,7 @@ export function DetailsTab({
               {!order.detailsAt && (
                 <ActionForm action={detailsDoneAction}>
                   <input type="hidden" name="id" value={order.id} />
-                  <SubmitButton className={secondaryButtonClass}>They sent the details in chat: start the clock</SubmitButton>
+                  <SubmitButton className={secondaryButtonClass}>They sent the details in chat</SubmitButton>
                 </ActionForm>
               )}
             </div>
@@ -218,7 +215,7 @@ export function DetailsTab({
           {order.dueAt ? (
             <>
               Due <strong>{formatDay(order.dueAt)}</strong>
-              {track && track.key !== "on_track" ? ` · ${track.label}` : ""}.
+              {track && track.key !== "on_track" ? `, ${track.label.toLowerCase()}` : ""}.
             </>
           ) : (
             `The delivery clock starts when the details are in: ${order.deliveryDays ?? defaultDays} business days, Sundays off.`
@@ -228,16 +225,16 @@ export function DetailsTab({
 
       {(order.files.length > 0 || chatPhotos.length > 0) && (
         <Card className="space-y-3 text-sm">
-          <h2 className="font-medium">Photos</h2>
+          <h2 className="text-lg leading-snug font-semibold">Photos</h2>
           {order.files.length > 0 && (
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {order.files.map((f) => (
                 <a key={f.id} href={f.url} target="_blank" rel="noreferrer" className="block" title={f.name ?? undefined}>
                   {fileKind(f.contentType ?? f.url) === "image" ? (
                     // eslint-disable-next-line @next/next/no-img-element -- customer uploads
-                    <img src={f.url} alt={f.name ?? "Photo"} className="aspect-square w-full rounded border border-neutral-200 object-cover" />
+                    <img src={f.url} alt={f.name ?? "Photo"} className="aspect-square w-full rounded-lg border border-neutral-200 object-cover" />
                   ) : (
-                    <span className="flex aspect-square items-center justify-center rounded border border-neutral-200 text-xs">
+                    <span className="flex aspect-square items-center justify-center rounded-lg border border-neutral-200 p-1 text-center text-xs break-all">
                       {f.name ?? "File"}
                     </span>
                   )}
@@ -283,13 +280,13 @@ export function DetailsTab({
               name="details"
               rows={8}
               defaultValue={details.map(([k, v]) => `${k}: ${String(v).replace(/\n/g, " / ")}`).join("\n")}
-              className={`${inputClass} font-mono text-xs`}
+              className={inputClass}
             />
           </Field>
           <Field label="Notes (only you see these)">
             <textarea name="notes" rows={3} defaultValue={order.notes ?? ""} className={inputClass} />
           </Field>
-          <SubmitButton className={buttonClass}>Save</SubmitButton>
+          <SubmitButton className={buttonClass}>Save changes</SubmitButton>
         </ActionForm>
       </Card>
     </div>
@@ -297,7 +294,7 @@ export function DetailsTab({
 }
 
 const proofTone = { SENT: "amber", APPROVED: "green", CHANGES: "red" } as const;
-const proofLabel = { SENT: "waiting for them", APPROVED: "approved", CHANGES: "changes asked" } as const;
+const proofLabel = { SENT: "Waiting for them", APPROVED: "Approved", CHANGES: "Changes asked" } as const;
 
 export function ProofsTab({ order, storage, canMessage }: { order: FullOrder; storage: StorageMode | null; canMessage: boolean }) {
   const proofs = [...order.proofs].sort((a, b) => b.version - a.version);
@@ -305,7 +302,7 @@ export function ProofsTab({ order, storage, canMessage }: { order: FullOrder; st
   return (
     <div className="space-y-4">
       <Card className="space-y-3">
-        <h2 className="font-medium">Send version {next}</h2>
+        <h2 className="text-lg leading-snug font-semibold">Send version {next}</h2>
         <ActionForm action={addProofAction} className="space-y-3">
           <input type="hidden" name="id" value={order.id} />
           {storage ? (
@@ -318,16 +315,16 @@ export function ProofsTab({ order, storage, canMessage }: { order: FullOrder; st
               label="Upload the preview (video, image or PDF)"
             />
           ) : (
-            <p className="text-xs text-neutral-500">Uploads need BLOB_READ_WRITE_TOKEN. Paste a link instead.</p>
+            <Notice>File uploads aren&apos;t set up yet. Paste a link instead.</Notice>
           )}
-          <Field label="…or a link" hint="Google Drive, unlisted YouTube or Canva. Make sure anyone with the link can view it.">
+          <Field label="Or paste a link" hint="Google Drive, unlisted YouTube or Canva. Make sure anyone with the link can view it.">
             <input name="link" type="url" placeholder="https://" className={inputClass} />
           </Field>
           <Field label="What's new (optional)" hint="Shown on the approval page, e.g. “Names bigger, venue time fixed”.">
             <input name="note" maxLength={500} className={inputClass} />
           </Field>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="send" defaultChecked={canMessage} disabled={!canMessage} className="h-4 w-4 accent-red-700" />
+            <input type="checkbox" name="send" defaultChecked={canMessage} disabled={!canMessage} />
             Send them the approval link now
           </label>
           <WindowNote canMessage={canMessage} />
@@ -337,28 +334,28 @@ export function ProofsTab({ order, storage, canMessage }: { order: FullOrder; st
 
       {proofs.length > 0 && (
         <Card className="space-y-3 text-sm">
-          <h2 className="font-medium">Versions</h2>
+          <h2 className="text-lg leading-snug font-semibold">Versions</h2>
           <ul className="divide-y divide-neutral-100">
             {proofs.map((p, i) => (
               <li key={p.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">v{p.version}</span>
+                  <span className="font-semibold">Version {p.version}</span>
                   <Badge tone={i > 0 && p.status === "SENT" ? "grey" : proofTone[p.status]}>
-                    {i > 0 && p.status === "SENT" ? "replaced" : proofLabel[p.status]}
+                    {i > 0 && p.status === "SENT" ? "Replaced" : proofLabel[p.status]}
                   </Badge>
                   <span className="text-xs text-neutral-500">
                     {p.sentAt ? `sent ${formatDateTime(p.sentAt)}` : "link not sent by the app"}
-                    {p.respondedAt ? ` · answered ${formatDateTime(p.respondedAt)}` : ""}
+                    {p.respondedAt ? `, answered ${formatDateTime(p.respondedAt)}` : ""}
                   </span>
                 </div>
                 {p.note && <p className="text-neutral-600">What&apos;s new: {p.note}</p>}
-                {p.comment && <p className="whitespace-pre-wrap rounded bg-red-50 p-2 text-accent-strong">They asked: {p.comment}</p>}
-                <div className="flex flex-wrap items-center gap-3 text-xs">
+                {p.comment && <p className="whitespace-pre-wrap rounded-lg bg-red-50 px-3 py-2 text-accent-strong">They asked: {p.comment}</p>}
+                <div className="flex flex-wrap items-center gap-4">
                   <a href={p.url} target="_blank" rel="noreferrer" className="text-accent hover:underline">
-                    Preview file
+                    Open the file
                   </a>
                   <Link href={`/p/${p.token}`} target="_blank" className="text-accent hover:underline">
-                    Approval page
+                    See their approval page
                   </Link>
                   {i === 0 && p.status === "SENT" && !p.sentAt && (
                     <ActionForm action={sendProofAction}>
@@ -369,7 +366,7 @@ export function ProofsTab({ order, storage, canMessage }: { order: FullOrder; st
                     </ActionForm>
                   )}
                 </div>
-                {i === 0 && p.status === "SENT" && <CopyLink url={proofUrl(p)} />}
+                {i === 0 && p.status === "SENT" && <CopyField value={proofUrl(p)} label="Approval page link" />}
               </li>
             ))}
           </ul>
@@ -405,7 +402,7 @@ export function DeliveryTab({ order, storage, canMessage }: { order: FullOrder; 
       )}
 
       <Card className="space-y-3">
-        <h2 className="font-medium">{delivered ? "Send the final file again" : "Final file"}</h2>
+        <h2 className="text-lg leading-snug font-semibold">{delivered ? "Send the final file again" : "Final file"}</h2>
         <ActionForm action={deliverAction} className="space-y-3">
           <input type="hidden" name="id" value={order.id} />
           {storage ? (
@@ -418,9 +415,9 @@ export function DeliveryTab({ order, storage, canMessage }: { order: FullOrder; 
               label="Upload the final invite"
             />
           ) : (
-            <p className="text-xs text-neutral-500">Uploads need BLOB_READ_WRITE_TOKEN. Paste a link instead.</p>
+            <Notice>File uploads aren&apos;t set up yet. Paste a link instead.</Notice>
           )}
-          <Field label="…or a link" hint={order.finalUrl ? "Empty = the file already saved." : undefined}>
+          <Field label="Or paste a link" hint={order.finalUrl ? "Empty = the file already saved." : undefined}>
             <input name="link" type="url" placeholder="https://" className={inputClass} />
           </Field>
           <p className="text-xs text-neutral-500">
@@ -434,7 +431,7 @@ export function DeliveryTab({ order, storage, canMessage }: { order: FullOrder; 
             </SubmitButton>
             {!delivered && (
               <SubmitButton name="mode" value="mark" className={secondaryButtonClass}>
-                Mark delivered (sent another way)
+                I sent it another way
               </SubmitButton>
             )}
           </div>

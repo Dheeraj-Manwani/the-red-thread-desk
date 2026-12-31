@@ -1,10 +1,8 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { saveSequence } from "@/app/actions";
-import { InfoButton } from "@/components/info-button";
-import { buttonClass, Card, Field, inputClass, Loading } from "@/components/ui";
+import { buttonClass, Card, Field, inputClass, Loading, PageTitle } from "@/components/ui";
 import { help } from "@/content/help";
 import { bodyText, variableCount } from "@/lib/broadcasts";
 import { comingLater } from "@/lib/coming-later";
@@ -27,13 +25,7 @@ async function Editor({ params }: { params: Params }) {
   return (
     <ActionForm action={saveSequence} className="space-y-4">
       <input type="hidden" name="id" value={sequence.id} />
-      <div className="flex flex-wrap items-center gap-2">
-        <Link href="/sequences" className="text-sm text-neutral-600 hover:underline">
-          ← Follow-ups
-        </Link>
-        <h1 className="text-xl font-semibold">{sequence.name}</h1>
-        <InfoButton help={help.sequence} />
-      </div>
+      <PageTitle title={sequence.name} help={help.sequence} back={{ href: "/sequences", label: "Follow-ups" }} />
 
       <Card className="space-y-3">
         <Field label="Name">
@@ -51,9 +43,9 @@ async function Editor({ params }: { params: Params }) {
 
       {rows.map((step, i) => (
         <Card key={i} className="space-y-3">
-          <h2 className="font-medium">
+          <h2 className="text-lg leading-snug font-semibold">
             Step {i + 1}
-            {!step && <span className="ml-2 text-xs font-normal text-neutral-500">(empty: fill in to add a step)</span>}
+            {!step && <span className="ml-2 text-xs font-normal text-neutral-500">Empty. Fill it in to add a step.</span>}
           </h2>
           <div className="grid gap-3 sm:grid-cols-[9rem_1fr]">
             <Field label="Wait (hours)" hint={i === 0 ? "After it starts." : "After the previous step."}>
@@ -91,14 +83,14 @@ async function Editor({ params }: { params: Params }) {
         </Card>
       ))}
 
-      <SubmitButton className={buttonClass}>Save sequence</SubmitButton>
+      <SubmitButton className={buttonClass}>Save follow-up</SubmitButton>
     </ActionForm>
   );
 }
 
 export default function SequencePage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<Loading shape="form" />}>
       <Editor params={params} />
     </Suspense>
   );

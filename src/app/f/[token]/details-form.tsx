@@ -6,6 +6,7 @@ import { FileUpload } from "@/components/file-upload";
 import { SubmitButton } from "@/components/pending";
 import { publicButton, publicInput } from "@/components/public-shell";
 import { settle } from "@/components/toast";
+import { Notice } from "@/components/ui";
 
 type Defaults = Record<string, string>;
 
@@ -13,10 +14,10 @@ const longDay = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "lo
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <label className="block space-y-1">
-      <span className="text-sm font-medium text-neutral-800">{label}</span>
+    <label className="block space-y-1.5">
+      <span className="text-base font-medium">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-neutral-500">{hint}</span>}
+      {hint && <span className="block text-sm text-neutral-500">{hint}</span>}
     </label>
   );
 }
@@ -55,8 +56,8 @@ export function DetailsForm({
   }
   if (!editing && !pending && !state.error) {
     return (
-      <div className="space-y-4 rounded-2xl border border-red-100 bg-surface p-5 text-center shadow-sm">
-        <p className="text-base text-neutral-800">We have your details, thank you! 💌</p>
+      <div className="space-y-4 rounded-xl border border-neutral-200 bg-surface p-5">
+        <h2 className="text-xl font-semibold">We have your details, thank you</h2>
         <p className="text-sm text-neutral-600">Need to change something? You can update them below.</p>
         <button type="button" onClick={edit} className={publicButton}>
           Update details
@@ -72,13 +73,14 @@ export function DetailsForm({
         setEditing(false);
         action(data);
       }}
-      className="space-y-5 rounded-2xl border border-red-100 bg-surface p-5 shadow-sm"
+      className="space-y-6 rounded-xl border border-neutral-200 bg-surface p-5"
     >
-      {state.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-accent-strong">{state.error}</p>}
-      <Row label="Names on the invite *" hint="As they should appear, for example “Priya & Rahul”.">
+      {state.error && <Notice tone="error">{state.error}</Notice>}
+      <p className="text-sm text-neutral-600">Only the names and the date are needed. Leave anything else empty if you don&apos;t know it yet.</p>
+      <Row label="Names on the invite" hint="As they should appear, for example “Priya & Rahul”.">
         <input name="couple_names" required defaultValue={values.couple_names} maxLength={200} className={publicInput} />
       </Row>
-      <Row label="Event date *" hint="The main day (wedding, reception...). List the other functions below.">
+      <Row label="Event date" hint="The main day (wedding, reception...). List the other functions below.">
         <input name="event_date" type="date" required defaultValue={values.event_date} className={publicInput} />
       </Row>
       <Row label="Family names" hint="Parents' or grandparents' names, if they should be on the invite.">
@@ -111,7 +113,7 @@ export function DetailsForm({
         <input name="music" defaultValue={values.music} maxLength={500} className={publicInput} />
       </Row>
       <div className="space-y-1">
-        <span className="text-sm font-medium text-neutral-800">Photos</span>
+        <span className="text-base font-medium">Photos</span>
         {storage ? (
           <FileUpload
             endpoint={`/api/f/${token}/upload`}
@@ -127,7 +129,7 @@ export function DetailsForm({
         ) : (
           <p className="text-xs text-neutral-500">Send photos to us in the chat.</p>
         )}
-        <span className="block text-xs text-neutral-500">
+        <span className="block text-sm text-neutral-500">
           Up to 10 photos of the couple (or the person the invite is for).
           {photosSoFar > 0 && ` We already have ${photosSoFar}; new ones are added to them.`}
         </span>
@@ -144,11 +146,11 @@ export function DetailsForm({
 
 function Thanks({ due, onEdit }: { due?: string; onEdit: () => void }) {
   return (
-    <div className="space-y-4 rounded-2xl border border-red-100 bg-surface p-5 text-center shadow-sm">
-      <p className="text-2xl">💌</p>
-      <p className="text-base font-medium text-neutral-900">Thank you! We have everything we need.</p>
+    <div className="space-y-4 rounded-xl border border-neutral-200 bg-surface p-5">
+      <span aria-hidden className="thread-x block h-1 w-16 rounded-full" />
+      <h2 className="text-xl font-semibold">Thank you! We have everything we need.</h2>
       {due && (
-        <p className="text-sm text-neutral-600">
+        <p className="text-base text-neutral-600">
           We&apos;ll send the first preview by <strong>{longDay.format(new Date(`${due}T00:00:00Z`))}</strong>, in the same
           chat where you ordered.
         </p>

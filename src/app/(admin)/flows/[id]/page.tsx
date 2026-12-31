@@ -1,10 +1,9 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { FlowBuilder } from "@/app/(admin)/flows/[id]/flow-builder";
 import { InfoButton } from "@/components/info-button";
-import { Loading } from "@/components/ui";
+import { BackLink, Loading } from "@/components/ui";
 import { help } from "@/content/help";
 import { db } from "@/lib/db";
 import { parseGraph } from "@/lib/flows/graph";
@@ -37,13 +36,11 @@ export default function FlowPage({ params }: { params: Promise<{ id: string }> }
   return (
     // Full width: the canvas needs more room than the 5xl column.
     <div className="w-full">
-      <div className="mb-3 flex items-center gap-3 text-sm">
-        <Link href="/flows" className="text-neutral-600 hover:underline">
-          ← Flows
-        </Link>
+      <div className="flex items-start justify-between gap-3">
+        <BackLink href="/flows" label="Flows" />
         <InfoButton help={help.flowBuilder} />
       </div>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading shape="canvas" />}>
         <Builder params={params} />
       </Suspense>
     </div>

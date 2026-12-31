@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Board, type BoardCard } from "@/app/(admin)/orders/board";
 import { LinkSpinner } from "@/components/pending";
-import { Badge, Card, Loading, PageTitle } from "@/components/ui";
+import { Badge, buttonClass, Card, Empty, Loading, PageTitle, TabLink, Tabs } from "@/components/ui";
 import { help } from "@/content/help";
 import { db } from "@/lib/db";
 import { daysUntil, formatDateTime } from "@/lib/format";
@@ -48,63 +48,61 @@ async function Orders({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="space-y-4">
-      <nav className="flex gap-2 text-sm">
-        {[
-          ["board", "Board"],
-          ["list", "List"],
-        ].map(([v, label]) => (
-          <Link
-            key={v}
-            href={`/orders?view=${v}`}
-            className={`relative rounded-md border px-3 py-1.5 ${
-              (v === "list") === list ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
-            }`}
-          >
-            {label}
-            <LinkSpinner />
-          </Link>
-        ))}
-      </nav>
+      {orders.length > 0 && (
+        <Tabs label="How to show orders">
+          <TabLink href="/orders?view=board" active={!list}>
+            Board
+          </TabLink>
+          <TabLink href="/orders?view=list" active={list}>
+            List
+          </TabLink>
+        </Tabs>
+      )}
       {orders.length === 0 && (
-        <Card>
-          <p className="text-sm text-neutral-600">
-            No orders yet. They appear when a flow&apos;s Payment link step runs, or when you send a payment link from the
-            inbox.
-          </p>
-        </Card>
+        <Empty
+          title="No orders yet"
+          action={
+            <Link href="/inbox" className={`relative ${buttonClass}`}>
+              Open the inbox
+              <LinkSpinner />
+            </Link>
+          }
+        >
+          An order starts when you send someone a quote or payment link from their chat, or when the bot sends one for you.
+        </Empty>
       )}
       {orders.length > 0 && !list && <Board cards={cards} stages={STAGES.map((s) => ({ id: s, label: stageLabels[s] }))} />}
       {orders.length > 0 && list && (
-        <Card className="overflow-x-auto p-0">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-neutral-200 text-neutral-500">
+        <Card flush className="overflow-x-auto">
+          <table className="data-table">
+            <thead>
               <tr>
-                <th className="px-4 py-2 font-medium">Order</th>
-                <th className="px-4 py-2 font-medium">Customer</th>
-                <th className="px-4 py-2 font-medium">Item</th>
-                <th className="px-4 py-2 text-right font-medium">Amount (₹)</th>
-                <th className="px-4 py-2 font-medium">Stage</th>
-                <th className="px-4 py-2 font-medium">Event</th>
-                <th className="px-4 py-2 font-medium">Delivery</th>
-                <th className="px-4 py-2 font-medium">Created</th>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Item</th>
+                <th className="num">Amount (₹)</th>
+                <th>Stage</th>
+                <th>Event</th>
+                <th>Delivery</th>
+                <th>Created</th>
               </tr>
             </thead>
             <tbody>
               {cards.map((c, i) => (
-                <tr key={c.id} className="border-b border-neutral-100 last:border-0">
-                  <td className="px-4 py-2">
+                <tr key={c.id}>
+                  <td>
                     <Link href={`/orders/${c.id}`} className="font-medium hover:underline">
                       {c.label}
                     </Link>
                   </td>
-                  <td className="px-4 py-2">{c.couple ?? c.who}</td>
-                  <td className="px-4 py-2">{c.title}</td>
-                  <td className="px-4 py-2 text-right">{c.amountInr.toLocaleString("en-IN")}</td>
-                  <td className="px-4 py-2">
+                  <td>{c.couple ?? c.who}</td>
+                  <td>{c.title}</td>
+                  <td className="num">{c.amountInr.toLocaleString("en-IN")}</td>
+                  <td>
                     <Badge tone={c.paid ? "green" : "grey"}>{stageLabels[orders[i].stage]}</Badge>
                   </td>
-                  <td className="px-4 py-2">{c.eventDate ?? "—"}</td>
-                  <td className="px-4 py-2">
+                  <td>{c.eventDate ?? "—"}</td>
+                  <td>
                     {c.track ? <Badge tone={c.track.tone}>{c.track.label}</Badge> : "—"}
                     {c.rush && (
                       <span title={c.rush}>
@@ -113,7 +111,7 @@ async function Orders({ searchParams }: { searchParams: SearchParams }) {
                       </span>
                     )}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2 text-neutral-500">{formatDateTime(orders[i].createdAt)}</td>
+                  <td className="whitespace-nowrap text-neutral-500">{formatDateTime(orders[i].createdAt)}</td>
                 </tr>
               ))}
             </tbody>
@@ -128,7 +126,7 @@ export default function OrdersPage({ searchParams }: { searchParams: SearchParam
   return (
     <div className="w-full">
       <PageTitle title="Orders" help={help.orders} />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading shape="board" />}>
         <Orders searchParams={searchParams} />
       </Suspense>
     </div>

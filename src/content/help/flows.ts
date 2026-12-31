@@ -3,6 +3,7 @@ import type { ScreenHelp } from "./types";
 export const flows: ScreenHelp = {
   id: "flows",
   title: "Flows",
+  intro: "Step-by-step chats the bot runs for you.",
   whatThisIs:
     "Your saved conversation scripts. A flow is a step-by-step chat the bot runs: greet, ask questions, show designs or packages, collect details, send a payment link, or hand the person to you.",
   whyItMatters:
@@ -28,6 +29,7 @@ export const flows: ScreenHelp = {
 export const flowBuilder: ScreenHelp = {
   id: "flow-builder",
   title: "Flow builder",
+  intro: "Each box is one step. Drag from one box to another to set what comes next.",
   whatThisIs:
     "The canvas where you build a flow. Each box is a step; arrows connect them in the order the bot follows. Buttons on a step can lead to different next steps.",
   whyItMatters:

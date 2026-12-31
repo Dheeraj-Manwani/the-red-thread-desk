@@ -6,6 +6,8 @@ export type ScreenHelp = {
   /** Stable key, used to remember that the modal was opened once on this browser. */
   id: string;
   title: string;
+  /** One line under the screen's title: what to do here, in plain words. */
+  intro?: string;
   /** One short paragraph: what this screen is. */
   whatThisIs: string;
   /** How this screen makes or saves money. */

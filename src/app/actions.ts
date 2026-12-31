@@ -704,10 +704,10 @@ export const createCreative = guarded(async (form: FormData) => {
   const postId = String(form.get("postId") ?? "") || null;
   const post = postId ? await db.post.findUnique({ where: { id: postId } }) : null;
   const typed = String(form.get("name") ?? "").trim();
-  const name = typed || (post ? postTitle(post) : "New creative");
+  const name = typed || (post ? postTitle(post) : "New video");
   const creative = await db.creative.create({ data: { name: name.slice(0, 80) } });
   if (post) await db.post.update({ where: { id: post.id }, data: { creativeId: creative.id } });
-  await flash("Creative created.");
+  await flash("Video added.");
   redirect(post ? "/content" : `/content/${creative.id}`);
 });
 
@@ -727,9 +727,9 @@ export const updateCreative = guarded(async (form: FormData) => {
   const id = String(form.get("id"));
   const name = String(form.get("name") ?? "").trim().slice(0, 80);
   const notes = String(form.get("notes") ?? "").slice(0, 2000);
-  if (!name) throw new Error("Give the creative a name.");
+  if (!name) throw new Error("Give the video a name.");
   await db.creative.update({ where: { id }, data: { name, notes } });
-  await flash("Creative saved.");
+  await flash("Saved.");
   redirect(`/content/${id}`);
 });
 
@@ -737,7 +737,7 @@ export const updateCreative = guarded(async (form: FormData) => {
 export const deleteCreative = guarded(async (form: FormData) => {
   await requireAdmin();
   await db.creative.delete({ where: { id: String(form.get("id")) } });
-  await flash("Creative deleted.");
+  await flash("Video deleted.");
   redirect("/content");
 });
 

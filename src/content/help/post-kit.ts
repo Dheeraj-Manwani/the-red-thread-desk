@@ -3,6 +3,7 @@ import type { ScreenHelp } from "./types";
 export const postKits: ScreenHelp = {
   id: "post-kits",
   title: "Post Kit",
+  intro: "Upload a video once and get the text for every platform.",
   whatThisIs:
     "Gets one video ready for every platform. You upload it once and say what's in it, and you get a separate text for each platform you tick (Instagram, YouTube, Facebook, Threads, Pinterest, Snapchat, ShareChat, Moj and more), each with its own code. If an AI chat writes your texts, paste its JSON instead. You do the posting yourself; the app never posts for you.",
   whyItMatters:
@@ -13,7 +14,7 @@ export const postKits: ScreenHelp = {
     "Say what's in the video. The better this is, the better the texts are.",
     "Add a price or offer only if it's true today.",
     "Tap the icon of any platform you don't use to untick it, then press “Make the Post Kit”. TikTok and Google Business start unticked: TikTok is blocked in India, and Google doesn't allow online-only businesses.",
-    "To have an AI chat write the texts: choose “Paste JSON”, tick your platforms, press “Copy instructions for AI”, paste them into the chat, fill in the video details at the end, then paste its reply into the JSON box.",
+    "To have an AI chat write the texts: choose “Paste from an AI chat”, tick your platforms, press “Copy instructions for AI”, paste them into the chat, fill in the video details at the end, then paste its reply into the box.",
   ],
   whenToCome: "Each time you have a new video. Three to five good videos a week is plenty to start with.",
   terms: [
@@ -40,6 +41,7 @@ export const postKits: ScreenHelp = {
 export const postKit: ScreenHelp = {
   id: "post-kit",
   title: "Posting a kit",
+  intro: "Pick a platform, open its upload page, copy the text, then mark it posted.",
   whatThisIs:
     "The texts for one video. Each platform is an icon: pick one to see its text, with buttons to open the upload page and copy it. A tick on the icon means you've posted there, and “Results so far” shows how many people sent each code and how many paid.",
   whyItMatters:

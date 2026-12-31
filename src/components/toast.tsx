@@ -53,22 +53,22 @@ export async function settle<T>(run: () => Promise<T>): Promise<T | { error: str
 }
 
 const looks = {
-  success: { icon: CircleCheck, box: "border-green-200 bg-green-50 text-green-800" },
-  error: { icon: CircleAlert, box: "border-red-200 bg-red-50 text-accent-strong" },
-  info: { icon: Info, box: "border-neutral-200 bg-surface text-neutral-800" },
+  success: { icon: CircleCheck, tint: "text-green-700" },
+  error: { icon: CircleAlert, tint: "text-accent" },
+  info: { icon: Info, tint: "text-neutral-500" },
 };
 
 function ToastList() {
   return Toast.useToastManager().toasts.map((t) => {
-    const { icon: Icon, box } = looks[(t.type as ToastTone) in looks ? (t.type as ToastTone) : "info"];
+    const { icon: Icon, tint } = looks[(t.type as ToastTone) in looks ? (t.type as ToastTone) : "info"];
     return (
       <Toast.Root
         key={t.id}
         toast={t}
-        className={`pointer-events-auto w-full rounded-lg border shadow-lg transition-[opacity,translate] duration-200 data-ending-style:translate-y-2 data-ending-style:opacity-0 data-limited:hidden data-starting-style:translate-y-2 data-starting-style:opacity-0 ${box}`}
+        className={`pointer-events-auto w-full rounded-xl bg-surface text-neutral-900 shadow-pop transition-[opacity,translate] duration-200 data-ending-style:translate-y-2 data-ending-style:opacity-0 data-limited:hidden data-starting-style:translate-y-2 data-starting-style:opacity-0`}
       >
-        <Toast.Content className="flex items-start gap-2 py-2.5 pr-2 pl-3 text-sm">
-          <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+        <Toast.Content className="flex items-start gap-2.5 py-3 pr-2.5 pl-3.5 text-sm">
+          <Icon className={`mt-0.5 h-[18px] w-[18px] shrink-0 ${tint}`} aria-hidden />
           <Toast.Description className="min-w-0 flex-1 break-words" />
           <Toast.Close aria-label="Dismiss" className="shrink-0 rounded p-0.5 opacity-70 hover:opacity-100">
             <X className="h-4 w-4" />

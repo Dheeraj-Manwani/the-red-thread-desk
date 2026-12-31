@@ -3,6 +3,7 @@ import type { ScreenHelp } from "./types";
 export const settings: ScreenHelp = {
   id: "settings",
   title: "Settings",
+  intro: "Connect your accounts and choose how the app behaves.",
   whatThisIs:
     "The connections that make the app work: Instagram, Facebook and WhatsApp accounts and their webhooks, the AI (with its monthly spending cap), Cashfree payments, the catalogue source, and notifications on this device. Packages, Catalogue and Ice breakers open from the top of this page.",
   whyItMatters:

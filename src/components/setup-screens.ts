@@ -1,7 +1,7 @@
 import { BookOpen, Package, Snowflake } from "lucide-react";
 
 /**
- * Screens you set up once and rarely reopen. They're listed on Settings, not in the menu (the "Jump to…" search
+ * Screens you set up once and rarely reopen. They're listed on Settings, not in the menu (the "Go to…" search
  * still finds them). Shared by the menu and the Settings page.
  */
 export const setupScreens = [

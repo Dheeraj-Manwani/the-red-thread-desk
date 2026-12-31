@@ -7,7 +7,7 @@ import { FileUpload } from "@/components/file-upload";
 import { SubmitButton } from "@/components/pending";
 import { settle } from "@/components/toast";
 import { PlatformIcon, platformGridClass, platformShortName, platformTileClass } from "@/components/platform-icon";
-import { buttonClass, Field, inputClass, secondaryButtonClass } from "@/components/ui";
+import { buttonClass, Field, inputClass, Notice, secondaryButtonClass } from "@/components/ui";
 import { kitJsonPrompt } from "@/lib/kit-json";
 import { DEFAULT_PLATFORMS, PICKABLE_PLATFORMS, PLATFORM_GROUPS, PLATFORMS } from "@/lib/post-platforms";
 
@@ -42,18 +42,18 @@ export function NewKitForm({ storage, aiCost, hasLink }: { storage: "blob" | "lo
           label="Upload the video"
         />
       ) : (
-        <p className="text-xs text-neutral-500">Video uploads need BLOB_READ_WRITE_TOKEN. You can still make the texts.</p>
+        <Notice>Video uploads aren&apos;t set up yet. You can still make the texts.</Notice>
       )}
-      <div className="flex gap-2" role="group" aria-label="Where the text comes from">
+      <div className="inline-flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1" role="group" aria-label="Where the text comes from">
         {[
           { value: false, label: "Fill in a form" },
-          { value: true, label: "Paste JSON" },
+          { value: true, label: "Paste from an AI chat" },
         ].map((mode) => (
           <button
             key={mode.label}
             type="button"
             aria-pressed={pasting === mode.value}
-            className={`${secondaryButtonClass} ${pasting === mode.value ? "border-red-600 bg-neutral-100" : ""}`}
+            className={`rounded-md px-3.5 py-2 text-sm font-medium ${pasting === mode.value ? "bg-surface text-neutral-900 ring-1 ring-neutral-300" : "text-neutral-600 hover:text-neutral-900"}`}
             onClick={() => setPasting(mode.value)}
           >
             {mode.label}
@@ -82,7 +82,7 @@ export function NewKitForm({ storage, aiCost, hasLink }: { storage: "blob" | "lo
       )}
       <fieldset className="space-y-3">
         <legend className="text-sm font-medium">Where will you post it?</legend>
-        <div className="flex gap-3 text-xs">
+        <div className="flex flex-wrap gap-4 text-sm">
           <button type="button" className="text-accent-strong hover:underline" onClick={() => setPlatforms(DEFAULT_PLATFORMS)}>
             Tick all
           </button>
@@ -104,7 +104,7 @@ export function NewKitForm({ storage, aiCost, hasLink }: { storage: "blob" | "lo
                     <label
                       key={p}
                       title={PLATFORMS[p].label}
-                      className={`${platformTileClass} cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-red-500/40 ${on ? "border-red-600" : "border-transparent text-neutral-500"}`}
+                      className={`${platformTileClass} cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-red-500/40 ${on ? "border-kumkum font-medium" : "border-neutral-200 text-neutral-500"}`}
                     >
                       <input
                         type="checkbox"
@@ -117,7 +117,7 @@ export function NewKitForm({ storage, aiCost, hasLink }: { storage: "blob" | "lo
                       />
                       <PlatformIcon platform={p} className={on ? "" : "opacity-35 grayscale"} />
                       {on && (
-                        <span className="absolute top-1 left-1/2 ml-2 rounded-full bg-red-700 p-0.5 text-white" aria-hidden>
+                        <span className="absolute top-1 left-1/2 ml-2 rounded-full bg-kumkum p-0.5 text-white" aria-hidden>
                           <Check className="h-3 w-3" />
                         </span>
                       )}
@@ -130,9 +130,9 @@ export function NewKitForm({ storage, aiCost, hasLink }: { storage: "blob" | "lo
           );
         })}
         {PICKABLE_PLATFORMS.filter((p) => platforms.includes(p) && PLATFORMS[p].warning).map((p) => (
-          <p key={p} className="text-xs text-amber-900">
+          <Notice key={p} tone="warning">
             {PLATFORMS[p].warning}
-          </p>
+          </Notice>
         ))}
       </fieldset>
       {pasting && (
@@ -144,11 +144,11 @@ export function NewKitForm({ storage, aiCost, hasLink }: { storage: "blob" | "lo
               </span>
             </button>
             <p className="text-xs text-neutral-500">
-              Paste them into an AI chat, fill in the video details at the end, and copy the JSON it replies with. They ask for
-              the platforms ticked above.
+              Paste them into an AI chat such as Claude, add what your video is about at the end, then copy its whole reply. It
+              writes for the platforms ticked above.
             </p>
           </div>
-          <Field label="JSON" hint="The kit gets exactly the platforms in the JSON. The app puts in the codes.">
+          <Field label="The AI's reply" hint="Paste all of it, brackets included. You get the platforms it wrote for, and the app adds the codes.">
             <textarea
               name="json"
               value={json}
@@ -157,15 +157,13 @@ export function NewKitForm({ storage, aiCost, hasLink }: { storage: "blob" | "lo
               rows={10}
               spellCheck={false}
               placeholder={'{ "name": "…", "about": "…", "offer": "", "platforms": { "INSTAGRAM": { "caption": "… {code}" } } }'}
-              className={`${inputClass} font-mono text-xs`}
+              className={inputClass}
             />
           </Field>
         </div>
       )}
       {state.error && (
-        <p role="alert" className="text-sm text-accent">
-          {state.error}
-        </p>
+        <Notice tone="error">{state.error}</Notice>
       )}
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton className={buttonClass} pendingLabel={pasting ? "Making the kit…" : "Writing the texts…"}>
@@ -176,7 +174,7 @@ export function NewKitForm({ storage, aiCost, hasLink }: { storage: "blob" | "lo
             ? "Your text is used as it is. No AI charge in the app."
             : aiCost
               ? `Written by AI, about ${aiCost} each time.`
-              : "Uses standard texts. Add ANTHROPIC_API_KEY to have AI write them."}
+              : "Uses our standard texts. You can edit every one before posting."}
         </span>
       </div>
     </form>

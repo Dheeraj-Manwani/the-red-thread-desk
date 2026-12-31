@@ -1,9 +1,8 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { connection } from "next/server";
 import { cancelBroadcast, confirmBroadcast, createBroadcast, createTemplate, syncTemplatesNow } from "@/app/actions";
 import { ComingLater } from "@/components/coming-later";
-import { Badge, buttonClass, Card, Field, inputClass, Loading, PageTitle, secondaryButtonClass } from "@/components/ui";
+import { Badge, buttonClass, Card, Field, inputClass, Loading, Notice, PageTitle, secondaryButtonClass, TabLink, Tabs } from "@/components/ui";
 import { help } from "@/content/help";
 import type { BroadcastStatus } from "@/generated/prisma/client";
 import { audienceWhere, bodyText, estimateCost, GST, rateFor, variableCount } from "@/lib/broadcasts";
@@ -11,7 +10,7 @@ import { comingLater } from "@/lib/coming-later";
 import { db } from "@/lib/db";
 import { formatDateTime, monthLabel, nextMonths } from "@/lib/format";
 import { whatsappConfigured } from "@/lib/whatsapp";
-import { ActionForm, LinkSpinner, SubmitButton } from "@/components/pending";
+import { ActionForm, SubmitButton } from "@/components/pending";
 
 type SearchParams = Promise<Record<string, string | undefined>>;
 
@@ -23,28 +22,6 @@ const statusTone: Record<BroadcastStatus, "green" | "amber" | "grey" | "red"> = 
   CANCELLED: "red",
 };
 
-function Tabs({ tab }: { tab: string }) {
-  return (
-    <nav className="flex gap-2 text-sm">
-      {[
-        ["broadcasts", "Broadcasts"],
-        ["templates", "Templates"],
-      ].map(([t, label]) => (
-        <Link
-          key={t}
-          href={`/broadcasts?tab=${t}`}
-          className={`relative rounded-md border px-3 py-1.5 ${
-            t === tab ? "border-red-700 bg-red-50 text-accent-strong" : "border-neutral-300 bg-surface hover:bg-neutral-100"
-          }`}
-        >
-          {label}
-          <LinkSpinner />
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
 async function Review({ id }: { id: string }) {
   const b = await db.broadcast.findUnique({ where: { id }, include: { template: true } });
   if (!b || b.status !== "DRAFT") return null;
@@ -52,7 +29,7 @@ async function Review({ id }: { id: string }) {
   const cost = estimateCost(count, b.template.category);
   return (
     <Card className="space-y-3 border-amber-300">
-      <h2 className="font-medium">Check before sending: {b.name}</h2>
+      <h2 className="text-lg leading-snug font-semibold">Check before sending: {b.name}</h2>
       <p className="text-sm">
         Template <strong>{b.template.name}</strong> ({b.template.category.toLowerCase()}, {b.template.language}) to{" "}
         <strong>{count}</strong> opted-in WhatsApp contact{count === 1 ? "" : "s"}
@@ -64,7 +41,7 @@ async function Review({ id }: { id: string }) {
         Estimated cost: <strong>₹{cost.toLocaleString("en-IN")}</strong> (₹{rateFor(b.template.category)} per message +{" "}
         {GST * 100}% GST). {b.scheduledAt ? `Scheduled for ${formatDateTime(b.scheduledAt)}.` : "Sends right away."}
       </p>
-      <p className="whitespace-pre-wrap rounded bg-neutral-50 p-3 text-sm text-neutral-700">{bodyText(b.template.components)}</p>
+      <p className="whitespace-pre-wrap rounded-lg bg-neutral-100 p-3 text-sm text-neutral-700">{bodyText(b.template.components)}</p>
       <div className="flex gap-2">
         <ActionForm action={confirmBroadcast}>
           <input type="hidden" name="id" value={b.id} />
@@ -96,13 +73,13 @@ async function BroadcastsTab({ review }: { review?: string }) {
     <div className="space-y-4">
       {review && <Review id={review} />}
       <Card className="space-y-3">
-        <h2 className="font-medium">New broadcast</h2>
+        <h2 className="text-lg leading-snug font-semibold">New broadcast</h2>
         <p className="text-sm text-neutral-600">
           {optedIn} WhatsApp contact{optedIn === 1 ? " has" : "s have"} opted in. Only they get broadcasts; add a
           “WhatsApp offers opt-in” step to a flow to ask.
         </p>
         {templates.length === 0 ? (
-          <p className="text-sm text-amber-700">No approved templates yet. Create or sync one under Templates.</p>
+          <Notice tone="warning">No approved templates yet. Create or sync one under Templates.</Notice>
         ) : (
           <ActionForm action={createBroadcast} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -139,7 +116,7 @@ async function BroadcastsTab({ review }: { review?: string }) {
                 </select>
               </Field>
               <label className="flex items-center gap-2 self-end pb-2 text-sm">
-                <input type="checkbox" name="notOrdered" className="h-4 w-4 accent-red-700" />
+                <input type="checkbox" name="notOrdered" />
                 Only people who haven&apos;t ordered yet
               </label>
               <Field label="Send at (India time; empty = now)">
@@ -160,24 +137,24 @@ async function BroadcastsTab({ review }: { review?: string }) {
         )}
       </Card>
 
-      <Card className="overflow-x-auto p-0">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-neutral-200 text-neutral-500">
+      <Card flush className="overflow-x-auto">
+        <table className="data-table">
+          <thead>
             <tr>
-              <th className="px-4 py-2 font-medium">Broadcast</th>
-              <th className="px-4 py-2 font-medium">Status</th>
-              <th className="px-4 py-2 text-right font-medium">Sent</th>
-              <th className="px-4 py-2 text-right font-medium">Delivered</th>
-              <th className="px-4 py-2 text-right font-medium">Read</th>
-              <th className="px-4 py-2 text-right font-medium">Failed</th>
-              <th className="px-4 py-2 text-right font-medium">Est. ₹</th>
-              <th className="px-4 py-2" />
+              <th>Broadcast</th>
+              <th>Status</th>
+              <th className="num">Sent</th>
+              <th className="num">Delivered</th>
+              <th className="num">Read</th>
+              <th className="num">Failed</th>
+              <th className="num">Est. ₹</th>
+              <th />
             </tr>
           </thead>
           <tbody>
             {broadcasts.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-4 py-6 text-neutral-500">
+                <td colSpan={8} className="py-10! text-center text-neutral-500">
                   No broadcasts yet.
                 </td>
               </tr>
@@ -185,29 +162,29 @@ async function BroadcastsTab({ review }: { review?: string }) {
             {broadcasts.map((b) => {
               const n = (s: string[]) => b.recipients.filter((r) => s.includes(r.status)).length;
               return (
-                <tr key={b.id} className="border-b border-neutral-100 last:border-0">
-                  <td className="px-4 py-2">
+                <tr key={b.id}>
+                  <td>
                     <p className="font-medium">{b.name}</p>
                     <p className="text-xs text-neutral-500">
                       {b.template.name}
-                      {b.tag ? ` · tag ${b.tag}` : ""}
-                      {b.eventMonth ? ` · event ${monthLabel(b.eventMonth)}` : ""}
-                      {b.notOrdered ? " · not ordered" : ""} · {formatDateTime(b.scheduledAt ?? b.createdAt)}
+                      {b.tag ? `, tagged ${b.tag}` : ""}
+                      {b.eventMonth ? `, event in ${monthLabel(b.eventMonth)}` : ""}
+                      {b.notOrdered ? ", not ordered yet" : ""}. {formatDateTime(b.scheduledAt ?? b.createdAt)}
                     </p>
                   </td>
-                  <td className="px-4 py-2">
+                  <td>
                     <Badge tone={statusTone[b.status]}>{b.status.toLowerCase()}</Badge>
                   </td>
-                  <td className="px-4 py-2 text-right">{n(["SENT", "DELIVERED", "READ"])}</td>
-                  <td className="px-4 py-2 text-right">{n(["DELIVERED", "READ"])}</td>
-                  <td className="px-4 py-2 text-right">{n(["READ"])}</td>
-                  <td className="px-4 py-2 text-right">{n(["FAILED"])}</td>
-                  <td className="px-4 py-2 text-right">{b.estimatedCostInr?.toLocaleString("en-IN") ?? "—"}</td>
-                  <td className="px-4 py-2 text-right">
+                  <td className="num">{n(["SENT", "DELIVERED", "READ"])}</td>
+                  <td className="num">{n(["DELIVERED", "READ"])}</td>
+                  <td className="num">{n(["READ"])}</td>
+                  <td className="num">{n(["FAILED"])}</td>
+                  <td className="num">{b.estimatedCostInr?.toLocaleString("en-IN") ?? "—"}</td>
+                  <td className="num">
                     {(b.status === "SCHEDULED" || b.status === "SENDING") && (
                       <ActionForm action={cancelBroadcast}>
                         <input type="hidden" name="id" value={b.id} />
-                        <SubmitButton className={`${secondaryButtonClass} text-xs`}>Stop</SubmitButton>
+                        <SubmitButton className={secondaryButtonClass}>Stop</SubmitButton>
                       </ActionForm>
                     )}
                   </td>
@@ -230,7 +207,7 @@ async function TemplatesTab() {
           <SubmitButton className={secondaryButtonClass}>Sync from WhatsApp</SubmitButton>
         </ActionForm>
       </div>
-      <Card className="divide-y divide-neutral-100 p-0">
+      <Card flush className="divide-y divide-neutral-100">
         {templates.length === 0 && <p className="px-4 py-6 text-sm text-neutral-500">No templates yet.</p>}
         {templates.map((t) => (
           <div key={t.id} className="space-y-1 px-4 py-3 text-sm">
@@ -251,7 +228,7 @@ async function TemplatesTab() {
         ))}
       </Card>
       <Card className="space-y-3">
-        <h2 className="font-medium">New template</h2>
+        <h2 className="text-lg leading-snug font-semibold">New template</h2>
         <ActionForm action={createTemplate} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Name" hint="lowercase_with_underscores">
@@ -313,16 +290,19 @@ async function Broadcasts({ searchParams }: { searchParams: SearchParams }) {
   const tab = sp.tab === "templates" ? "templates" : "broadcasts";
   if (!whatsappConfigured()) {
     return (
-      <Card>
-        <p className="text-sm text-amber-700">
-          Connect WhatsApp first: set WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_BUSINESS_ACCOUNT_ID and WHATSAPP_ACCESS_TOKEN.
-        </p>
-      </Card>
+      <Notice tone="warning">Connect WhatsApp first: set WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_BUSINESS_ACCOUNT_ID and WHATSAPP_ACCESS_TOKEN.</Notice>
     );
   }
   return (
     <div className="space-y-4">
-      <Tabs tab={tab} />
+      <Tabs label="Broadcast sections">
+        <TabLink href="/broadcasts?tab=broadcasts" active={tab === "broadcasts"}>
+          Broadcasts
+        </TabLink>
+        <TabLink href="/broadcasts?tab=templates" active={tab === "templates"}>
+          Templates
+        </TabLink>
+      </Tabs>
       {tab === "templates" ? <TemplatesTab /> : <BroadcastsTab review={sp.review} />}
     </div>
   );
@@ -332,7 +312,7 @@ export default function BroadcastsPage({ searchParams }: { searchParams: SearchP
   return (
     <>
       <PageTitle title="WhatsApp broadcasts" help={help.broadcasts} />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading shape="form" />}>
         <Broadcasts searchParams={searchParams} />
       </Suspense>
     </>

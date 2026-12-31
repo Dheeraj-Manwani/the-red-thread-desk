@@ -4,7 +4,7 @@ export const order: ScreenHelp = {
   id: "order",
   title: "Order",
   whatThisIs:
-    "One order from quote to delivery, in four tabs: Quote (price, what's included, payment link), Details (the customer's form, photos, due date), Proofs (preview versions they approve or comment on) and Delivery (the final file). The tab that needs you opens first.",
+    "One order from quote to delivery, in four steps along the top: Quote (price, what's included, payment link), Details (the customer's form, photos, due date), Proofs (preview versions they approve or comment on) and Delivery (the final file). The step that needs you opens first.",
   whyItMatters:
     "Custom invites are where the money is, and where mistakes cost most: a wrong name or a late invite. Keeping the quote, the details, every version and the delivery in one place means nothing gets lost in chats and you always know what's due.",
   whatToDo: [
@@ -24,7 +24,7 @@ export const order: ScreenHelp = {
     {
       term: "Due date",
       meaning:
-        "When you've promised the finished invite: the day the details were complete plus the delivery time in business days (Sundays don't count). You can change it on the Details tab.",
+        "When you've promised the finished invite: the day the details were complete plus the delivery time in business days (Sundays don't count). You can change it on the Details step.",
     },
     {
       term: "Rush",
@@ -44,7 +44,7 @@ export const order: ScreenHelp = {
     {
       term: "Came from",
       meaning:
-        "The post (and its creative), code or ad this order is credited to, decided when the order was created. “A direct message” means nothing showed where they came from.",
+        "The post (and its video), code or ad this order is credited to, decided when the order was created. “A direct message” means nothing showed where they came from.",
     },
   ],
   mistakes: [

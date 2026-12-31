@@ -4,7 +4,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { moveOrderStage } from "@/app/actions";
-import { Spinner } from "@/components/pending";
+import { LinkSpinner, Spinner } from "@/components/pending";
 import { settle, toast } from "@/components/toast";
 
 export type BoardCard = {
@@ -32,7 +32,7 @@ const chip = {
   grey: "bg-neutral-100 text-neutral-600",
 };
 
-/** Kanban by stage. Drag a card to another column to move it. */
+/** Kanban by stage. Drag a card to another column, or pick the column on the card (phones can't drag). */
 export function Board({ cards, stages }: { cards: BoardCard[]; stages: { id: string; label: string }[] }) {
   const router = useRouter();
   const [saving, startMove] = useTransition();
@@ -68,58 +68,78 @@ export function Board({ cards, stages }: { cards: BoardCard[]; stages: { id: str
             }}
             onDragLeave={() => setOver((o) => (o === s.id ? null : o))}
             onDrop={(e) => drop(s.id, e.dataTransfer.getData("text/plain"))}
-            className={`w-64 shrink-0 space-y-2 rounded-lg border p-2 ${
-              over === s.id ? "border-red-400 bg-red-50" : "border-neutral-200 bg-neutral-100"
+            className={`w-[17rem] shrink-0 space-y-2 rounded-xl p-2 transition-colors ${
+              over === s.id ? "bg-red-50 outline-2 outline-red-400" : "bg-neutral-200/60"
             }`}
           >
-            <h2 className="px-1 text-sm font-medium text-neutral-700">
-              {s.label} <span className="text-neutral-400">{column.length}</span>
+            <h2 className="px-1.5 pt-1 text-sm font-semibold">
+              {s.label} <span className="font-normal text-neutral-500 tabular-nums">{column.length}</span>
             </h2>
+            {column.length === 0 && <p className="px-1.5 pb-2 text-xs text-neutral-500">Nothing here</p>}
             {column.map((c) => (
-              <Link
+              <article
                 key={c.id}
-                href={`/orders/${c.id}`}
                 draggable
                 onDragStart={(e) => e.dataTransfer.setData("text/plain", c.id)}
-                className="block space-y-1 rounded-md border border-neutral-200 bg-surface p-2 text-xs shadow-sm hover:border-neutral-400"
+                className="relative cursor-grab space-y-1.5 rounded-lg border border-neutral-200 bg-surface p-3 text-xs transition-colors hover:border-neutral-400 active:cursor-grabbing"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-neutral-900">{c.couple ?? c.who}</span>
+                <div className="flex items-start justify-between gap-2">
+                  {/* The link covers the whole card; the stage picker sits on top of it. */}
+                  <Link href={`/orders/${c.id}`} draggable={false} className="min-w-0 text-sm font-semibold break-words after:absolute after:inset-0 after:rounded-lg">
+                    {c.couple ?? c.who}
+                    <LinkSpinner className="ml-1.5 h-3 w-3 align-[-0.1em]" />
+                  </Link>
                   {c.paid ? (
-                    <span className="rounded bg-green-100 px-1.5 text-green-800">paid</span>
+                    <span className="rounded-md bg-green-100 px-1.5 py-0.5 font-medium text-green-800">Paid</span>
                   ) : (
-                    <span className="rounded bg-neutral-100 px-1.5 text-neutral-600">unpaid</span>
+                    <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-medium text-neutral-600">Not paid</span>
                   )}
                 </div>
                 <p className="text-neutral-600">
-                  {c.title} · ₹{c.amountInr.toLocaleString("en-IN")}
+                  {c.title}, ₹{c.amountInr.toLocaleString("en-IN")}
                 </p>
-                <p className="text-neutral-500">
-                  {[c.occasion, c.eventDate].filter(Boolean).join(" · ")}
-                  {c.daysToEvent !== null && (
-                    <span className={c.daysToEvent <= 7 ? " font-medium text-accent" : ""}>
-                      {" "}
-                      · {c.daysToEvent >= 0 ? `${c.daysToEvent} d to go` : "event passed"}
-                    </span>
-                  )}
-                </p>
+                {(c.occasion || c.eventDate) && (
+                  <p className="text-neutral-500">
+                    {[c.occasion ?? "Event", c.eventDate].filter(Boolean).join(", ")}
+                    {c.daysToEvent !== null && (
+                      <span className={c.daysToEvent <= 7 ? "font-semibold text-accent" : ""}>
+                        {c.daysToEvent > 1 ? ` (in ${c.daysToEvent} days)` : c.daysToEvent === 1 ? " (tomorrow)" : c.daysToEvent === 0 ? " (today)" : " (passed)"}
+                      </span>
+                    )}
+                  </p>
+                )}
                 {(c.track || c.rush) && (
                   <p className="flex flex-wrap gap-1">
                     {c.track && c.track.label !== "Delivered" && (
-                      <span className={`rounded px-1.5 ${chip[c.track.tone]}`}>{c.track.label}</span>
+                      <span className={`rounded-md px-1.5 py-0.5 font-medium ${chip[c.track.tone]}`}>{c.track.label}</span>
                     )}
                     {c.rush && (
-                      <span title={c.rush} className={`rounded px-1.5 ${chip.amber}`}>
+                      <span title={c.rush} className={`rounded-md px-1.5 py-0.5 font-medium ${chip.amber}`}>
                         Rush
                       </span>
                     )}
                   </p>
                 )}
-                <p className="flex items-center gap-1.5 text-neutral-400">
-                  {c.label}
-                  {saving && moved === c.id && <Spinner className="h-3 w-3" />}
-                </p>
-              </Link>
+                <div className="flex items-center justify-between gap-1.5 text-neutral-500">
+                  <span className="flex items-center gap-1.5">
+                    {c.label}
+                    {saving && moved === c.id && <Spinner className="h-3 w-3" />}
+                  </span>
+                  <select
+                    value={c.stage}
+                    onChange={(e) => drop(e.target.value, c.id)}
+                    aria-label={`Move ${c.label} to another stage`}
+                    title="Move to another stage"
+                    className="relative z-10 -mr-1 max-w-32 rounded-md bg-transparent py-0.5 text-right text-xs font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+                  >
+                    {stages.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </article>
             ))}
           </div>
         );
